@@ -76,9 +76,13 @@ export function useDerivedPredictions({
       therefore no longer applied: a user who left one on must not keep a filter
       they can no longer see. The pref fields and Settings' display/Reset stay.
     */
-    if (prefs.minEv > 0) {
+    // A tier without exact EV (PREMIUM, see valueEngineTierMask.js) receives no EV on
+    // any row. A saved minEv must not then empty the board: the filter applies only
+    // when the feed actually carries EV figures.
+    const evOf = (row: PredictionRow) => Number(row.valueBet?.ev ?? row.valueEngine?.expectedValue);
+    if (prefs.minEv > 0 && rows.some((row) => Number.isFinite(evOf(row)))) {
       rows = rows.filter((row) => {
-        const e = Number(row.valueBet?.ev ?? row.valueEngine?.expectedValue);
+        const e = evOf(row);
         return Number.isFinite(e) && e >= prefs.minEv;
       });
     }
