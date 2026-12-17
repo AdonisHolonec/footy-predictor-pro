@@ -460,8 +460,14 @@ export async function handleHistoryDetail(req, res, rawFixtureId, deps = {}) {
     if (!data) {
       return res.status(404).json({ ok: false, error: "Fixture inexistent în istoric." });
     }
-    // Same mapper the list uses, so the modal sees a byte-identical shape.
-    return res.status(200).json({ ok: true, scope: "fixture_detail", item: mapRow(data) });
+    // Same mapper the list uses, so the modal sees a byte-identical shape — then
+    // the same tier mask the prediction list applies. Storage holds the unmasked
+    // Ultra document; a failed entitlement read throws into the 500 below rather
+    // than returning that document.
+    const [item] = await timeStage(deps.timing, "authMs", () =>
+      maskPredictionListForRequester(requester.user, [mapRow(data)], deps)
+    );
+    return res.status(200).json({ ok: true, scope: "fixture_detail", item });
   } catch (error) {
     return res.status(500).json({ ok: false, error: error?.message || "Citirea istoricului a eșuat." });
   }
@@ -581,7 +587,7 @@ export async function handleHistoryRead(req, res, deps = {}) {
 
   // Single fixture: answered by primary key, never by the windowed list query.
   if (shouldServeFixtureDetail(req.query)) {
-    return handleHistoryDetail(req, res, req.query.fixtureId);
+    return handleHistoryDetail(req, res, req.query.fixtureId, deps);
   }
 
   const days = Number(req.query.days || 30);
@@ -629,15 +635,20 @@ export async function handleHistoryRead(req, res, deps = {}) {
             : readFull(requester.user.id, days, limit)
       );
       /*
-        The prediction board only: those rows are piped into `preds` beside
-        what /api/predict returned, so they carry the same entitlement. `stats`
-        is an aggregate over settled outcomes and holds nothing tier-gated.
-        Timed as authorisation work, which is what it is — `authMs` accumulates.
+        Every projection that carries the stored document is masked: the
+        prediction board (rows piped into `preds` beside what /api/predict
+        returned) and the full no-`view` shape. `view=list` is column-only, so
+        maskPredictionForTier has nothing to act on there (it gates on `probs`)
+        and no tier is resolved. That list still carries `recommended_confidence`
+        and `card_markets` for every tier — the History page's existing contract,
+        left as is here; gating them would be a product decision, not this mask.
+        `stats` is an aggregate over settled outcomes and holds nothing
+        tier-gated. Timed as authorisation work — `authMs` accumulates.
       */
       failedStage = "authMs";
-      const visibleItems = predictionListView
-        ? await timeStage(timing, "authMs", () => maskPredictionListForRequester(requester.user, items, deps))
-        : items;
+      const visibleItems = listView
+        ? items
+        : await timeStage(timing, "authMs", () => maskPredictionListForRequester(requester.user, items, deps));
       return res.status(200).json({
         ok: true,
         mine: true,

@@ -132,6 +132,9 @@ async function readDetail(row, fixtureId) {
   const res = fakeRes();
   await handleHistoryDetail({ method: "GET", query: {} }, res, fixtureId, {
     getRequester: async () => ({ ok: true, user: { id: "user-1" } }),
+    // ULTRA: this file is about the transport trim; the tier mask has its own tests.
+    loadEntitlement: async () => ({ profile: { role: "user" }, tierInfo: { effectiveTier: "ultra" } }),
+    isWarmPredictQuotaExempt: async () => false,
     getSupabaseAdmin: () => ({
       from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: row, error: null }) }) }) })
     })

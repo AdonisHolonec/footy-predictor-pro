@@ -13,6 +13,7 @@ export const RESEND_COOLDOWN_MS = 60_000;
 import { isSupabaseConfigured, readPersistedSession, supabase } from "../utils/supabaseClient";
 import type { ClientEntitlement } from "./entitlement";
 import { applyEntitlementToUser, isSubscriptionExpiredFrom, parseTierStatus } from "./entitlement";
+import { setHistoryDetailCacheScope } from "./useHistoryDetail";
 import {
   AUTH_REQUEST_TIMEOUT_MS,
   AUTH_TIMEOUT_MESSAGE_KEY,
@@ -1045,6 +1046,12 @@ const AuthContext = createContext<AuthState | null>(null);
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useAuthState();
+  // History detail responses are tier-masked server-side; keep the client cache
+  // scoped to the caller they were fetched for.
+  const detailScope = `${value.user?.id ?? ""}|${value.userTier ?? ""}|${value.tierQuotaExempt ? "exempt" : ""}`;
+  useEffect(() => {
+    setHistoryDetailCacheScope(detailScope);
+  }, [detailScope]);
   return createElement(AuthContext.Provider, { value }, children);
 }
 

@@ -91,6 +91,10 @@ function fakeSupabase(row = ROW) {
 const deps = (supabase, requester = { ok: true, user: { id: "u1" } }) => ({
   getRequester: async () => requester,
   getSupabaseAdmin: () => supabase,
+  // An ULTRA caller: these tests are about the keyed lookup, not the tier mask
+  // (that is historyDetailTierMask.test.js), and ULTRA leaves the document whole.
+  loadEntitlement: async () => ({ profile: { role: "user" }, tierInfo: { effectiveTier: "ultra" } }),
+  isWarmPredictQuotaExempt: async () => false,
   mapDbRowToHistoryEntry: (row) => ({
     id: row.fixture_id,
     league: row.league_name,
