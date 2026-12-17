@@ -328,6 +328,19 @@ export function selectBestValue(candidates, options = {}) {
 }
 
 /**
+ * The market shown at the top level of `valueEngine` when no market is
+ * recommendable: highest Value Score, then highest EV. Null for an empty list.
+ * Shared with the tier mask, which re-picks it after removing paid families.
+ */
+export function pickDisplayMarket(evaluated) {
+  return (
+    [...(evaluated || [])].sort(
+      (a, b) => b.valueScore - a.valueScore || b.expectedValue - a.expectedValue
+    )[0] || null
+  );
+}
+
+/**
  * Build the `valueEngine` payload attached to a prediction row.
  * Highlights best recommendable market; never surfaces negative EV as recommended.
  */
@@ -336,10 +349,7 @@ export function buildValueEngine(candidates, options = {}) {
     candidates,
     options
   );
-  const display =
-    best ||
-    [...evaluated].sort((a, b) => b.valueScore - a.valueScore || b.expectedValue - a.expectedValue)[0] ||
-    evaluateValue(0, 0, { type: options.type || "" });
+  const display = best || pickDisplayMarket(evaluated) || evaluateValue(0, 0, { type: options.type || "" });
 
   const familiesPresent = Array.from(
     new Set(evaluated.map((m) => m.family).filter((f) => f && f !== "Other"))
