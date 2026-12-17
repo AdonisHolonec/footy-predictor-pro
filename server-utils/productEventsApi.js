@@ -175,9 +175,15 @@ async function rpcRows(supabase, name, args) {
  * assertAdmin runs before anything is read.
  */
 async function handleSummary(req, res, deps) {
+  // Every answer from this read, refusals included, is private to the caller.
+  res.setHeader?.("Cache-Control", "no-store");
   const admin = await deps.assertAdmin(req);
   if (!admin.ok) {
-    return res.status(admin.status || 403).json({ ok: false, error: admin.error || "Neautorizat" });
+    const status = admin.status || 403;
+    // A server-side failure inside the admin check can carry a database detail:
+    // answer it with a fixed sentence; only 4xx refusals keep their own words.
+    const error = status >= 500 ? "Verificarea accesului a eșuat" : admin.error || "Neautorizat";
+    return res.status(status).json({ ok: false, error });
   }
   const supabase = deps.getSupabaseAdmin();
   if (!supabase) return res.status(500).json({ ok: false, error: "Clientul Supabase nu este disponibil" });
@@ -202,7 +208,6 @@ async function handleSummary(req, res, deps) {
       const byStep = new Map(funnelRows[i].map((r) => [Number(r.step), Number(r.visitors ?? 0)]));
       return { id: f.id, steps: f.steps.map((event, k) => ({ event, visitors: byStep.get(k + 1) ?? 0 })) };
     });
-    res.setHeader?.("Cache-Control", "no-store");
     return res.status(200).json({ ok: true, days, totals, funnels });
   } catch (error) {
     console.warn("[product_events.summary_failed]", error?.message || "unknown_error");

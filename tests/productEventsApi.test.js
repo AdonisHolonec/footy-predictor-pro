@@ -21,6 +21,10 @@ function fakeRes() {
   return {
     statusCode: 0,
     body: undefined,
+    headers: {},
+    setHeader(name, value) {
+      this.headers[name.toLowerCase()] = value;
+    },
     status(code) {
       this.statusCode = code;
       return this;
@@ -353,4 +357,67 @@ test("a failed summary read is a 500 with no database detail", async () => {
   assert.equal(res.statusCode, 500);
   assert.equal(res.body.ok, false);
   assert.ok(!JSON.stringify(res.body).includes("secret_internal"));
+});
+
+test("admin summary responses are never cacheable, refusals included", async () => {
+  const refused = fakeRes();
+  await handleProductEventsApi(
+    adminReq(),
+    refused,
+    adminDeps(summarySupabase(), { assertAdmin: async () => ({ ok: false, status: 403, error: "x" }) })
+  );
+  assert.equal(refused.headers["cache-control"], "no-store");
+  const ok = fakeRes();
+  await handleProductEventsApi(adminReq(), ok, adminDeps(summarySupabase()));
+  assert.equal(ok.headers["cache-control"], "no-store");
+});
+
+test("an admin check that fails server-side does not echo its message", async () => {
+  const res = fakeRes();
+  await handleProductEventsApi(
+    adminReq(),
+    res,
+    adminDeps(summarySupabase(), { assertAdmin: async () => ({ ok: false, status: 500, error: "permission denied for table profiles" }) })
+  );
+  assert.equal(res.statusCode, 500);
+  assert.ok(!JSON.stringify(res.body).includes("profiles"));
+});
+
+test("only an exact GET scope=admin reaches the summary; nothing else calls assertAdmin", async () => {
+  let checks = 0;
+  const d = adminDeps(summarySupabase(), {
+    assertAdmin: async () => {
+      checks += 1;
+      return { ok: true };
+    }
+  });
+  for (const r of [
+    { method: "GET", query: { view: "events", scope: "ADMIN" }, headers: {} },
+    { method: "HEAD", query: { view: "events", scope: "admin" }, headers: {} },
+    { method: "OPTIONS", query: { view: "events", scope: "admin" }, headers: {} }
+  ]) {
+    const res = fakeRes();
+    await handleProductEventsApi(r, res, d);
+    assert.equal(res.statusCode, 405, `${r.method} ${r.query.scope}`);
+  }
+  assert.equal(checks, 0);
+});
+
+test("a POST with scope=admin is still just a recording", async () => {
+  let checks = 0;
+  const d = deps({
+    assertAdmin: async () => {
+      checks += 1;
+      return { ok: true };
+    }
+  });
+  const res = fakeRes();
+  await handleProductEventsApi(
+    { method: "POST", query: { view: "events", scope: "admin" }, headers: { "x-fp-visitor": VISITOR }, body: { events: [{ event: "pricing_view" }] } },
+    res,
+    d
+  );
+  assert.equal(res.statusCode, 204);
+  assert.equal(checks, 0);
+  assert.equal(d.supabase.inserted.length, 1);
 });
