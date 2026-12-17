@@ -20,6 +20,10 @@ const LOOKBACK_HOURS = 6;
 const LOG_LOOKBACK_HOURS = 72;
 const MAX_PREDICTIONS = 500;
 const BODY_MATCHES = 3;
+/** PostgREST caps a response at its max-rows: page explicitly so nobody is dropped. */
+const SUBSCRIPTION_PAGE_SIZE = 1000;
+/** ~37 chars per uuid: 100 ids keep an in() filter well under URL limits. */
+const IN_CHUNK = 100;
 
 export function selectDigestPicks({ favoriteLeagues, rows, alreadySent, now }) {
   const leagues = new Set((favoriteLeagues || []).map(Number));
@@ -61,19 +65,52 @@ async function read(promise, what) {
   return data || [];
 }
 
-export async function dispatchPushDigests({ supabase, vapid, now = Date.now(), sendNotification = defaultSendNotification }) {
+function chunks(list, size) {
+  const out = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
+async function readInChunks(ids, buildQuery, what) {
+  const parts = [];
+  for (const part of chunks(ids, IN_CHUNK)) parts.push(...(await read(buildQuery(part), what)));
+  return parts;
+}
+
+async function readAllSubscriptions(supabase, pageSize) {
+  const rows = [];
+  for (let from = 0; ; from += pageSize) {
+    const page = await read(
+      supabase
+        .from("push_subscriptions")
+        .select("id, user_id, endpoint, p256dh, auth, failure_count")
+        .order("id", { ascending: true })
+        .range(from, from + pageSize - 1),
+      "push_subscriptions"
+    );
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+}
+
+export async function dispatchPushDigests({
+  supabase,
+  vapid,
+  now = Date.now(),
+  sendNotification = defaultSendNotification,
+  deadlineAt = Infinity,
+  subscriptionPageSize = SUBSCRIPTION_PAGE_SIZE
+}) {
   const result = { users: 0, notified: 0, devices: 0, removed: 0, failed: 0 };
 
-  const subs = await read(
-    supabase.from("push_subscriptions").select("user_id, endpoint, p256dh, auth, failure_count"),
-    "push_subscriptions"
-  );
+  const subs = await readAllSubscriptions(supabase, subscriptionPageSize);
   if (!subs.length) return result;
   const subsByUser = groupBy(subs, "user_id");
   const userIds = [...subsByUser.keys()];
 
-  const profiles = await read(
-    supabase.from("profiles").select("user_id, favorite_leagues, notify_safe, is_blocked").in("user_id", userIds),
+  const profiles = await readInChunks(
+    userIds,
+    (ids) => supabase.from("profiles").select("user_id, favorite_leagues, notify_safe, is_blocked").in("user_id", ids),
     "profiles"
   );
   const eligible = profiles.filter((p) => p.is_blocked !== true && p.notify_safe !== false);
@@ -92,18 +129,25 @@ export async function dispatchPushDigests({ supabase, vapid, now = Date.now(), s
   );
   if (!predictions.length) return result;
 
-  const logs = await read(
-    supabase
-      .from("notification_dispatch_log")
-      .select("user_id, fixture_id")
-      .eq("channel", "push")
-      .in("user_id", eligible.map((p) => p.user_id))
-      .gte("created_at", new Date(now - LOG_LOOKBACK_HOURS * 3600e3).toISOString()),
+  const logs = await readInChunks(
+    eligible.map((p) => p.user_id),
+    (ids) =>
+      supabase
+        .from("notification_dispatch_log")
+        .select("user_id, fixture_id")
+        .eq("channel", "push")
+        .in("user_id", ids)
+        .gte("created_at", new Date(now - LOG_LOOKBACK_HOURS * 3600e3).toISOString()),
     "notification_dispatch_log"
   );
   const sentByUser = groupBy(logs, "user_id");
 
   for (const profile of eligible) {
+    // Never outlive the cron: users not reached now are picked up by the next run.
+    if (Date.now() >= deadlineAt) {
+      result.truncated = true;
+      break;
+    }
     const userId = String(profile.user_id);
     result.users += 1;
     const alreadySent = new Set((sentByUser.get(userId) || []).map((r) => Number(r.fixture_id)));
@@ -144,13 +188,13 @@ export async function dispatchPushDigests({ supabase, vapid, now = Date.now(), s
  * warm-predict run into a failed one. Returns a summary for the cron response.
  */
 export async function runPushDigestSafely(deps = {}) {
-  const { getVapidConfig, getSupabaseAdmin, sendNotification, now } = deps;
+  const { getVapidConfig, getSupabaseAdmin, sendNotification, now, deadlineAt } = deps;
   try {
     const vapid = getVapidConfig();
     if (!vapid) return { skipped: true, reason: "push_not_configured" };
     const supabase = getSupabaseAdmin();
     if (!supabase) return { skipped: true, reason: "supabase_not_configured" };
-    const result = await dispatchPushDigests({ supabase, vapid, now, sendNotification });
+    const result = await dispatchPushDigests({ supabase, vapid, now, sendNotification, deadlineAt });
     return { ok: true, ...result };
   } catch (error) {
     console.warn("[push.digest_failed]", error?.message || "unknown_error");

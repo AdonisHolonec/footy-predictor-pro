@@ -88,6 +88,7 @@ function fakeSupabase({ subs, profiles, predictions, logs = [] }) {
       gt: () => q,
       order: () => q,
       limit: () => q,
+      range: () => q,
       then: (resolve) => Promise.resolve({ data, error: null }).then(resolve)
     };
     return q;
@@ -182,7 +183,7 @@ test("no subscriptions means no other table is read", async () => {
   const supabase = {
     from(name) {
       touched.push(name);
-      const q = { select: () => q, then: (r) => Promise.resolve({ data: [], error: null }).then(r) };
+      const q = { select: () => q, order: () => q, range: () => q, then: (r) => Promise.resolve({ data: [], error: null }).then(r) };
       return q;
     }
   };
@@ -201,8 +202,77 @@ test("the cron wrapper skips cleanly when push is not configured", async () => {
 });
 
 test("the cron wrapper never throws: a failure becomes a reported error", async () => {
-  const supabase = { from: () => ({ select: () => Promise.resolve({ data: null, error: { message: "boom" } }) }) };
+  const failing = { select: () => failing, order: () => failing, range: () => Promise.resolve({ data: null, error: { message: "boom" } }) };
+  const supabase = { from: () => failing };
   const out = await runPushDigestSafely({ getVapidConfig: () => VAPID, getSupabaseAdmin: () => supabase });
   assert.equal(out.ok, false);
   assert.match(out.error, /boom/);
+});
+
+// ---- scale (security review MEDIUM-1) ----
+
+test("subscriptions are paged and id lists are chunked so URLs stay short", async () => {
+  const users = Array.from({ length: 250 }, (_, i) => `u${i}`);
+  const inSizes = [];
+  const ranges = [];
+  const supabase = {
+    from(name) {
+      const state = { name, from: 0, to: Infinity };
+      const q = {
+        select: () => q,
+        eq: () => q,
+        gte: () => q,
+        gt: () => q,
+        order: () => q,
+        limit: () => q,
+        in: (_c, vals) => {
+          inSizes.push(vals.length);
+          state.ids = vals;
+          return q;
+        },
+        range: (from, to) => {
+          ranges.push([from, to]);
+          state.from = from;
+          state.to = to;
+          return q;
+        },
+        upsert: async () => ({ error: null }),
+        update: () => ({ eq: async () => ({ error: null }) }),
+        delete: () => ({ eq: async () => ({ error: null }) }),
+        then(resolve) {
+          let data = [];
+          if (name === "push_subscriptions") data = users.map((u) => sub(u)).slice(state.from, state.to + 1);
+          if (name === "profiles") data = state.ids.map((id) => ({ user_id: id, favorite_leagues: [], notify_safe: true, is_blocked: false }));
+          if (name === "predictions_history") data = [row()];
+          return Promise.resolve({ data, error: null }).then(resolve);
+        }
+      };
+      return q;
+    }
+  };
+  const result = await dispatchPushDigests({ supabase, vapid: VAPID, now: NOW, sendNotification: async () => {}, subscriptionPageSize: 100 });
+  assert.equal(result.users, 250, "nobody past the first page is dropped");
+  assert.ok(ranges.length >= 3);
+  assert.ok(inSizes.every((n) => n <= 100), `in() sizes ${inSizes}`);
+});
+
+test("the digest stops starting new users once its deadline passes", async () => {
+  const supabase = fakeSupabase({
+    subs: [sub("u1"), sub("u2")],
+    profiles: [
+      { user_id: "u1", favorite_leagues: [], notify_safe: true, is_blocked: false },
+      { user_id: "u2", favorite_leagues: [], notify_safe: true, is_blocked: false }
+    ],
+    predictions: [row()]
+  });
+  let sends = 0;
+  const result = await dispatchPushDigests({
+    supabase,
+    vapid: VAPID,
+    now: NOW,
+    deadlineAt: Date.now() - 1,
+    sendNotification: async () => (sends += 1)
+  });
+  assert.equal(sends, 0);
+  assert.equal(result.truncated, true);
 });

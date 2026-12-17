@@ -29,14 +29,29 @@ const PUSH_HOSTS = new Set(["fcm.googleapis.com", "web.push.apple.com"]);
 const PUSH_HOST_SUFFIXES = [".push.services.mozilla.com", ".notify.windows.com", ".push.apple.com"];
 
 const BASE64URL = /^[A-Za-z0-9_-]+={0,2}$/;
+/** Plain LDH hostnames only (IDN arrives as xn--). */
+const LDH_HOST = /^[a-z0-9.-]+$/;
+const P256_POINT_BYTES = 65;
+const AUTH_SECRET_BYTES = 16;
 
 function isPushHost(hostname) {
   const host = hostname.toLowerCase();
   return PUSH_HOSTS.has(host) || PUSH_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix) && host.length > suffix.length);
 }
 
-function isKey(value, min, max) {
-  return typeof value === "string" && value.length >= min && value.length <= max && BASE64URL.test(value);
+function decodedBytes(value, maxChars) {
+  if (typeof value !== "string" || value.length > maxChars || !BASE64URL.test(value)) return null;
+  return Buffer.from(value.replace(/=+$/, ""), "base64url");
+}
+
+function isP256Point(value) {
+  const bytes = decodedBytes(value, 200);
+  return Boolean(bytes) && bytes.length === P256_POINT_BYTES && bytes[0] === 0x04;
+}
+
+function isAuthSecret(value) {
+  const bytes = decodedBytes(value, 64);
+  return Boolean(bytes) && bytes.length === AUTH_SECRET_BYTES;
 }
 
 export function parseSubscription(input) {
@@ -49,12 +64,16 @@ export function parseSubscription(input) {
     return { ok: false };
   }
   if (url.protocol !== "https:" || url.username || url.password || url.port) return { ok: false };
+  // web-push re-parses the stored string with legacy url.parse(), which cuts a
+  // host at ; ` { and friends where WHATWG does not ("evil.com;.push.apple.com").
+  // Accept only a plain LDH host in canonical form, so both parsers see one host.
+  if (!LDH_HOST.test(url.hostname) || url.href !== endpoint) return { ok: false };
   if (!isPushHost(url.hostname)) return { ok: false };
   const p256dh = input?.keys?.p256dh;
   const auth = input?.keys?.auth;
-  // P-256 public key: 65 bytes -> 87 base64url chars; auth secret: 16 bytes -> 22.
-  if (!isKey(p256dh, 80, 200) || !isKey(auth, 16, 64)) return { ok: false };
-  return { ok: true, value: { endpoint, p256dh, auth } };
+  // An uncompressed P-256 point and a 16-byte auth secret, or every send would throw.
+  if (!isP256Point(p256dh) || !isAuthSecret(auth)) return { ok: false };
+  return { ok: true, value: { endpoint: url.href, p256dh, auth } };
 }
 
 const defaultDeps = {
@@ -106,6 +125,20 @@ async function subscribe(req, res, deps, userId, body) {
   if (!supabase) return res.status(500).json({ ok: false, error: "Clientul Supabase nu este disponibil" });
 
   const { endpoint, p256dh, auth } = parsed.value;
+
+  // An endpoint is a secret capability URL; still, whoever re-registers one under
+  // another account must present the same keys (a shared browser does), or a
+  // leaked endpoint could be re-keyed and its owner's notifications silenced.
+  const { data: existing, error: ownerError } = await supabase
+    .from("push_subscriptions")
+    .select("user_id, p256dh, auth")
+    .eq("endpoint", endpoint);
+  if (ownerError) throw new Error(ownerError.message || "read_failed");
+  const holder = (existing || [])[0];
+  if (holder && String(holder.user_id) !== userId && (holder.p256dh !== p256dh || holder.auth !== auth)) {
+    return res.status(409).json({ ok: false, error: "Abonamentul aparține altui dispozitiv" });
+  }
+
   const { data: others, error: readError } = await supabase
     .from("push_subscriptions")
     .select("endpoint, created_at")

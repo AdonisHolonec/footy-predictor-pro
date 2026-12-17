@@ -14,6 +14,11 @@ import webpush from "web-push";
 /** Messages are a digest, not a live alert: drop them if undelivered for 6 hours. */
 const PUSH_TTL_SECONDS = 6 * 60 * 60;
 const GONE_STATUSES = new Set([404, 410]);
+/** web-push sets no timeout by default: one silent endpoint must not stall a cron. */
+const SEND_TIMEOUT_MS = 10_000;
+/** Consecutive failures after which an endpoint is treated as dead and deleted. */
+export const MAX_CONSECUTIVE_FAILURES = 5;
+const SEND_CONCURRENCY = 10;
 
 export const defaultSendNotification = (subscription, payload, options) =>
   webpush.sendNotification(subscription, payload, options);
@@ -38,11 +43,12 @@ export async function sendToSubscriptions({
   const options = {
     TTL: PUSH_TTL_SECONDS,
     urgency: "normal",
+    timeout: SEND_TIMEOUT_MS,
     vapidDetails: { subject: vapid.subject, publicKey: vapid.publicKey, privateKey: vapid.privateKey }
   };
   const result = { sent: 0, removed: 0, failed: 0 };
 
-  for (const row of subscriptions || []) {
+  const deliver = async (row) => {
     const subscription = { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } };
     try {
       await sendNotification(subscription, body, options);
@@ -54,20 +60,29 @@ export async function sendToSubscriptions({
           .eq("endpoint", row.endpoint)
       );
     } catch (error) {
-      if (GONE_STATUSES.has(Number(error?.statusCode))) {
+      const failures = (Number(row.failure_count) || 0) + 1;
+      if (!GONE_STATUSES.has(Number(error?.statusCode))) {
+        result.failed += 1;
+        console.warn("[push.send_failed]", Number(error?.statusCode) || "network");
+      }
+      if (GONE_STATUSES.has(Number(error?.statusCode)) || failures >= MAX_CONSECUTIVE_FAILURES) {
         result.removed += 1;
         await bookkeep(supabase.from("push_subscriptions").delete().eq("endpoint", row.endpoint));
       } else {
-        result.failed += 1;
-        console.warn("[push.send_failed]", Number(error?.statusCode) || "network");
         await bookkeep(
           supabase
             .from("push_subscriptions")
-            .update({ failure_count: (Number(row.failure_count) || 0) + 1 })
+            .update({ failure_count: failures })
             .eq("endpoint", row.endpoint)
         );
       }
     }
-  }
+  };
+
+  const queue = [...(subscriptions || [])];
+  const worker = async () => {
+    while (queue.length) await deliver(queue.shift());
+  };
+  await Promise.all(Array.from({ length: Math.min(SEND_CONCURRENCY, queue.length) }, worker));
   return result;
 }

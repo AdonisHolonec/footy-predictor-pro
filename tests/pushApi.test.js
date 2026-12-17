@@ -209,8 +209,8 @@ test("subscribing when push is not configured is a 503, not a silent success", a
   assert.equal(res.statusCode, 503);
 });
 
-test("re-subscribing the same browser under another account moves it", async () => {
-  const db = fakeDb([{ user_id: "user-0", endpoint: ENDPOINT, p256dh: "old", auth: "old" }]);
+test("re-subscribing the same browser (same keys) under another account moves it", async () => {
+  const db = fakeDb([{ user_id: "user-0", endpoint: ENDPOINT, p256dh: P256DH, auth: AUTH }]);
   await handlePushApi(req("POST", { body: { subscription: SUB } }), fakeRes(), deps({ db }));
   assert.equal(db.table.length, 1);
   assert.equal(db.table[0].user_id, "user-1");
@@ -305,4 +305,79 @@ test("the sender deletes gone endpoints, counts other failures, records success"
   assert.equal(ok.failure_count, 0);
   assert.ok(ok.last_success_at);
   assert.equal(db.table.find((r) => r.endpoint.endsWith("/flaky")).failure_count, 1);
+});
+
+// ---- security review regressions ----
+
+test("parser-differential hosts are refused (WHATWG and url.parse must agree)", () => {
+  for (const endpoint of [
+    "https://evil.com;.push.apple.com/x",
+    "https://169.254.169.254;.push.apple.com/latest",
+    "https://127.0.0.1;.notify.windows.com/",
+    "https://localhost;.push.apple.com/",
+    "https://evil.com`.push.apple.com/x",
+    "https://evil.com{.push.apple.com/x",
+    "https://FCM.googleapis.com/fcm/send/x",
+    "https://fcm.googleapis.com/a b"
+  ]) {
+    assert.equal(parseSubscription({ endpoint, keys: { p256dh: P256DH, auth: AUTH } }).ok, false, endpoint);
+  }
+});
+
+test("keys must decode to a P-256 point (65 bytes, 0x04) and a 16-byte secret", () => {
+  const bad = [
+    { p256dh: "A".repeat(87), auth: AUTH },
+    { p256dh: P256DH.slice(0, 86), auth: AUTH },
+    { p256dh: P256DH, auth: "A".repeat(24) }
+  ];
+  for (const keys of bad) assert.equal(parseSubscription({ endpoint: ENDPOINT, keys }).ok, false, JSON.stringify(keys));
+  assert.equal(parseSubscription({ endpoint: ENDPOINT, keys: { p256dh: P256DH, auth: AUTH } }).ok, true);
+});
+
+test("someone else's endpoint cannot be taken over with different keys", async () => {
+  const OTHER_AUTH = "AAAAAAAAAAAAAAAAAAAAAA";
+  const db = fakeDb([{ user_id: "victim", endpoint: ENDPOINT, p256dh: P256DH, auth: OTHER_AUTH }]);
+  const res = fakeRes();
+  await handlePushApi(req("POST", { body: { subscription: SUB } }), res, deps({ db }));
+  assert.equal(res.statusCode, 409);
+  assert.equal(db.table[0].user_id, "victim");
+  assert.equal(db.table[0].auth, OTHER_AUTH);
+});
+
+test("the sender passes a request timeout and drops endpoints that keep failing", async () => {
+  const db = fakeDb([{ user_id: "u", endpoint: "https://fcm.googleapis.com/fcm/send/dead", p256dh: P256DH, auth: AUTH, failure_count: 4 }]);
+  let seenOptions;
+  const result = await sendToSubscriptions({
+    supabase: db,
+    subscriptions: db.table.slice(),
+    payload: { title: "t" },
+    vapid: { publicKey: "P", privateKey: "K", subject: "https://example.test" },
+    sendNotification: async (_s, _b, options) => {
+      seenOptions = options;
+      throw Object.assign(new Error("hang"), { statusCode: 500 });
+    }
+  });
+  assert.ok(seenOptions.timeout > 0 && seenOptions.timeout <= 15000);
+  assert.deepEqual(result, { sent: 0, removed: 1, failed: 1 });
+  assert.equal(db.table.length, 0, "the fifth consecutive failure deletes the row");
+});
+
+test("the sender sends concurrently, not one blocking request after another", async () => {
+  const subs = Array.from({ length: 6 }, (_, i) => ({ user_id: "u", endpoint: `https://fcm.googleapis.com/fcm/send/${i}`, p256dh: P256DH, auth: AUTH, failure_count: 0 }));
+  const db = fakeDb(subs);
+  let inFlight = 0;
+  let peak = 0;
+  await sendToSubscriptions({
+    supabase: db,
+    subscriptions: subs,
+    payload: { title: "t" },
+    vapid: { publicKey: "P", privateKey: "K", subject: "https://example.test" },
+    sendNotification: async () => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((r) => setTimeout(r, 5));
+      inFlight -= 1;
+    }
+  });
+  assert.ok(peak > 1, `peak concurrency ${peak}`);
 });
