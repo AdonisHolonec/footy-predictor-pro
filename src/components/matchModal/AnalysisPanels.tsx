@@ -17,6 +17,7 @@ import type { TranslateFn } from "../../i18n";
 import type { ValueEngine } from "../../types";
 import type { formatRecommendedPick } from "../../utils/formatRecommendation";
 import MarketPickCard from "./MarketPickCard";
+import StakePlanPanel from "./StakePlanPanel";
 import { evaluateScoreDerivedPick, fallbackTierFromProb } from "./helpers";
 
 type AnalysisPanelsProps = {
@@ -148,25 +149,7 @@ export default function AnalysisPanels(props: AnalysisPanelsProps) {
                   </CollapsiblePanel>
                 </div>
               )}
-              {match.valueBet?.detected && match.valueBet.stakePlan && (
-                <div className="mt-3 rounded-xl border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 font-mono text-[10px] text-[var(--fp-text-muted)]">
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">{tr("match.stakePlan")}</div>
-                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
-                    <span>{match.valueBet.type}</span>
-                    <span>EV +{match.valueBet.ev ?? 0}%</span>
-                    <span>Stake {match.valueBet.kelly ?? 0}%</span>
-                    <span className="text-[var(--fp-text-muted)]">Plan · {match.valueBet.stakePlan}</span>
-                  </div>
-                  {match.valueBet.ensemble && (
-                    <div className="mt-2 grid gap-1 text-[var(--fp-text-muted)] sm:grid-cols-2">
-                      <span>kelly base · {String(match.valueBet.ensemble.baseKelly ?? "—")}</span>
-                      {match.valueBet.ensemble.adjustment != null ? (
-                        <span>adj ×{match.valueBet.ensemble.adjustment.toFixed(3)}</span>
-                      ) : null}
-                    </div>
-                  )}
-                </div>
-              )}
+              <StakePlanPanel valueBet={match.valueBet} tr={tr} />
               {!match.valueEngine && !match.valueBet?.detected && (
                 <p className="mt-4 text-[10px] text-[var(--fp-text-muted)]">{tr("match.valueNotDetected")}</p>
               )}

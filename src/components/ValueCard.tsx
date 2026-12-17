@@ -63,6 +63,14 @@ function isPresent(n: number | null | undefined): n is number {
   return n != null && Number.isFinite(Number(n));
 }
 
+/**
+ * ValueEngine.buildExplanation writes "Kelly <raw>% · …" (pre-policy). Name it as raw
+ * Kelly so it is not read as the recommended stake shown above it.
+ */
+function relabelRawKelly(line: string, rawLabel: string): string {
+  return line.startsWith("Kelly ") ? `${rawLabel} ${line.slice("Kelly ".length)}` : line;
+}
+
 function marketSignal(m: MarketRow): keyof typeof SIGNAL_STYLES {
   if (m.signal === "positive" || m.signal === "neutral" || m.signal === "negative") return m.signal;
   if (m.negativeEV || (m.expectedValue ?? 0) < 0) return "negative";
@@ -91,6 +99,10 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
     engine.recommendable && engine.detected && !engine.negativeEV && (hasEv ? ev > 0 : engine.positiveEV)
   );
   const score = Math.round(Number(engine.valueScore) || 0);
+  // applyValueEngine replaces the top-level kellyPct with the post-policy stake only
+  // for a detected value bet; otherwise it is still the display market's raw Kelly.
+  const isPolicyStake = Boolean(engine.detected);
+  const kellyLabel = isPolicyStake ? t("panels.kelly") : t("panels.colKelly");
   const selection = engine.bestMarket?.type || engine.type || "—";
   const family = engine.bestMarket?.family || engine.family || "";
   const markets = Array.isArray(engine.markets) ? engine.markets : [];
@@ -106,7 +118,7 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
         className={`inline-flex max-w-full items-center gap-1.5 rounded-md border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${tone.badge} ${className}`}
         title={[
           hasEv ? `EV ${formatEv(ev)}` : null,
-          hasKelly ? `Kelly ${kelly}%` : null,
+          hasKelly ? `${kellyLabel} ${kelly}%` : null,
           `Score ${score}`,
           selection,
           toneLabel
@@ -160,7 +172,12 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {hasEv ? <Metric label={t("panels.expectedValue")} value={formatEv(ev)} tone={tone.text} /> : null}
         {hasKelly ? (
-          <Metric label={t("panels.kelly")} value={`${kelly.toFixed(2)}%`} tone="text-[var(--fp-text)]" />
+          <Metric
+            label={kellyLabel}
+            value={`${kelly.toFixed(2)}%`}
+            tone="text-[var(--fp-text)]"
+            hint={isPolicyStake ? t("panels.kellyHint") : undefined}
+          />
         ) : null}
         <Metric label={t("panels.valueScore")} value={`${score}`} tone="text-[var(--fp-text)]" />
         <Metric label={t("panels.selection")} value={selection} tone="text-[var(--fp-text)]" />
@@ -264,6 +281,7 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
             })}
             {engine.positiveEvCount != null ? ` · +EV ${engine.positiveEvCount}` : ""}
             {engine.negativeEvCount != null ? ` · −EV ${engine.negativeEvCount}` : ""}
+            {showKellyColumn ? <div className="mt-0.5">{t("panels.kellyRawNote")}</div> : null}
           </div>
         </div>
       ) : null}
@@ -271,7 +289,7 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
       {Array.isArray(engine.explanation) && engine.explanation.length > 0 ? (
         <ul className="mt-3 space-y-1 text-xs font-medium text-[var(--fp-text-muted)]">
           {engine.explanation.slice(0, 3).map((line) => (
-            <li key={line}>· {line}</li>
+            <li key={line}>· {relabelRawKelly(line, t("panels.colKelly"))}</li>
           ))}
         </ul>
       ) : null}
@@ -279,11 +297,12 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
   );
 }
 
-function Metric({ label, value, tone }: { label: string; value: string; tone: string }) {
+function Metric({ label, value, tone, hint }: { label: string; value: string; tone: string; hint?: string }) {
   return (
     <div className="rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2.5 text-center">
       <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--fp-text-muted)]">{label}</div>
       <div className={`mt-1 text-lg font-bold tabular-nums ${tone}`}>{value}</div>
+      {hint ? <div className="mt-0.5 text-[10px] font-medium text-[var(--fp-text-muted)]">{hint}</div> : null}
     </div>
   );
 }
