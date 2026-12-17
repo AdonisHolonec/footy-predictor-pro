@@ -141,3 +141,79 @@ test("the sweep is service-role only", () => {
     );
   }
 });
+
+// ---- 074: admin funnel summary (aggregates only; no row ever leaves the DB) ----
+
+const at = (event, key, ago, userId = null) =>
+  `('${event}', ${userId ? `'${userId}'` : "null"}, '${key}', '{}', now() - interval '${ago}')`;
+const insertAt = (values) =>
+  `insert into public.product_events (event, user_id, visitor_key, props, created_at) values ${values.join(", ")};`;
+
+test("totals count events, distinct visitors and signed-in visitors per event inside the window", () => {
+  psql(
+    insertAt([
+      at("match_open", "a:v1", "1 hour"),
+      at("match_open", "a:v1", "2 hours"),
+      at("match_open", `u:${USER_A}`, "1 day", USER_A),
+      at("pricing_view", "a:v2", "3 days"),
+      at("match_open", "a:old", "40 days")
+    ])
+  );
+  assert.equal(
+    psql(`select string_agg(event || ':' || events || ':' || visitors || ':' || signed_in_visitors, ',' order by event)
+          from public.product_events_totals(30);`),
+    "match_open:3:2:1,pricing_view:1:1:0"
+  );
+  assert.equal(psql(`select sum(events) from public.product_events_totals(90);`), "5", "40 days ago is inside 90");
+});
+
+test("the funnel is strict: a step counts only visitors who also did every earlier step", () => {
+  psql(
+    insertAt([
+      at("match_open", "a:v1", "1 hour"),
+      at("value_engine_view", "a:v1", "1 hour"),
+      at("watchlist_add", "a:v1", "1 hour"),
+      at("match_open", "a:v2", "1 hour"),
+      at("value_engine_view", "a:v2", "1 hour"),
+      at("match_open", "a:v3", "1 hour"),
+      // did step 3 without step 1: never counted past step 1's absence
+      at("value_engine_view", "a:v4", "1 hour"),
+      at("watchlist_add", "a:v4", "1 hour")
+    ])
+  );
+  assert.equal(
+    psql(`select string_agg(step || ':' || event || ':' || visitors, ',' order by step)
+          from public.product_events_funnel(array['match_open','value_engine_view','watchlist_add'], 30);`),
+    "1:match_open:3,2:value_engine_view:2,3:watchlist_add:1"
+  );
+});
+
+test("an empty window still returns every step, at zero", () => {
+  assert.equal(
+    psql(`select string_agg(step || ':' || visitors, ',' order by step)
+          from public.product_events_funnel(array['pricing_view','upgrade_click'], 7);`),
+    "1:0,2:0"
+  );
+});
+
+test("window and step count are clamped; null arguments are safe", () => {
+  psql(insertAt([at("pricing_view", "a:v1", "200 days"), at("pricing_view", "a:v2", "80 days")]));
+  assert.equal(psql(`select coalesce(sum(events), 0) from public.product_events_totals(100000);`), "1", "clamped to 90 days: 200 days ago is out");
+  assert.equal(psql(`select coalesce(sum(events), 0) from public.product_events_totals(null);`), "0", "null means 30 days");
+  assert.equal(psql(`select count(*) from public.product_events_funnel(null, 30);`), "0");
+  assert.equal(
+    psql(`select count(*) from public.product_events_funnel(array['a','b','c','d','e','f','g','h','i','j'], 30);`),
+    "8"
+  );
+});
+
+test("the summary functions are service-role only and run with the caller's rights", () => {
+  for (const fn of ["public.product_events_totals(integer)", "public.product_events_funnel(text[], integer)"]) {
+    for (const role of ["anon", "authenticated"]) {
+      assert.equal(psql(`select has_function_privilege('${role}', '${fn}', 'EXECUTE');`), "f", `${role} ${fn}`);
+    }
+    assert.equal(psql(`select has_function_privilege('service_role', '${fn}', 'EXECUTE');`), "t", fn);
+    assert.equal(psql(`select prosecdef from pg_proc where oid = '${fn}'::regprocedure;`), "f", fn);
+  }
+  asRole("service_role", "select * from public.product_events_totals(7);");
+});

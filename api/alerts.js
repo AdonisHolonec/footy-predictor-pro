@@ -69,8 +69,9 @@ export default async function handler(req, res) {
 
   /*
     Product events (migration 073) ride here for the same budget reason, before
-    the admin/cron gate: any visitor may record, nobody can read through this
-    path. productEventsApi resolves identity itself and always answers 204.
+    the admin/cron gate: any visitor may record (POST, always 204). The only read
+    is GET scope=admin, which productEventsApi authorises with assertAdmin before
+    anything is read, and which returns aggregates (migration 074), never rows.
   */
   if (view === "events") {
     return handleProductEventsApi(req, res);

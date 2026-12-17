@@ -23,6 +23,8 @@ const MetaDataHealthPanel = lazy(() => import("../admin/MetaDataHealthPanel"));
 // Lazy like every other admin panel: the inbox is opened rarely, and its service should not
 // sit in the bundle every workspace user downloads.
 const AdminInboxPanel = lazy(() => import("../admin/AdminInboxPanel"));
+// Lazy like the rest: the funnel and its service never reach the workspace bundle.
+const AdminProductFunnelPanel = lazy(() => import("../admin/AdminProductFunnelPanel"));
 
 type TrackerProps = {
   stats: HistoryStats;
@@ -169,6 +171,11 @@ export default function PerformancePanel({
         {section === "referrals" && (
           <Suspense fallback={<LabFallback label="Referrals" />}>
             <AdminReferralsPanel />
+          </Suspense>
+        )}
+        {section === "funnel" && (
+          <Suspense fallback={<LabFallback label="Funnel" />}>
+            <AdminProductFunnelPanel />
           </Suspense>
         )}
         {section === "inbox" && (

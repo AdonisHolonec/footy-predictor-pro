@@ -15,9 +15,11 @@
  *    inserts new rows, so an unlimited signed-in loop would flood the table.
  *  - The answer is 204 whatever happens to the write: measurement must never be
  *    able to break, slow down or probe the page.
+ *  - The one read, GET scope=admin, is admin-only (assertAdmin first) and returns
+ *    counts computed in SQL (migration 074), never rows or visitor keys.
  */
 
-import { getRequester } from "./authAdmin.js";
+import { assertAdmin, getRequester } from "./authAdmin.js";
 import { checkAnonymousRateLimit, checkUserRateLimit } from "./anonymousRateLimit.js";
 import { getSupabaseAdmin } from "./supabaseAdmin.js";
 import { VISITOR_HEADER, visitorKeyFor } from "./presenceApi.js";
@@ -69,6 +71,20 @@ export const PRODUCT_EVENTS = Object.freeze({
   referral_share: ["channel"]
 });
 
+/**
+ * The admin funnels (migration 074). Defined here, next to the allow-list, so a
+ * step can never name an event the endpoint refuses to record. Strict: a step
+ * counts only visitors who also did every earlier step in the window.
+ */
+export const FUNNELS = Object.freeze([
+  Object.freeze({ id: "discovery", steps: Object.freeze(["match_open", "value_engine_view", "watchlist_add"]) }),
+  Object.freeze({ id: "monetization", steps: Object.freeze(["pricing_view", "upgrade_click"]) })
+]);
+
+/** Windows the admin may pick; anything else falls back to the default. */
+const SUMMARY_DAYS = Object.freeze([7, 30, 90]);
+const SUMMARY_DEFAULT_DAYS = 30;
+
 function sanitizeProps(allowed, props) {
   const source = props && typeof props === "object" && !Array.isArray(props) ? props : {};
   const out = {};
@@ -105,6 +121,7 @@ function parseBody(body) {
 }
 
 const defaultDeps = {
+  assertAdmin,
   getRequester,
   getSupabaseAdmin,
   checkAnonymousRateLimit,
@@ -142,8 +159,68 @@ async function sweep(supabase) {
   }
 }
 
+function summaryDays(raw) {
+  const n = Number(raw);
+  return SUMMARY_DAYS.includes(n) ? n : SUMMARY_DEFAULT_DAYS;
+}
+
+async function rpcRows(supabase, name, args) {
+  const { data, error } = await supabase.rpc(name, args);
+  if (error) throw new Error(error.message || `${name}_failed`);
+  return Array.isArray(data) ? data : [];
+}
+
+/**
+ * GET ?view=events&scope=admin — counts only, never rows (migration 074).
+ * assertAdmin runs before anything is read.
+ */
+async function handleSummary(req, res, deps) {
+  // Every answer from this read, refusals included, is private to the caller.
+  res.setHeader?.("Cache-Control", "no-store");
+  const admin = await deps.assertAdmin(req);
+  if (!admin.ok) {
+    const status = admin.status || 403;
+    // A server-side failure inside the admin check can carry a database detail:
+    // answer it with a fixed sentence; only 4xx refusals keep their own words.
+    const error = status >= 500 ? "Verificarea accesului a eșuat" : admin.error || "Neautorizat";
+    return res.status(status).json({ ok: false, error });
+  }
+  const supabase = deps.getSupabaseAdmin();
+  if (!supabase) return res.status(500).json({ ok: false, error: "Clientul Supabase nu este disponibil" });
+
+  const days = summaryDays(req.query?.days);
+  try {
+    const [totalRows, ...funnelRows] = await Promise.all([
+      rpcRows(supabase, "product_events_totals", { p_days: days }),
+      ...FUNNELS.map((f) => rpcRows(supabase, "product_events_funnel", { p_steps: [...f.steps], p_days: days }))
+    ]);
+    const byEvent = new Map(totalRows.map((r) => [r.event, r]));
+    const totals = Object.keys(PRODUCT_EVENTS).map((event) => {
+      const r = byEvent.get(event);
+      return {
+        event,
+        events: Number(r?.events ?? 0),
+        visitors: Number(r?.visitors ?? 0),
+        signedInVisitors: Number(r?.signed_in_visitors ?? 0)
+      };
+    });
+    const funnels = FUNNELS.map((f, i) => {
+      const byStep = new Map(funnelRows[i].map((r) => [Number(r.step), Number(r.visitors ?? 0)]));
+      return { id: f.id, steps: f.steps.map((event, k) => ({ event, visitors: byStep.get(k + 1) ?? 0 })) };
+    });
+    return res.status(200).json({ ok: true, days, totals, funnels });
+  } catch (error) {
+    console.warn("[product_events.summary_failed]", error?.message || "unknown_error");
+    return res.status(500).json({ ok: false, error: "Nu am putut citi rezumatul evenimentelor" });
+  }
+}
+
 export async function handleProductEventsApi(req, res, deps = defaultDeps) {
-  if (String(req.method || "").toUpperCase() !== "POST") {
+  const method = String(req.method || "").toUpperCase();
+  if (method === "GET" && String(req.query?.scope || "") === "admin") {
+    return handleSummary(req, res, deps);
+  }
+  if (method !== "POST") {
     return res.status(405).json({ ok: false, error: "Metodă nepermisă" });
   }
 

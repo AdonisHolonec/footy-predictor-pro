@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  FUNNELS,
   MAX_EVENTS_PER_REQUEST,
   PRODUCT_EVENTS,
   handleProductEventsApi,
@@ -20,6 +21,10 @@ function fakeRes() {
   return {
     statusCode: 0,
     body: undefined,
+    headers: {},
+    setHeader(name, value) {
+      this.headers[name.toLowerCase()] = value;
+    },
     status(code) {
       this.statusCode = code;
       return this;
@@ -186,7 +191,7 @@ test("a failed insert still answers 204 (tracking never breaks the page)", async
   assert.equal(res.statusCode, 204);
 });
 
-test("only POST is allowed", async () => {
+test("only POST records; a GET without scope=admin is refused", async () => {
   const res = fakeRes();
   await handleProductEventsApi(req({ method: "GET" }), res, deps());
   assert.equal(res.statusCode, 405);
@@ -252,4 +257,167 @@ test("prototype keys are never accepted as event names", () => {
     { event: "toString", props: {} }
   ]);
   assert.deepEqual(out, []);
+});
+
+// ---- GET ?view=events&scope=admin: the admin funnel summary (migration 074) ----
+
+function summarySupabase({ totals = [], funnel = () => [], error = null } = {}) {
+  const calls = [];
+  return {
+    calls,
+    from() {
+      throw new Error("the summary must never read rows");
+    },
+    rpc: async (name, args) => {
+      calls.push({ name, args });
+      if (error) return { data: null, error };
+      if (name === "product_events_totals") return { data: totals, error: null };
+      if (name === "product_events_funnel") return { data: funnel(args), error: null };
+      return { data: null, error: { message: "unknown rpc" } };
+    }
+  };
+}
+
+const adminReq = (query = {}) => ({ method: "GET", query: { view: "events", scope: "admin", ...query }, headers: {} });
+const adminDeps = (supabase, overrides = {}) =>
+  deps({ supabase, assertAdmin: async () => ({ ok: true, user: { id: "admin-1" } }), ...overrides });
+
+test("admin summary is authorised before anything is read", async () => {
+  const supabase = summarySupabase();
+  const res = fakeRes();
+  await handleProductEventsApi(
+    adminReq(),
+    res,
+    adminDeps(supabase, { assertAdmin: async () => ({ ok: false, status: 403, error: "Acces interzis" }) })
+  );
+  assert.equal(res.statusCode, 403);
+  assert.equal(supabase.calls.length, 0);
+});
+
+test("admin summary returns every allow-listed event, zero-filled, plus each funnel", async () => {
+  const supabase = summarySupabase({
+    totals: [{ event: "match_open", events: 12, visitors: 5, signed_in_visitors: 2 }],
+    funnel: ({ p_steps }) => p_steps.map((event, i) => ({ step: i + 1, event, visitors: 10 - i }))
+  });
+  const res = fakeRes();
+  await handleProductEventsApi(adminReq({ days: "7" }), res, adminDeps(supabase));
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.ok, true);
+  assert.equal(res.body.days, 7);
+  assert.deepEqual(
+    res.body.totals.map((t) => t.event),
+    Object.keys(PRODUCT_EVENTS),
+    "one row per allow-listed event, in allow-list order"
+  );
+  assert.deepEqual(res.body.totals.find((t) => t.event === "match_open"), {
+    event: "match_open",
+    events: 12,
+    visitors: 5,
+    signedInVisitors: 2
+  });
+  assert.deepEqual(res.body.totals.find((t) => t.event === "ticket_build"), {
+    event: "ticket_build",
+    events: 0,
+    visitors: 0,
+    signedInVisitors: 0
+  });
+  assert.deepEqual(
+    res.body.funnels.map((f) => f.id),
+    FUNNELS.map((f) => f.id)
+  );
+  const first = res.body.funnels[0];
+  assert.deepEqual(first.steps[0], { event: FUNNELS[0].steps[0], visitors: 10 });
+  for (const call of supabase.calls.filter((c) => c.name === "product_events_funnel")) {
+    assert.equal(call.args.p_days, 7);
+  }
+});
+
+test("admin summary accepts only 7, 30 or 90 days; anything else is 30", async () => {
+  for (const [days, expected] of [["7", 7], ["90", 90], ["365", 30], ["abc", 30], [undefined, 30]]) {
+    const supabase = summarySupabase();
+    const res = fakeRes();
+    await handleProductEventsApi(adminReq(days === undefined ? {} : { days }), res, adminDeps(supabase));
+    assert.equal(res.body.days, expected, String(days));
+    assert.equal(supabase.calls[0].args.p_days, expected);
+  }
+});
+
+test("every funnel step is an allow-listed event", () => {
+  for (const funnel of FUNNELS) {
+    assert.ok(funnel.steps.length >= 2 && funnel.steps.length <= 8, funnel.id);
+    for (const step of funnel.steps) assert.ok(Object.hasOwn(PRODUCT_EVENTS, step), `${funnel.id}: ${step}`);
+  }
+});
+
+test("a failed summary read is a 500 with no database detail", async () => {
+  const supabase = summarySupabase({ error: { message: "relation secret_internal does not exist" } });
+  const res = fakeRes();
+  await handleProductEventsApi(adminReq(), res, adminDeps(supabase));
+  assert.equal(res.statusCode, 500);
+  assert.equal(res.body.ok, false);
+  assert.ok(!JSON.stringify(res.body).includes("secret_internal"));
+});
+
+test("admin summary responses are never cacheable, refusals included", async () => {
+  const refused = fakeRes();
+  await handleProductEventsApi(
+    adminReq(),
+    refused,
+    adminDeps(summarySupabase(), { assertAdmin: async () => ({ ok: false, status: 403, error: "x" }) })
+  );
+  assert.equal(refused.headers["cache-control"], "no-store");
+  const ok = fakeRes();
+  await handleProductEventsApi(adminReq(), ok, adminDeps(summarySupabase()));
+  assert.equal(ok.headers["cache-control"], "no-store");
+});
+
+test("an admin check that fails server-side does not echo its message", async () => {
+  const res = fakeRes();
+  await handleProductEventsApi(
+    adminReq(),
+    res,
+    adminDeps(summarySupabase(), { assertAdmin: async () => ({ ok: false, status: 500, error: "permission denied for table profiles" }) })
+  );
+  assert.equal(res.statusCode, 500);
+  assert.ok(!JSON.stringify(res.body).includes("profiles"));
+});
+
+test("only an exact GET scope=admin reaches the summary; nothing else calls assertAdmin", async () => {
+  let checks = 0;
+  const d = adminDeps(summarySupabase(), {
+    assertAdmin: async () => {
+      checks += 1;
+      return { ok: true };
+    }
+  });
+  for (const r of [
+    { method: "GET", query: { view: "events", scope: "ADMIN" }, headers: {} },
+    { method: "HEAD", query: { view: "events", scope: "admin" }, headers: {} },
+    { method: "OPTIONS", query: { view: "events", scope: "admin" }, headers: {} }
+  ]) {
+    const res = fakeRes();
+    await handleProductEventsApi(r, res, d);
+    assert.equal(res.statusCode, 405, `${r.method} ${r.query.scope}`);
+  }
+  assert.equal(checks, 0);
+});
+
+test("a POST with scope=admin is still just a recording", async () => {
+  let checks = 0;
+  const d = deps({
+    assertAdmin: async () => {
+      checks += 1;
+      return { ok: true };
+    }
+  });
+  const res = fakeRes();
+  await handleProductEventsApi(
+    { method: "POST", query: { view: "events", scope: "admin" }, headers: { "x-fp-visitor": VISITOR }, body: { events: [{ event: "pricing_view" }] } },
+    res,
+    d
+  );
+  assert.equal(res.statusCode, 204);
+  assert.equal(checks, 0);
+  assert.equal(d.supabase.inserted.length, 1);
 });
