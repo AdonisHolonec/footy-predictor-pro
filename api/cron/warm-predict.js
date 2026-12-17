@@ -1,4 +1,7 @@
 import { isAuthorizedCronOrInternalRequest } from "../../server-utils/cronRequestAuth.js";
+import { runPushDigestSafely } from "../../server-utils/push/pushDigest.js";
+import { getVapidConfig } from "../../server-utils/push/vapidConfig.js";
+import { getSupabaseAdmin } from "../../server-utils/supabaseAdmin.js";
 import { todayCalendarEuropeBucharest } from "../../server-utils/fixtureCalendarDateKey.js";
 import { parseCronLeagueIds } from "../../server-utils/cronLeagueIds.js";
 import { getApiUsage, getWithCache } from "../../server-utils/fetcher.js";
@@ -501,6 +504,11 @@ async function handlerImpl(req, res) {
     }
 
     const pipelineOk = predictRes.ok;
+    // Push digest only after a successful predict, so it announces this run's
+    // fresh rows. runPushDigestSafely never throws; its summary rides the response.
+    const push = pipelineOk
+      ? await runPushDigestSafely({ getVapidConfig: () => getVapidConfig(), getSupabaseAdmin })
+      : { skipped: true, reason: "predict_failed" };
     return res.status(pipelineOk ? 200 : 502).json({
       ok: pipelineOk,
       step: !predictRes.ok ? "predict" : "done",
@@ -533,6 +541,7 @@ async function handlerImpl(req, res) {
         summary: summarizePredictBody(predictBody),
         error: predictBody?.error || null
       },
+      push,
       historySync,
       marketRefresh
     });

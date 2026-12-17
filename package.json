@@ -73,7 +73,8 @@
     "validate:sprint1": "node --env-file=.env.local scripts/validateSprint1.js",
     "validate:sprint3": "node --env-file=.env.local scripts/validateSprint3.js",
     "validate:sprint4": "node --env-file=.env.local scripts/validateSprint4.js",
-    "test:league-catalog": "node --test --experimental-test-module-mocks tests/fixturesLeagueCatalogView.test.js"
+    "test:league-catalog": "node --test --experimental-test-module-mocks tests/fixturesLeagueCatalogView.test.js",
+    "test:integration:push": "node scripts/run-gsb-integration.mjs tests/integration/pushSubscriptions.db.test.js"
   },
   "dependencies": {
     "@supabase/auth-js": "^2.110.7",

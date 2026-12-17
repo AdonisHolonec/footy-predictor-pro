@@ -5,6 +5,7 @@ import { handleReferralApi } from "../server-utils/referralApi.js";
 import { handleSupportApi } from "../server-utils/supportApi.js";
 import { handlePresenceApi } from "../server-utils/presenceApi.js";
 import { handleProductEventsApi } from "../server-utils/productEventsApi.js";
+import { handlePushApi } from "../server-utils/push/pushApi.js";
 import {
   selectWithPayloadPaths,
   rehydratePayloadPathRows
@@ -75,6 +76,15 @@ export default async function handler(req, res) {
   */
   if (view === "events") {
     return handleProductEventsApi(req, res);
+  }
+
+  /*
+    Web Push subscriptions (migration 075), before the admin/cron gate for the
+    same budget reason: GET hands out the public VAPID key; every write resolves
+    the user from the session inside pushApi and only touches that user's rows.
+  */
+  if (view === "push") {
+    return handlePushApi(req, res);
   }
 
   /*
