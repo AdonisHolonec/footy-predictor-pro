@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type SetStateAction } from "react";
 import { readStoredLocale, writeStoredLocale, type Locale } from "../i18n";
 import { applyTheme, uiPrefsStorageKey, type UiTheme } from "../design-system/theme";
+import { useWatchlistSync } from "./useWatchlistSync";
 
 export type { UiTheme };
 export type { Locale };
@@ -131,17 +132,20 @@ export function useUiPrefs(userId?: string | null) {
     });
   }, []);
 
-  const toggleWatchlist = useCallback((fixtureId: number) => {
-    setPrefs((p) => {
-      const has = p.watchlistFixtureIds.includes(fixtureId);
-      return {
-        ...p,
-        watchlistFixtureIds: has
-          ? p.watchlistFixtureIds.filter((id) => id !== fixtureId)
-          : [fixtureId, ...p.watchlistFixtureIds].slice(0, 80)
-      };
-    });
+  /* The watchlist list still lives here (and in localStorage); for a signed-in user
+     useWatchlistSync mirrors it to user_watchlist so it follows them across devices. */
+  const setWatchlistIds = useCallback((update: SetStateAction<number[]>) => {
+    setPrefs((p) => ({
+      ...p,
+      watchlistFixtureIds: typeof update === "function" ? update(p.watchlistFixtureIds) : update
+    }));
   }, []);
+
+  const toggleWatchlist = useWatchlistSync({
+    userId,
+    ids: prefs.watchlistFixtureIds,
+    setIds: setWatchlistIds
+  });
 
   const toggleBookmark = useCallback((fixtureId: number) => {
     setPrefs((p) => {
