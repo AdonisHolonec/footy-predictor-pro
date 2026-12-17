@@ -135,11 +135,11 @@ export default function ConfidenceEnginePanel({
     <div className="space-y-2">
       <CollapsiblePanel
         compact
-        title={t("panels.confidence")}
+        title={t("panels.contextReliability")}
         subtitle={
           recommendationPick
-            ? `${t("panels.confidenceSub")} · ${t("panels.forRec", { pick: recommendationPick })}`
-            : t("panels.confidenceSub")
+            ? `${t("panels.contextReliabilitySub")} · ${t("panels.forRec", { pick: recommendationPick })}`
+            : t("panels.contextReliabilitySub")
         }
         badge={
           <span
@@ -150,10 +150,10 @@ export default function ConfidenceEnginePanel({
         }
       >
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-          <p className="text-xs font-medium text-[var(--fp-text-muted)]">{t("panels.confidenceSub")}</p>
+          <p className="text-xs font-medium text-[var(--fp-text-muted)]">{t("panels.contextReliabilitySub")}</p>
           <div className="text-right">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--fp-text-muted)]">
-              {t("panels.confidence")}
+              {t("panels.contextReliability")}
             </div>
             <div className={`font-display text-2xl font-bold tabular-nums ${overallToneClass(overall)}`}>{overall}%</div>
             {liveAdjustedLabel && (
