@@ -80,6 +80,12 @@ export default function TrackRecordSection({ days = 45, showLinkToFull = true, c
   }, [selectedDays]);
 
   const s = data?.summary;
+  /*
+    The API reports hitRate / roi / pnl as 0 when nothing settled in the window.
+    Those zeros mean "no data", not a result, so they render as absent and in a
+    neutral tone — never as a 0.0% hit rate beside a green 0.0% ROI.
+  */
+  const hasSettled = (s?.settled ?? 0) > 0;
 
   return (
     <section
@@ -142,10 +148,10 @@ export default function TrackRecordSection({ days = 45, showLinkToFull = true, c
             {(
               [
                 { label: t("stats.settled"), value: String(s.settled), tone: "neutral" },
-                { label: t("tracker.hitRate"), value: fmtPct(s.hitRate), tone: "success" },
-                { label: "ROI", value: fmtPct(s.roi), tone: s.roi >= 0 ? "success" : "danger" },
-                { label: "PnL", value: fmtUnits(s.pnlUnits), tone: s.pnlUnits >= 0 ? "success" : "danger" },
-                { label: "Max DD", value: fmtUnits(s.drawdown), tone: "warning" },
+                { label: t("tracker.hitRate"), value: hasSettled ? fmtPct(s.hitRate) : "—", tone: hasSettled ? "success" : "neutral" },
+                { label: "ROI", value: hasSettled ? fmtPct(s.roi) : "—", tone: hasSettled ? (s.roi >= 0 ? "success" : "danger") : "neutral" },
+                { label: "PnL", value: hasSettled ? fmtUnits(s.pnlUnits) : "—", tone: hasSettled ? (s.pnlUnits >= 0 ? "success" : "danger") : "neutral" },
+                { label: "Max DD", value: hasSettled ? fmtUnits(s.drawdown) : "—", tone: hasSettled ? "warning" : "neutral" },
                 {
                   label: "CLV",
                   value: s.clvAvailable ? fmtPct(s.clv) : "—",
@@ -197,16 +203,22 @@ export default function TrackRecordSection({ days = 45, showLinkToFull = true, c
                   </tr>
                 </thead>
                 <tbody className="font-medium text-[var(--fp-text)]">
-                  {data.byMarket.map((row) => (
-                    <tr key={row.key} className="border-t border-[var(--fp-border)]">
-                      <td className="py-2 pr-4 font-mono">{row.key}</td>
-                      <td className="py-2 pr-4">{row.settled}</td>
-                      <td className="py-2 pr-4">{fmtPct(row.hitRate)}</td>
-                      <td className={`py-2 ${row.roi >= 0 ? "text-[var(--fp-success)]" : "text-[var(--fp-danger)]"}`}>
-                        {fmtPct(row.roi)}
-                      </td>
-                    </tr>
-                  ))}
+                  {data.byMarket.map((row) => {
+                    const rowSettled = row.settled > 0;
+                    const roiTone = !rowSettled
+                      ? "text-[var(--fp-text-muted)]"
+                      : row.roi >= 0
+                        ? "text-[var(--fp-success)]"
+                        : "text-[var(--fp-danger)]";
+                    return (
+                      <tr key={row.key} className="border-t border-[var(--fp-border)]">
+                        <td className="py-2 pr-4 font-mono">{row.key}</td>
+                        <td className="py-2 pr-4">{row.settled}</td>
+                        <td className="py-2 pr-4">{rowSettled ? fmtPct(row.hitRate) : "—"}</td>
+                        <td className={`py-2 ${roiTone}`}>{rowSettled ? fmtPct(row.roi) : "—"}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -218,10 +230,8 @@ export default function TrackRecordSection({ days = 45, showLinkToFull = true, c
         </>
       )}
 
-      {!loading && !error && s && s.settled === 0 && (
-        <p className="mt-4 text-sm text-[var(--fp-text-muted)]">
-          Încă nu există suficiente predicții settled în fereastra selectată. Revino după sync-ul de istoric.
-        </p>
+      {!loading && !error && s && !hasSettled && (
+        <p className="mt-4 text-sm text-[var(--fp-text-muted)]">{t("track.emptyWindow")}</p>
       )}
     </section>
   );
