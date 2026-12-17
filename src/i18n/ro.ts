@@ -514,6 +514,15 @@ export const ro: Dict = {
     marketDebiasing: "Corecție piață",
     strengthRatings: "Ratinguri de forță (post-shrinkage)",
     reasonCodes: "Coduri motiv",
+    stakeBucket: "Treaptă miză · {bucket}",
+    stakeCap: "plafon {cap}%",
+    stakeBucketNames: {
+      elite: "elită",
+      high: "ridicată",
+      medium: "medie",
+      guarded: "prudentă",
+      low: "scăzută"
+    },
     whyThisPick: "De ce acest pick?",
     tierStrong: "Clar",
     tierLean: "Moderat",
