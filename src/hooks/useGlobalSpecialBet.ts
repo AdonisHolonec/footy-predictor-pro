@@ -4,6 +4,7 @@ import {
   generateGlobalSpecialBet
 } from "../services/globalSpecialBetService";
 import { describeGlobalSpecialBetError, type GlobalSpecialBetErrorView } from "../utils/globalSpecialBetView";
+import { trackEvent } from "../services/productEvents";
 import type {
   GlobalSpecialBet,
   GlobalSpecialBetKind,
@@ -121,6 +122,9 @@ export function useGlobalSpecialBet({
           ? { phase: "ready", bet: result.bet, created: result.created, ...(result.leagueSummary ? { leagueSummary: result.leagueSummary } : {}) }
           : { phase: "unavailable", unavailable: result.unavailable };
       setByProduct((prev) => ({ ...prev, [key]: next }));
+      // Measured only when a ticket exists: an unavailable variant or a failed
+      // request built nothing, so it is not a ticket_build.
+      if (result.available === true) trackEvent("ticket_build", { legs: product.variant, variant: product.kind });
     } catch (error) {
       if (!mounted.current) return;
       const view =

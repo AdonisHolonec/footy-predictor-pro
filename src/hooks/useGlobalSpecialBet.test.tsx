@@ -8,6 +8,11 @@ vi.mock("../utils/apiAuth", () => ({
   authHeaders: async () => ({})
 }));
 
+const trackEvent = vi.fn();
+vi.mock("../services/productEvents", () => ({
+  trackEvent: (...args: unknown[]) => trackEvent(...args)
+}));
+
 function jsonResponse(status: number, body: unknown) {
   return { ok: status >= 200 && status < 300, status, json: async () => body };
 }
@@ -45,6 +50,7 @@ function setup(overrides: { betDate?: string; leagueIds?: number[] } = {}) {
 describe("useGlobalSpecialBet", () => {
   beforeEach(() => {
     fetchWithAuth.mockReset();
+    trackEvent.mockReset();
   });
 
   it("starts idle on the 3-selection variant and asks for nothing", () => {
@@ -287,6 +293,35 @@ describe("useGlobalSpecialBet", () => {
 
       act(() => result.current.setProduct(comboProduct(5)));
       expect(result.current.state.phase).toBe("ready");
+    });
+  });
+  describe("ticket_build measurement", () => {
+    it("records one ticket_build with the leg count and kind when a ticket is built", async () => {
+      fetchWithAuth.mockResolvedValue(jsonResponse(201, SNAPSHOT));
+      const { result } = setup();
+      act(() => result.current.setProduct(comboProduct(5)));
+      await act(async () => {
+        await result.current.generate();
+      });
+      expect(trackEvent).toHaveBeenCalledTimes(1);
+      expect(trackEvent).toHaveBeenCalledWith("ticket_build", { legs: 5, variant: "combo" });
+    });
+
+    it("records nothing when the variant is unavailable or the request fails", async () => {
+      fetchWithAuth.mockResolvedValueOnce(
+        jsonResponse(200, { ok: true, created: false, available: false, variant: 8, required: 8, availableCandidates: 6 })
+      );
+      const { result } = setup();
+      act(() => result.current.setProduct(comboProduct(8)));
+      await act(async () => {
+        await result.current.generate();
+      });
+      fetchWithAuth.mockResolvedValueOnce(jsonResponse(500, { ok: false, error: "boom" }));
+      act(() => result.current.setProduct(comboProduct(3)));
+      await act(async () => {
+        await result.current.generate();
+      });
+      expect(trackEvent).not.toHaveBeenCalled();
     });
   });
 });

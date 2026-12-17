@@ -1,6 +1,7 @@
 
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { trackEvent } from "../services/productEvents";
 
 import CollapsiblePanel from "../design-system/CollapsiblePanel";
 import IconButton from "../design-system/IconButton";
@@ -87,6 +88,12 @@ export default function MatchModal({
   showModelInternals = false
 }: MatchModalProps) {
   const model = useMatchModalModel({ match, accessTier, presentation, hashColor, logoColors });
+  const openedFixtureId = Number(match?.id);
+  useEffect(() => {
+    if (Number.isSafeInteger(openedFixtureId) && openedFixtureId > 0) {
+      trackEvent("match_open", { fixtureId: openedFixtureId, source: presentation });
+    }
+  }, [openedFixtureId, presentation]);
   const {
     awayColor, clamp100, closeBtnRef, confPct, confidenceCategory, correctScoreCandidates,
     decisionBenchmark, decisionEvPct, decisionRationale, dq, edgeScore,

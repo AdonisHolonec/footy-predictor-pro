@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { useLocale } from "../context/LocaleContext";
+import { trackEvent } from "../services/productEvents";
 import { PredictionRow } from "../types";
 
 type ValueEngineData = NonNullable<PredictionRow["valueEngine"]>;
@@ -87,6 +89,10 @@ function marketSignal(m: MarketRow): keyof typeof SIGNAL_STYLES {
  */
 export default function ValueCard({ engine, bookmaker, compact = false, className = "" }: ValueCardProps) {
   const { t } = useLocale();
+  // The full panel only (the compact variant sits in lists and would count scrolls).
+  useEffect(() => {
+    if (!compact) trackEvent("value_engine_view");
+  }, [compact]);
   const signal = resolveSignal(engine);
   const tone = SIGNAL_STYLES[signal];
   const toneLabel = t(tone.labelKey);

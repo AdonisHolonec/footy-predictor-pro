@@ -57,7 +57,8 @@ function visitorToken(): string | null {
   }
 }
 
-function visitorHeaders(): Record<string, string> {
+/** Shared with productEvents: one anonymous session token per browser session. */
+export function visitorHeaders(): Record<string, string> {
   const token = visitorToken();
   return token ? { [VISITOR_HEADER]: token } : {};
 }
