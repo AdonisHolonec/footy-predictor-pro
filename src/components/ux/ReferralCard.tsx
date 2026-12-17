@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale } from "../../context/LocaleContext";
+import { trackEvent } from "../../services/productEvents";
 import Badge from "../../design-system/Badge";
 import Button from "../../design-system/Button";
 import Card from "../../design-system/Card";
@@ -125,6 +126,7 @@ export default function ReferralCard({ userId, now }: Props) {
   const handleCopy = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(link);
+      trackEvent("referral_share", { channel: "copy" });
       announce(t("account.referral.copied"));
     } catch {
       announce(t("account.referral.copyFailed"));
@@ -140,6 +142,7 @@ export default function ReferralCard({ userId, now }: Props) {
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({ title: "Footy Predictor", text, url: link });
+        trackEvent("referral_share", { channel: "native" });
         return;
       } catch {
         // A cancelled share is not a failure; fall through to copying.

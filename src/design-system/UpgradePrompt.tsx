@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import PricingCampaignBanner from "../components/ux/PricingCampaignBanner";
+import { trackEvent } from "../services/productEvents";
 import { PRICING_CAMPAIGN } from "../constants/pricingCampaign";
 import { useLocale } from "../context/LocaleContext";
 import Button from "./Button";
@@ -17,6 +19,9 @@ type Props = {
 /** Shown when the user activates a plan-locked control. */
 export default function UpgradePrompt({ open, feature, requiredTier, onClose, onGoUpgrade }: Props) {
   const { t } = useLocale();
+  useEffect(() => {
+    if (open) trackEvent("pricing_view", { source: "upgrade_prompt", plan: requiredTier });
+  }, [open, requiredTier]);
   if (!open) return null;
 
   const planLabel = requiredTier === "ultra" ? "Ultra" : "Premium";
@@ -43,6 +48,7 @@ export default function UpgradePrompt({ open, feature, requiredTier, onClose, on
           <Button
             className="w-full sm:w-auto"
             onClick={() => {
+              trackEvent("upgrade_click", { plan: requiredTier, source: "upgrade_prompt" });
               onGoUpgrade();
               onClose();
             }}

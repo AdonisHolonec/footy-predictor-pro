@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { dedupePredictionsById } from "../utils/predictFlowUtils";
+import { trackEvent } from "../services/productEvents";
 
 type SessionLike = { access_token?: string | null } | null | undefined;
 
@@ -202,6 +203,7 @@ export function usePredictFlow<TPrediction>(options: UsePredictFlowOptions<TPred
       const deduped = dedupePredictionsById(batches as Array<{ id?: string | number }>) as TPrediction[];
       const failedDates = dates.slice(completedDates.length);
       if (failureStatus === null || completedDates.length > 0) {
+        trackEvent("predict_run", { count: deduped.length });
         try {
           await onPredictCompleted?.(deduped, token, completedDates);
         } catch (error) {

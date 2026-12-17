@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
+import { trackEvent } from "../services/productEvents";
 import { readStoredLocale, writeStoredLocale, type Locale } from "../i18n";
 import { applyTheme, uiPrefsStorageKey, type UiTheme } from "../design-system/theme";
 import { useWatchlistSync } from "./useWatchlistSync";
@@ -141,11 +142,25 @@ export function useUiPrefs(userId?: string | null) {
     }));
   }, []);
 
-  const toggleWatchlist = useWatchlistSync({
+  const syncToggleWatchlist = useWatchlistSync({
     userId,
     ids: prefs.watchlistFixtureIds,
     setIds: setWatchlistIds
   });
+
+  /** Current list for the toggle's analytics, read outside any state updater (kept pure). */
+  const watchlistRef = useRef(prefs.watchlistFixtureIds);
+  useEffect(() => {
+    watchlistRef.current = prefs.watchlistFixtureIds;
+  }, [prefs.watchlistFixtureIds]);
+
+  const toggleWatchlist = useCallback(
+    (fixtureId: number) => {
+      trackEvent(watchlistRef.current.includes(fixtureId) ? "watchlist_remove" : "watchlist_add", { fixtureId });
+      return syncToggleWatchlist(fixtureId);
+    },
+    [syncToggleWatchlist]
+  );
 
   const toggleBookmark = useCallback((fixtureId: number) => {
     setPrefs((p) => {

@@ -4,6 +4,7 @@ import { assertSupabaseConfigured, getSupabaseAdmin } from "../server-utils/supa
 import { handleReferralApi } from "../server-utils/referralApi.js";
 import { handleSupportApi } from "../server-utils/supportApi.js";
 import { handlePresenceApi } from "../server-utils/presenceApi.js";
+import { handleProductEventsApi } from "../server-utils/productEventsApi.js";
 import {
   selectWithPayloadPaths,
   rehydratePayloadPathRows
@@ -64,6 +65,15 @@ export default async function handler(req, res) {
   */
   if (view === "presence") {
     return handlePresenceApi(req, res);
+  }
+
+  /*
+    Product events (migration 073) ride here for the same budget reason, before
+    the admin/cron gate: any visitor may record, nobody can read through this
+    path. productEventsApi resolves identity itself and always answers 204.
+  */
+  if (view === "events") {
+    return handleProductEventsApi(req, res);
   }
 
   /*
