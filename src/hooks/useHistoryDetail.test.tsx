@@ -1,6 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { __clearHistoryDetailCache, useHistoryDetail } from "./useHistoryDetail";
+import { __clearHistoryDetailCache, setHistoryDetailCacheScope, useHistoryDetail } from "./useHistoryDetail";
 
 /**
  * A real Supabase session, so the REAL fetchWithAuth runs.
@@ -100,6 +100,32 @@ describe("useHistoryDetail", () => {
     render(<Probe id={101} />);
     await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("101"));
     expect(detailCalls().length, "the second open re-requested the same fixture").toBe(1);
+  });
+
+  it("re-requests a held fixture once the caller's user or tier changes", async () => {
+    // The detail response is tier-masked on the server, so a row held for one
+    // account (or one tier) must not be served to the next one in this tab.
+    setHistoryDetailCacheScope("user-a|ultra");
+    const first = render(<Probe id={101} />);
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("101"));
+    first.unmount();
+
+    setHistoryDetailCacheScope("user-b|free");
+    render(<Probe id={101} />);
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("101"));
+    expect(detailCalls().length, "a row cached for another user/tier was served").toBe(2);
+  });
+
+  it("keeps the cache when the scope is set again to the same value", async () => {
+    setHistoryDetailCacheScope("user-a|ultra");
+    const first = render(<Probe id={101} />);
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("101"));
+    first.unmount();
+
+    setHistoryDetailCacheScope("user-a|ultra");
+    render(<Probe id={101} />);
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("101"));
+    expect(detailCalls().length).toBe(1);
   });
 
   it("fetches different fixtures independently", async () => {

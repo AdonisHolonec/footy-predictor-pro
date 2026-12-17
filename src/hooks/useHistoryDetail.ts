@@ -18,6 +18,21 @@ import { isFinalMatchStatus } from "../utils/cardMarketOutcome";
  */
 const detailCache = new Map<number, PredictionRow>();
 
+/**
+ * Who the cached rows were fetched for. The server masks the detail by tier
+ * (admin / quota-exempt callers get it whole), so a row held for one account or
+ * tier must never be served to another one in the same tab — after a logout, a
+ * login as someone else, or a plan change. AuthProvider sets this; a different
+ * value empties the cache, the same value keeps it.
+ */
+let detailCacheScope: string | null = null;
+
+export function setHistoryDetailCacheScope(scope: string) {
+  if (scope === detailCacheScope) return;
+  detailCacheScope = scope;
+  detailCache.clear();
+}
+
 /** Exposed for tests — nothing in the app should need to clear this. */
 export function __clearHistoryDetailCache() {
   detailCache.clear();
