@@ -994,7 +994,8 @@ export const ro: Dict = {
     equitySpark: "Equity",
     market: "Piață",
     settled: "Validate",
-    hit: "Hit"
+    hit: "Hit",
+    emptyWindow: "Încă nu există predicții validate în fereastra selectată. Revino după sincronizarea istoricului."
   },
   auth: {
     title: "Autentificare",

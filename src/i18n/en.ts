@@ -998,7 +998,8 @@ export const en: Dict = {
     equitySpark: "Equity spark",
     market: "Market",
     settled: "Settled",
-    hit: "Hit"
+    hit: "Hit",
+    emptyWindow: "No settled predictions in the selected window yet. Check back after the next history sync."
   },
   auth: {
     title: "Authentication",
