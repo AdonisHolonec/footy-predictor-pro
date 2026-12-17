@@ -11,6 +11,7 @@ export type AdminSection =
   | "inbox"
   | "users"
   | "referrals"
+  | "funnel"
   | "global-bets"
   | "workspace";
 
@@ -72,7 +73,8 @@ const GROUPS: NavGroup[] = [
     items: [
       { id: "inbox", label: "Inbox" },
       { id: "users", label: "Users" },
-      { id: "referrals", label: "Referrals" }
+      { id: "referrals", label: "Referrals" },
+      { id: "funnel", label: "Funnel" }
     ]
   },
   {

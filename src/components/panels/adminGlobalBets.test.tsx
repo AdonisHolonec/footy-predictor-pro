@@ -208,7 +208,8 @@ describe("admin navigation", () => {
       "Diagnostics",
       "Inbox",
       "Users",
-      "Referrals"
+      "Referrals",
+      "Funnel"
     ]) {
       expect(screen.getByRole("button", { name: label })).toBeTruthy();
     }
