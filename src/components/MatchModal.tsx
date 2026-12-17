@@ -21,6 +21,7 @@ import AnalysisPanels from "./matchModal/AnalysisPanels";
 import DerivedMarketsPanels from "./matchModal/DerivedMarketsPanels";
 import WhyThisPickPanel from "./matchModal/WhyThisPickPanel";
 import XgCard from "./matchModal/XgCard";
+import StakePolicyLine from "./matchModal/StakePolicyLine";
 import LiveLayer from "./matchModal/LiveLayer";
 import { partsGate, type DetailPart } from "./matchModal/detailParts";
 import { formatLiveMinute } from "./matchCard/derivations";
@@ -809,12 +810,7 @@ export default function MatchModal({
                       <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">Probs</span> · {match.modelMeta.probsModel}
                     </p>
                   )}
-                  {match.modelMeta.stakeBucket != null && (
-                    <p className="font-mono tabular-nums">
-                      Stake bucket · {match.modelMeta.stakeBucket}
-                      {match.modelMeta.stakeCap != null ? ` · cap ${match.modelMeta.stakeCap}` : ""}
-                    </p>
-                  )}
+                  <StakePolicyLine bucket={match.modelMeta.stakeBucket} cap={match.modelMeta.stakeCap} tr={tr} />
                   {Array.isArray(match.modelMeta.reasonCodes) && match.modelMeta.reasonCodes.length > 0 && (
                     <div>
                       <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">{tr("match.reasonCodes")}</div>

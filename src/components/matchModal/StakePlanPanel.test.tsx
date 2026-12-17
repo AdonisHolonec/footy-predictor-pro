@@ -43,6 +43,13 @@ describe("StakePlanPanel — every stake figure names its stage", () => {
     expect(container.textContent).toMatch(/Plan miză/);
   });
 
+  it("does not repeat the stake in the raw 'S:x% • E:y%' plan string", () => {
+    const { container } = render(<StakePlanPanel valueBet={BET} tr={tr} />);
+    expect(container.textContent).not.toMatch(/S:0\.62%/);
+    expect(container.textContent?.match(/0\.62%/g)?.length).toBe(1);
+    expect(container.textContent).toMatch(/EV \+4\.1%/);
+  });
+
   it("renders nothing without a detected value bet or a stake plan", () => {
     const none = render(<StakePlanPanel valueBet={{ ...BET, stakePlan: "" }} tr={tr} />);
     expect(none.container.textContent).toBe("");

@@ -514,6 +514,15 @@ export const en: Dict = {
     marketDebiasing: "Market debiasing",
     strengthRatings: "Strength ratings (post-shrinkage)",
     reasonCodes: "Reason codes",
+    stakeBucket: "Stake bucket · {bucket}",
+    stakeCap: "cap {cap}%",
+    stakeBucketNames: {
+      elite: "elite",
+      high: "high",
+      medium: "medium",
+      guarded: "guarded",
+      low: "low"
+    },
     whyThisPick: "Why this pick?",
     tierStrong: "Clear",
     tierLean: "Lean",

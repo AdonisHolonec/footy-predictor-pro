@@ -6,6 +6,8 @@
  * (legacy rows only; the current pipeline no longer writes a breakdown) is the
  * fractional Kelly the old ensemble stake started from. Each figure names its stage.
  * FREE and PREMIUM receive stakePlan "" (accessTier mask), so nothing renders for them.
+ * stakePlan itself ("S:x% • E:y%") only gates the panel: its figures are the stake and
+ * EV already shown with labels, so it is not echoed.
  */
 import type { TranslateFn } from "../../i18n";
 import type { ValueBet } from "../../types";
@@ -23,11 +25,12 @@ export default function StakePlanPanel({ valueBet, tr }: StakePlanPanelProps) {
       <div className="text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">{tr("match.stakePlan")}</div>
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
         <span>{valueBet.type}</span>
-        <span>EV +{valueBet.ev ?? 0}%</span>
+        <span>
+          {tr("panels.colEv")} +{valueBet.ev ?? 0}%
+        </span>
         <span>
           {tr("panels.kelly")} {valueBet.kelly ?? 0}%
         </span>
-        <span className="text-[var(--fp-text-muted)]">Plan · {valueBet.stakePlan}</span>
       </div>
       {ensemble ? (
         <div className="mt-2 grid gap-1 text-[var(--fp-text-muted)] sm:grid-cols-2">
