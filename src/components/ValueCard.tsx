@@ -54,6 +54,15 @@ function formatEv(ev: number | undefined): string {
   return `${n.toFixed(2)}%`;
 }
 
+/**
+ * Tier masking (server-utils/valueEngineTierMask.js) removes kellyPct for FREE and
+ * expectedValue + kellyPct for PREMIUM. An absent field is not a measured 0: it is
+ * not drawn at all, rather than coerced to "0.00%".
+ */
+function isPresent(n: number | null | undefined): n is number {
+  return n != null && Number.isFinite(Number(n));
+}
+
 function marketSignal(m: MarketRow): keyof typeof SIGNAL_STYLES {
   if (m.signal === "positive" || m.signal === "neutral" || m.signal === "negative") return m.signal;
   if (m.negativeEV || (m.expectedValue ?? 0) < 0) return "negative";
@@ -73,15 +82,20 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
   const signal = resolveSignal(engine);
   const tone = SIGNAL_STYLES[signal];
   const toneLabel = t(tone.labelKey);
+  const hasEv = isPresent(engine.expectedValue);
+  const hasKelly = isPresent(engine.kellyPct);
+  const ev = hasEv ? Number(engine.expectedValue) : 0;
+  const kelly = hasKelly ? Number(engine.kellyPct) : 0;
+  // Without an EV figure the engine's own positiveEV flag is the evidence.
   const recommendable = Boolean(
-    engine.recommendable && engine.detected && !engine.negativeEV && (engine.expectedValue ?? 0) > 0
+    engine.recommendable && engine.detected && !engine.negativeEV && (hasEv ? ev > 0 : engine.positiveEV)
   );
-  const ev = Number(engine.expectedValue) || 0;
-  const kelly = Number(engine.kellyPct) || 0;
   const score = Math.round(Number(engine.valueScore) || 0);
   const selection = engine.bestMarket?.type || engine.type || "—";
   const family = engine.bestMarket?.family || engine.family || "";
   const markets = Array.isArray(engine.markets) ? engine.markets : [];
+  const showEvColumn = markets.some((m) => isPresent(m.expectedValue));
+  const showKellyColumn = markets.some((m) => isPresent(m.kellyPct));
   const ranked = [...markets].sort(
     (a, b) => (Number(b.valueScore) || 0) - (Number(a.valueScore) || 0) || (Number(b.expectedValue) || 0) - (Number(a.expectedValue) || 0)
   );
@@ -90,10 +104,24 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
     return (
       <div
         className={`inline-flex max-w-full items-center gap-1.5 rounded-md border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${tone.badge} ${className}`}
-        title={`EV ${formatEv(ev)} · Kelly ${kelly}% · Score ${score} · ${selection} · ${toneLabel}`}
+        title={[
+          hasEv ? `EV ${formatEv(ev)}` : null,
+          hasKelly ? `Kelly ${kelly}%` : null,
+          `Score ${score}`,
+          selection,
+          toneLabel
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       >
-        <span className={tone.text}>EV</span>
-        <span className="tabular-nums">{formatEv(ev)}</span>
+        {hasEv ? (
+          <>
+            <span className={tone.text}>EV</span>
+            <span className="tabular-nums">{formatEv(ev)}</span>
+          </>
+        ) : (
+          <span className={tone.text}>{toneLabel}</span>
+        )}
         {recommendable && selection !== "—" ? (
           <span className="truncate opacity-90">· {selection}</span>
         ) : null}
@@ -130,8 +158,10 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Metric label={t("panels.expectedValue")} value={formatEv(ev)} tone={tone.text} />
-        <Metric label={t("panels.kelly")} value={`${kelly.toFixed(2)}%`} tone="text-[var(--fp-text)]" />
+        {hasEv ? <Metric label={t("panels.expectedValue")} value={formatEv(ev)} tone={tone.text} /> : null}
+        {hasKelly ? (
+          <Metric label={t("panels.kelly")} value={`${kelly.toFixed(2)}%`} tone="text-[var(--fp-text)]" />
+        ) : null}
         <Metric label={t("panels.valueScore")} value={`${score}`} tone="text-[var(--fp-text)]" />
         <Metric label={t("panels.selection")} value={selection} tone="text-[var(--fp-text)]" />
       </div>
@@ -181,8 +211,8 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
               <tr className="border-b border-[var(--fp-border)] text-[10px] font-bold uppercase tracking-wider text-[var(--fp-text-muted)]">
                 <th className="px-2.5 py-2">{t("panels.colMarket")}</th>
                 <th className="px-2.5 py-2">{t("panels.colFamily")}</th>
-                <th className="px-2.5 py-2 text-right">{t("panels.colEv")}</th>
-                <th className="px-2.5 py-2 text-right">{t("panels.colKelly")}</th>
+                {showEvColumn ? <th className="px-2.5 py-2 text-right">{t("panels.colEv")}</th> : null}
+                {showKellyColumn ? <th className="px-2.5 py-2 text-right">{t("panels.colKelly")}</th> : null}
                 <th className="px-2.5 py-2 text-right">{t("panels.colScore")}</th>
                 <th className="px-2.5 py-2 text-right">{t("panels.colFlag")}</th>
               </tr>
@@ -203,12 +233,16 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
                       {m.type || "—"}
                     </td>
                     <td className="px-2.5 py-1.5 text-[var(--fp-text-muted)]">{m.family || "—"}</td>
-                    <td className={`px-2.5 py-1.5 text-right font-bold tabular-nums ${SIGNAL_STYLES[ms].text}`}>
-                      {formatEv(m.expectedValue)}
-                    </td>
-                    <td className="px-2.5 py-1.5 text-right tabular-nums text-[var(--fp-text)]">
-                      {(Number(m.kellyPct) || 0).toFixed(2)}%
-                    </td>
+                    {showEvColumn ? (
+                      <td className={`px-2.5 py-1.5 text-right font-bold tabular-nums ${SIGNAL_STYLES[ms].text}`}>
+                        {isPresent(m.expectedValue) ? formatEv(m.expectedValue) : "—"}
+                      </td>
+                    ) : null}
+                    {showKellyColumn ? (
+                      <td className="px-2.5 py-1.5 text-right tabular-nums text-[var(--fp-text)]">
+                        {isPresent(m.kellyPct) ? `${Number(m.kellyPct).toFixed(2)}%` : "—"}
+                      </td>
+                    ) : null}
                     <td className="px-2.5 py-1.5 text-right tabular-nums text-[var(--fp-text)]">
                       {Math.round(Number(m.valueScore) || 0)}
                     </td>

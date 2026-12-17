@@ -1,4 +1,5 @@
 import { createClient } from "@vercel/kv";
+import { maskValueEngineForTier } from "./valueEngineTierMask.js";
 
 export { pickUltraUniqueAllowedFixtures } from "./ultraUniqueQuota.js";
 
@@ -295,6 +296,8 @@ export function maskPredictionForTier(row, tier) {
         stakePlan: ""
       };
     }
+    // Same entitlement for valueEngine: it carried Kelly and the paid families above.
+    if (next.valueEngine) next.valueEngine = maskValueEngineForTier(next.valueEngine, USER_TIERS.FREE);
     if (next.modelMeta) {
       delete next.modelMeta.topPickLift;
       delete next.modelMeta.topPickAlternates;
@@ -320,9 +323,12 @@ export function maskPredictionForTier(row, tier) {
       next.valueBet = {
         detected: Boolean(next.valueBet.detected),
         type: next.valueBet.type || "",
-        stakePlan: next.valueBet.stakePlan || ""
+        // stakePlan is "S:<kelly>% • E:<ev>%" (applyValueEngine) — the exact numbers
+        // this tier does not get, so it goes with them.
+        stakePlan: ""
       };
     }
+    if (next.valueEngine) next.valueEngine = maskValueEngineForTier(next.valueEngine, USER_TIERS.PREMIUM);
     if (next.modelMeta) {
       delete next.modelMeta.topPickLift;
       delete next.modelMeta.topPickAlternates;
