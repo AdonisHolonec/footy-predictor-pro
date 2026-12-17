@@ -11,6 +11,7 @@ import { ResendCooldownError, authErrorMessageKey } from "../utils/authError";
  */
 export const RESEND_COOLDOWN_MS = 60_000;
 import { isSupabaseConfigured, readPersistedSession, supabase } from "../utils/supabaseClient";
+import { releasePushOnLogout } from "../services/pushService";
 import type { ClientEntitlement } from "./entitlement";
 import { applyEntitlementToUser, isSubscriptionExpiredFrom, parseTierStatus } from "./entitlement";
 import { setHistoryDetailCacheScope } from "./useHistoryDetail";
@@ -27,6 +28,9 @@ import {
 
 /** One deadline for the app-level auth traffic that does not go through auth-js. */
 const boundedFetch = createTimeoutFetch(AUTH_REQUEST_TIMEOUT_MS);
+
+/** Upper bound on the best-effort push release before sign-out proceeds. */
+const LOGOUT_PUSH_RELEASE_MS = 2000;
 
 type ProfileRow = {
   user_id: string;
@@ -612,6 +616,9 @@ function useAuthState() {
       throw missingConfigError;
     }
     setError(null);
+    // While the session still authorises the DELETE: a shared device must not keep
+    // getting this user's alerts. Best effort and bounded — never delays sign-out long.
+    await Promise.race([releasePushOnLogout(), new Promise((resolve) => setTimeout(resolve, LOGOUT_PUSH_RELEASE_MS))]);
     try {
       const { error: logoutError } = await supabase.auth.signOut();
       if (logoutError) {

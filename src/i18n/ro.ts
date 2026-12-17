@@ -804,6 +804,24 @@ export const ro: Dict = {
         inappropriate: "Mesajul conține un termen nepotrivit. Te rugăm să îl reformulezi."
       }
     },
+    push: {
+      title: "Notificări push",
+      description: "Primești pe acest dispozitiv, de până la 3 ori pe zi, meciurile cu încredere ridicată din ligile tale favorite.",
+      enable: "Activează",
+      disable: "Dezactivează",
+      test: "Trimite un test",
+      statusOn: "Active pe acest dispozitiv",
+      statusOff: "Oprite pe acest dispozitiv",
+      unsupported: "Browserul acesta nu suportă notificări push.",
+      iosInstall: "Pe iPhone și iPad: Partajează → Adaugă pe ecranul principal, apoi deschide aplicația de acolo pentru a activa notificările.",
+      denied: "Notificările sunt blocate pentru acest site. Le poți permite din setările browserului.",
+      unconfigured: "Notificările push nu sunt disponibile momentan.",
+      errorRateLimited: "Prea multe încercări. Încearcă din nou mai târziu.",
+      errorServer: "Nu am putut actualiza notificările. Încearcă din nou.",
+      testSent: "Test trimis pe {n} dispozitive.",
+      testSentOne: "Test trimis pe 1 dispozitiv.",
+      testNone: "Niciun dispozitiv activ nu a primit testul."
+    },
     preferencesTitle: "Preferințe",
     modelInternals: "Arată detaliile modelului",
     modelInternalsSub: "Adaugă fila Avansat în analiza meciului: etapele pipeline-ului, λ, calibrare și versiunea modelului."

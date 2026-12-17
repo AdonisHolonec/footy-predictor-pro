@@ -13,6 +13,7 @@ import Button from "../../design-system/Button";
 import Card from "../../design-system/Card";
 import ReferralCard from "../../components/ux/ReferralCard";
 import DisplayNameCard from "../../components/ux/DisplayNameCard";
+import PushNotificationsCard from "../../components/ux/PushNotificationsCard";
 import type { useAuth } from "../../hooks/useAuth";
 import type { useUiPrefs } from "../../hooks/useUiPrefs";
 import { openBillingPortal, startCheckout } from "../../services/billingService";
@@ -329,6 +330,8 @@ export default function ProfileView(props: ProfileViewProps) {
           <DisplayNameCard userId={user?.id ?? null} />
 
           <ReferralCard userId={user?.id ?? null} />
+
+          <PushNotificationsCard userId={user?.id ?? null} />
 
           <Card className="space-y-3" data-testid="account-preferences">
             <SectionHeader as="h2" size="section" title={t("account.preferencesTitle")} />
