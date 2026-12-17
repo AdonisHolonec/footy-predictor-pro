@@ -8,6 +8,8 @@ import EmptyState from "../../design-system/EmptyState";
 import FeaturedPredictionCard from "./FeaturedPredictionCard";
 import MatchList from "./MatchList";
 import MatchListRow from "./MatchListRow";
+import SinceLastVisitStrip from "./SinceLastVisitStrip";
+import type { SinceVisitSummary } from "../../utils/lastVisit";
 import { NavIcon } from "./navIcons";
 import { isFixtureInPlay, localCalendarDateKey } from "../../utils/appUtils";
 import { confidenceOf, expectedValueOf, isHighConfidenceRow, isValueRow } from "../../utils/predictionSignals";
@@ -48,6 +50,8 @@ type Props = {
   trackerStats: HistoryStats;
   /** ISO `YYYY-MM-DD` the feed is browsed for — drives the context line. */
   selectedDate: string;
+  /** "Since your last visit": null on a first visit, after dismissal, or when nothing finished. */
+  sinceLastVisit?: { since: string; nowMs: number; summary: SinceVisitSummary; onDismiss: () => void } | null;
 };
 
 /**
@@ -79,7 +83,8 @@ export default function HomeSection({
   onGoTickets,
   predictAction,
   trackerStats,
-  selectedDate
+  selectedDate,
+  sinceLastVisit = null
 }: Props) {
   const { t, locale } = useLocale();
 
@@ -138,6 +143,16 @@ export default function HomeSection({
           n: counts.total
         })}
       </p>
+
+      {sinceLastVisit && (
+        <SinceLastVisitStrip
+          since={sinceLastVisit.since}
+          nowMs={sinceLastVisit.nowMs}
+          summary={sinceLastVisit.summary}
+          onViewResults={onGoHistory}
+          onDismiss={sinceLastVisit.onDismiss}
+        />
+      )}
 
       {!matches.length ? (
         <EmptyState

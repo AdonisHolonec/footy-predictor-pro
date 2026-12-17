@@ -23,6 +23,8 @@ import { usePredictFlow } from "../hooks/usePredictFlow";
 import { useLiveFixtureScorePoll } from "../hooks/useLiveFixtureScorePoll";
 import { useMarketTotalsHydrate } from "../hooks/useMarketTotalsHydrate";
 import { useHistoryDetailSource } from "../hooks/useHistoryDetailSource";
+import { useLastVisit } from "../hooks/useLastVisit";
+import { summarizeSinceVisit } from "../utils/lastVisit";
 import { useUiPrefs } from "../hooks/useUiPrefs";
 import { PredictionRow } from "../types";
 import Button from "../design-system/Button";
@@ -246,6 +248,18 @@ export default function UserDashboard() {
     userPerformanceByLeague,
     historySearchLabels
   } = useDashboardHistory({ userId: user?.id, accessToken: session?.access_token });
+
+  // "Since your last visit" (Home). The marker lives in this browser; the counts
+  // come from the history already loaded here, so this costs no request.
+  const lastVisit = useLastVisit(user?.id ?? null);
+  const sinceLastVisit = useMemo(() => {
+    const sinceMs = lastVisit.since ? Date.parse(lastVisit.since) : NaN;
+    if (lastVisit.dismissed || !Number.isFinite(sinceMs)) return null;
+    const nowMs = Date.now();
+    const summary = summarizeSinceVisit(history, sinceMs, nowMs);
+    if (summary.finished === 0) return null;
+    return { since: lastVisit.since as string, nowMs, summary, onDismiss: lastVisit.dismiss };
+  }, [history, lastVisit.since, lastVisit.dismissed, lastVisit.dismiss]);
   /*
     The modal's data source. For a fixture that exists in history this resolves
     to the by-fixture detail row; for anything else — and for any failure — it
@@ -918,6 +932,7 @@ export default function UserDashboard() {
           predictAction={predictAction}
           trackerStats={trackerStats}
           selectedDate={activePredictDates[0] ?? date}
+          sinceLastVisit={sinceLastVisit}
         />
       )}
 
