@@ -16,6 +16,8 @@ import { resolveFixtureFirstHalfGoals } from "../server-utils/fixtureHalftimeGoa
 import { mapUserIdsToEmails } from "../server-utils/adminUserEmails.js";
 import { assertSupabaseConfigured, getSupabaseAdmin } from "../server-utils/supabaseAdmin.js";
 import { settlePendingGlobalSpecialBets } from "../server-utils/globalSpecialBets.js";
+import { announceWonTickets } from "../server-utils/push/pushTicketEvents.js";
+import { getVapidConfig } from "../server-utils/push/vapidConfig.js";
 import { handleGlobalSpecialBets } from "../server-utils/globalSpecialBetsApi.js";
 import { captureClosingOdds } from "../server-utils/closingOddsCapture.js";
 import {
@@ -156,6 +158,8 @@ async function fetchFixtureMarketTotals(fixtureId) {
 }
 
 const HISTORY_TABLE = "predictions_history";
+/** Upper bound on the "ticket won" push fan-out at the end of a sync run. */
+const WON_TICKET_PUSH_BUDGET_MS = 30_000;
 
 /**
  * Scan 2 wire shape: the seven `raw_payload` leaf paths the resettle loop reads,
@@ -1545,6 +1549,15 @@ export async function handleHistorySync(req, res, timing = null) {
       }))
     );
 
+    // Push "ticket won" for each published GLOBAL ticket this run moved to WON.
+    // announceWonTickets never throws, and a settlement write happens once per
+    // ticket, so each win is announced once. Bounded so it cannot eat the sync.
+    const wonTicketPush = await announceWonTickets(globalSpecialBets.wonGlobal, {
+      getVapidConfig: () => getVapidConfig(),
+      getSupabaseAdmin,
+      deadlineAt: Date.now() + WON_TICKET_PUSH_BUDGET_MS
+    });
+
     return res.status(200).json({
       ok: true,
       scanned: candidates.length,
@@ -1552,6 +1565,7 @@ export async function handleHistorySync(req, res, timing = null) {
       resettled,
       cardResettled,
       globalSpecialBets,
+      ...(wonTicketPush.length ? { wonTicketPush } : {}),
       cappedScan,
       estimatedCalls: estimatedCallsTotal,
       estimatedCallsBreakdown: {
