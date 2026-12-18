@@ -72,6 +72,9 @@ import SettingsView from "./userDashboard/SettingsView";
 import ReportPredictionDialog from "../components/support/ReportPredictionDialog";
 import PredictPromoDialog from "../components/ux/PredictPromoDialog";
 import ReferralInviteDialog from "../components/ux/ReferralInviteDialog";
+import PushPromptDialog from "../components/ux/PushPromptDialog";
+import { usePushNotifications } from "../hooks/usePushNotifications";
+import { usePushPrompt } from "../hooks/usePushPrompt";
 import { usePostLoginReferralInvite } from "./userDashboard/usePostLoginReferralInvite";
 import { REFERRAL_REWARD_DAYS } from "../utils/referralCopy";
 import MatchModalErrorBoundary, { MatchDetailUnavailable } from "../components/matchModal/MatchModalErrorBoundary";
@@ -183,6 +186,18 @@ export default function UserDashboard() {
     userId: user?.id ?? null,
     accessToken: session?.access_token ?? null,
     onAccepted: () => setToast(t("account.referral.inviteAccepted", { days: REFERRAL_REWARD_DAYS }))
+  });
+  /*
+    Arrival prompt for push notifications: explains what they bring and turns
+    them on in one tap. Waits for onboarding and the referral invite to be out
+    of the way, and "later" snoozes it for 14 days (usePushPrompt).
+  */
+  const push = usePushNotifications(user?.id ?? null);
+  const pushPrompt = usePushPrompt({
+    userId: user?.id ?? null,
+    status: push.status,
+    blocked: referralInvite.open || predictPromoOpen || reportRow !== null || shouldShowOnboarding(user),
+    onEnabled: () => setToast(t("account.push.prompt.enabled"))
   });
   const [notifySafe, setNotifySafe] = useState<boolean>(user?.notificationPrefs?.safe ?? true);
   const [notifyValue, setNotifyValue] = useState<boolean>(user?.notificationPrefs?.value ?? true);
@@ -1115,6 +1130,14 @@ export default function UserDashboard() {
         canAccept={referralInvite.pendingCode !== null}
         onAccept={() => void referralInvite.accept()}
         onDecline={referralInvite.dismiss}
+      />
+      <PushPromptDialog
+        open={pushPrompt.open}
+        status={push.status}
+        busy={push.busy}
+        error={push.error}
+        onEnable={() => void push.enable()}
+        onLater={pushPrompt.later}
       />
       <PredictPromoDialog
         open={predictPromoOpen}

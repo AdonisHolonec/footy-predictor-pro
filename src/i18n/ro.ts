@@ -806,7 +806,19 @@ export const ro: Dict = {
     },
     push: {
       title: "Notificări push",
-      description: "Primești pe acest dispozitiv, de până la 3 ori pe zi, meciurile cu încredere ridicată din ligile tale favorite.",
+      description: "Primești pe acest dispozitiv biletele noi, biletele câștigătoare și, de până la 3 ori pe zi, meciurile cu încredere ridicată din ligile tale favorite.",
+      prompt: {
+        title: "Activează notificările",
+        intro: "Fii primul care află, direct pe telefon, fără să deschizi aplicația:",
+        benefitTickets: "Bilet nou publicat: afli imediat când apare un bilet.",
+        benefitWins: "Bilet câștigător: vezi pe loc când un bilet a ieșit.",
+        benefitDigest: "Meciuri cu încredere ridicată: un rezumat de până la 3 ori pe zi, din ligile tale favorite.",
+        footnote: "Le poți opri oricând din Cont → Notificări push.",
+        enable: "Activează notificările",
+        later: "Mai târziu",
+        gotIt: "Am înțeles",
+        enabled: "Notificările push sunt active pe acest dispozitiv."
+      },
       enable: "Activează",
       disable: "Dezactivează",
       test: "Trimite un test",
