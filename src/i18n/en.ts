@@ -808,6 +808,24 @@ export const en: Dict = {
         inappropriate: "Your message contains inappropriate language. Please rephrase it."
       }
     },
+    push: {
+      title: "Push notifications",
+      description: "Get the high-confidence matches from your favourite leagues on this device, up to 3 times a day.",
+      enable: "Turn on",
+      disable: "Turn off",
+      test: "Send a test",
+      statusOn: "On for this device",
+      statusOff: "Off for this device",
+      unsupported: "This browser does not support push notifications.",
+      iosInstall: "On iPhone and iPad: Share → Add to Home Screen, then open the app from there to turn notifications on.",
+      denied: "Notifications are blocked for this site. You can allow them in your browser settings.",
+      unconfigured: "Push notifications are not available right now.",
+      errorRateLimited: "Too many attempts. Try again later.",
+      errorServer: "We couldn't update notifications. Try again.",
+      testSent: "Test sent to {n} devices.",
+      testSentOne: "Test sent to 1 device.",
+      testNone: "No active device received the test."
+    },
     preferencesTitle: "Preferences",
     modelInternals: "Show model internals",
     modelInternalsSub: "Adds the Advanced tab to match analysis: pipeline stages, λ, calibration and model version."
