@@ -810,7 +810,19 @@ export const en: Dict = {
     },
     push: {
       title: "Push notifications",
-      description: "Get the high-confidence matches from your favourite leagues on this device, up to 3 times a day.",
+      description: "Get new tickets, winning tickets and, up to 3 times a day, the high-confidence matches from your favourite leagues on this device.",
+      prompt: {
+        title: "Turn on notifications",
+        intro: "Be the first to know, straight on your phone, without opening the app:",
+        benefitTickets: "New ticket published: know the moment a ticket goes live.",
+        benefitWins: "Winning ticket: see right away when a ticket lands.",
+        benefitDigest: "High-confidence matches: a digest up to 3 times a day from your favourite leagues.",
+        footnote: "You can turn them off any time in Account → Push notifications.",
+        enable: "Turn on notifications",
+        later: "Later",
+        gotIt: "Got it",
+        enabled: "Push notifications are on for this device."
+      },
       enable: "Turn on",
       disable: "Turn off",
       test: "Send a test",

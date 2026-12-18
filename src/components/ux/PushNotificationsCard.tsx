@@ -3,7 +3,7 @@ import Button from "../../design-system/Button";
 import Card from "../../design-system/Card";
 import SectionHeader from "../../design-system/SectionHeader";
 import { usePushNotifications } from "../../hooks/usePushNotifications";
-import type { PushErrorCode } from "../../services/pushService";
+import { PUSH_ERROR_KEY } from "./pushCopy";
 
 /**
  * Push notifications for THIS device (each browser subscribes on its own).
@@ -11,14 +11,6 @@ import type { PushErrorCode } from "../../services/pushService";
  * Home Screen app, blocked by the user — are explained instead of offering a
  * button that could only fail.
  */
-
-const ERROR_KEY: Record<PushErrorCode, string> = {
-  unsupported: "account.push.unsupported",
-  denied: "account.push.denied",
-  unconfigured: "account.push.unconfigured",
-  rate_limited: "account.push.errorRateLimited",
-  server: "account.push.errorServer"
-};
 
 const NOTICE_KEY = {
   unsupported: "account.push.unsupported",
@@ -34,7 +26,7 @@ export default function PushNotificationsCard({ userId }: { userId: string | nul
   const notice = status in NOTICE_KEY ? NOTICE_KEY[status as keyof typeof NOTICE_KEY] : null;
   const actionable = status === "on" || status === "off";
   // A denied enable already flips the status to "denied"; don't say it twice.
-  const errorText = error && !(error === "denied" && status === "denied") ? t(ERROR_KEY[error]) : null;
+  const errorText = error && !(error === "denied" && status === "denied") ? t(PUSH_ERROR_KEY[error]) : null;
   const testText =
     testResult === null
       ? null
