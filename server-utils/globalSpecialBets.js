@@ -985,7 +985,7 @@ export async function settlePendingGlobalSpecialBets({
 } = {}) {
   if (!supabase) throw new Error("Clientul Supabase nu este disponibil.");
 
-  const summary = { scanned: 0, settled: 0, unchanged: 0, failures: [] };
+  const summary = { scanned: 0, settled: 0, unchanged: 0, failures: [], wonGlobal: [] };
 
   const { data: bets, error } = await supabase
     .from(BETS_TABLE)
@@ -993,7 +993,9 @@ export async function settlePendingGlobalSpecialBets({
     // read, never written here: creating a system bet is still refused by
     // create_global_special_bet (migration 052, `system_not_enabled`). This
     // layer only has to know how to settle one that already exists.
-    .select("id, status, settled_total_odds, bet_kind, system_k")
+    // bet_type, published_at, variant and total_odds are read only to say which
+    // published GLOBAL tickets just won (wonGlobal), for the push announcement.
+    .select("id, status, settled_total_odds, bet_kind, system_k, bet_type, published_at, variant, total_odds")
     .eq("status", "pending")
     .order("bet_date", { ascending: true })
     .limit(Math.max(1, Math.min(Number(limit) || 200, 1000)));
@@ -1050,6 +1052,8 @@ export async function settlePendingGlobalSpecialBets({
     const written = await persistSettledBet(supabase, bet, settlement, now);
     if (written.ok) {
       summary.settled += 1;
+      const wonTicket = wonPublishedGlobalTicket(bet, settlement);
+      if (wonTicket) summary.wonGlobal.push(wonTicket);
     } else {
       console.error("[global-special-bet-settlement]", written.error);
       summary.failures.push({ betId: bet.id, error: written.error });
@@ -1057,6 +1061,26 @@ export async function settlePendingGlobalSpecialBets({
   }
 
   return mergeRegrade(summary, await regradeLegsOnSettledBets({ now, supabase }));
+}
+
+/**
+ * The push-relevant view of a ticket that this run moved to WON — only for a
+ * published GLOBAL ticket, the one kind every user can see. A status change is
+ * written once, so each ticket appears here exactly once across runs.
+ */
+function wonPublishedGlobalTicket(bet, settlement) {
+  if (settlement.betStatus !== BET_STATUS.WON) return null;
+  if (bet.bet_type !== "GLOBAL" || !bet.published_at) return null;
+  return {
+    id: bet.id,
+    bet_type: bet.bet_type,
+    bet_kind: bet.bet_kind,
+    variant: bet.variant,
+    system_k: bet.system_k,
+    total_odds: bet.total_odds,
+    settled_total_odds: settlement.settledTotalOdds,
+    published_at: bet.published_at
+  };
 }
 
 function mergeRegrade(summary, regrade) {

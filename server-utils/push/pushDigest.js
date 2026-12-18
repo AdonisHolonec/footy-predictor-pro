@@ -13,6 +13,7 @@
 
 import { passesMinDisplayOdds } from "../predictionDisplayGate.js";
 import { defaultSendNotification, sendToSubscriptions } from "./pushSender.js";
+import { SUBSCRIPTION_PAGE_SIZE, groupBy, read, readAllSubscriptions, readInChunks } from "./pushRecipients.js";
 
 export const DIGEST_MAX_ITEMS = 5;
 const SAFE_CONFIDENCE = 70;
@@ -20,10 +21,6 @@ const LOOKBACK_HOURS = 6;
 const LOG_LOOKBACK_HOURS = 72;
 const MAX_PREDICTIONS = 500;
 const BODY_MATCHES = 3;
-/** PostgREST caps a response at its max-rows: page explicitly so nobody is dropped. */
-const SUBSCRIPTION_PAGE_SIZE = 1000;
-/** ~37 chars per uuid: 100 ids keep an in() filter well under URL limits. */
-const IN_CHUNK = 100;
 
 export function selectDigestPicks({ favoriteLeagues, rows, alreadySent, now }) {
   const leagues = new Set((favoriteLeagues || []).map(Number));
@@ -48,49 +45,6 @@ export function buildDigestPayload(picks) {
   const rest = n - names.length;
   const body = rest > 0 ? `${names.join(", ")} și încă ${rest}` : names.join(", ");
   return { title, body, url: "/", tag: "daily-picks" };
-}
-
-function groupBy(rows, key) {
-  const map = new Map();
-  for (const r of rows || []) {
-    const k = String(r[key]);
-    map.set(k, [...(map.get(k) || []), r]);
-  }
-  return map;
-}
-
-async function read(promise, what) {
-  const { data, error } = await promise;
-  if (error) throw new Error(`${what}: ${error.message || "read_failed"}`);
-  return data || [];
-}
-
-function chunks(list, size) {
-  const out = [];
-  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
-  return out;
-}
-
-async function readInChunks(ids, buildQuery, what) {
-  const parts = [];
-  for (const part of chunks(ids, IN_CHUNK)) parts.push(...(await read(buildQuery(part), what)));
-  return parts;
-}
-
-async function readAllSubscriptions(supabase, pageSize) {
-  const rows = [];
-  for (let from = 0; ; from += pageSize) {
-    const page = await read(
-      supabase
-        .from("push_subscriptions")
-        .select("id, user_id, endpoint, p256dh, auth, failure_count")
-        .order("id", { ascending: true })
-        .range(from, from + pageSize - 1),
-      "push_subscriptions"
-    );
-    rows.push(...page);
-    if (page.length < pageSize) return rows;
-  }
 }
 
 export async function dispatchPushDigests({

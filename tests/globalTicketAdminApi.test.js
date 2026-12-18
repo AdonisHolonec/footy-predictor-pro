@@ -538,3 +538,42 @@ test("a backend failure is a 500 that leaks no database detail", async () => {
   assert.equal(out.body.error, "Eroare internă.");
   assert.equal(JSON.stringify(out.body).includes("secret_column"), false);
 });
+
+// ── publish → push announcement ───────────────────────────────────────────
+
+test("a successful publish announces the published ticket by push, once", async () => {
+  const events = [];
+  const supabase = fakeSupabase({ bets: [storedTicket()] });
+  const out = await call(
+    { query: { view: "publish-global-ticket" }, method: "POST", body: { id: "bet-1" } },
+    {
+      supabase,
+      ...ADMIN_OK,
+      notifyTicketEvent: async (event, deps) => {
+        events.push({ event, deps });
+        return { ok: true, devices: 2 };
+      }
+    }
+  );
+  assert.equal(out.statusCode, 200);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].event.kind, "published");
+  assert.equal(events[0].event.bet.id, "bet-1");
+  assert.ok(events[0].event.bet.published_at, "the announced row is the published one");
+  assert.ok(Number.isFinite(events[0].deps.deadlineAt), "the push is time-bounded");
+  assert.deepEqual(out.body.push, { ok: true, devices: 2 });
+});
+
+test("a refused publish (409) announces nothing", async () => {
+  const events = [];
+  const supabase = fakeSupabase({
+    bets: [storedTicket({ published_at: "2026-09-05T01:00:00.000Z" })],
+    onUpdate: () => ({ data: [], error: null })
+  });
+  const out = await call(
+    { query: { view: "publish-global-ticket" }, method: "POST", body: { id: "bet-1" } },
+    { supabase, ...ADMIN_OK, notifyTicketEvent: async (e) => events.push(e) }
+  );
+  assert.equal(out.statusCode, 409);
+  assert.equal(events.length, 0);
+});

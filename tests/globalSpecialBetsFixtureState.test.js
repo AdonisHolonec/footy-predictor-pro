@@ -353,3 +353,43 @@ test("a ticket whose fixture row is missing stays pending and voids at 48h, as b
   const later = settleGlobalSpecialBet({ bet: PROD_BET, selections: [PROD_LEGS[2]], fixturesById: new Map(), now: AT_48H });
   assert.equal(later.betStatus, "void");
 });
+
+// ── wonGlobal: what the history cron announces by push ───────────────────
+
+const WON_LEGS = [PROD_LEGS[0], PROD_LEGS[2]];
+
+test("a published GLOBAL ticket that settles as won is reported in wonGlobal with its push fields", async () => {
+  const bet = { ...PROD_BET, bet_type: "GLOBAL", published_at: "2026-08-20T09:00:00Z", variant: 3, total_odds: 1.877 };
+  const sb = fakeSettlementClient({ bets: [bet], selections: WON_LEGS, fixtureRows: [ROW_1623394, ROW_1623434] });
+  const summary = await settlePendingGlobalSpecialBets({ now: JUST_AFTER, supabase: sb });
+  assert.equal(summary.wonGlobal.length, 1);
+  assert.deepEqual(summary.wonGlobal[0], {
+    id: bet.id,
+    bet_type: "GLOBAL",
+    bet_kind: "combo",
+    variant: 3,
+    system_k: null,
+    total_odds: 1.877,
+    settled_total_odds: Number((1.36 * 1.38).toFixed(3)),
+    published_at: bet.published_at
+  });
+});
+
+test("lost, USER and unpublished tickets are never in wonGlobal; a re-run reports nothing", async () => {
+  const lost = { ...PROD_BET, bet_type: "GLOBAL", published_at: "2026-08-20T09:00:00Z", variant: 3, total_odds: 2.7 };
+  const sbLost = fakeSettlementClient({ bets: [lost], selections: PROD_LEGS, fixtureRows: [ROW_1623394, ROW_1570351, ROW_1623434] });
+  assert.deepEqual((await settlePendingGlobalSpecialBets({ now: JUST_AFTER, supabase: sbLost })).wonGlobal, []);
+
+  for (const over of [{ bet_type: "USER", published_at: null }, { bet_type: "GLOBAL", published_at: null }]) {
+    const bet = { ...PROD_BET, ...over, variant: 3, total_odds: 1.877 };
+    const sb = fakeSettlementClient({ bets: [bet], selections: WON_LEGS, fixtureRows: [ROW_1623394, ROW_1623434] });
+    const summary = await settlePendingGlobalSpecialBets({ now: JUST_AFTER, supabase: sb });
+    assert.equal(summary.settled, 1);
+    assert.deepEqual(summary.wonGlobal, []);
+  }
+
+  const published = { ...PROD_BET, bet_type: "GLOBAL", published_at: "2026-08-20T09:00:00Z", variant: 3, total_odds: 1.877 };
+  const sb = fakeSettlementClient({ bets: [published], selections: WON_LEGS, fixtureRows: [ROW_1623394, ROW_1623434] });
+  await settlePendingGlobalSpecialBets({ now: JUST_AFTER, supabase: sb });
+  assert.deepEqual((await settlePendingGlobalSpecialBets({ now: JUST_AFTER, supabase: sb })).wonGlobal, []);
+});

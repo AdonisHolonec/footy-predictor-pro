@@ -7,6 +7,8 @@ import {
   publishGlobalTicket
 } from "./globalTicketService.js";
 import { GLOBAL_SPECIAL_BET_VARIANTS } from "./globalSpecialBetEngine.js";
+import { notifyTicketEventSafely } from "./push/pushTicketEvents.js";
+import { getVapidConfig } from "./push/vapidConfig.js";
 
 /**
  * Admin HTTP surface for Global Tickets — the FIRST production caller of the
@@ -44,6 +46,8 @@ import { GLOBAL_SPECIAL_BET_VARIANTS } from "./globalSpecialBetEngine.js";
 /** Bounded by default: the admin list is a working view, not an archive. */
 export const GLOBAL_TICKET_LIST_LIMIT = 50;
 const MAX_LIST_LIMIT = 100;
+/** The admin waits on the publish response: cap how long the push fan-out may add. */
+const PUBLISH_PUSH_BUDGET_MS = 15_000;
 
 /** The variants 2B-i actually builds. System tickets are deliberately absent. */
 export const ADMIN_GLOBAL_VARIANTS = GLOBAL_SPECIAL_BET_VARIANTS;
@@ -180,14 +184,22 @@ async function generateHandler(req, res, supabase) {
 }
 
 /** POST — release one draft to authenticated users. */
-async function publishHandler(req, res, supabase) {
+async function publishHandler(req, res, supabase, notifyPublished = notifyTicketEventSafely) {
   const body = req.body && typeof req.body === "object" ? req.body : {};
   const id = typeof body.id === "string" ? body.id : "";
   if (!id) return res.status(400).json({ ok: false, error: "missing_id" });
 
   const result = await publishGlobalTicket(supabase, id);
   if (result.ok) {
-    return res.status(200).json({ ok: true, ticket: toTicketView({ ...result.bet, selections: [] }) });
+    // Announce the release by push. Awaited (a serverless function stops once it
+    // has answered), bounded, and never throws — a push failure cannot undo or
+    // fail a publish that has already been written.
+    const push = await notifyPublished({ kind: "published", bet: result.bet }, {
+      getVapidConfig: () => getVapidConfig(),
+      getSupabaseAdmin: () => supabase,
+      deadlineAt: Date.now() + PUBLISH_PUSH_BUDGET_MS
+    });
+    return res.status(200).json({ ok: true, ticket: toTicketView({ ...result.bet, selections: [] }), push });
   }
 
   // Each refusal maps to the status a client should act on differently: a
@@ -218,7 +230,7 @@ export async function handleGlobalTicketAdmin(req, res, deps = {}) {
 
     if (view === "publish-global-ticket") {
       if (method !== "POST") return res.status(405).json({ ok: false, error: "Metodă nepermisă" });
-      return await publishHandler(req, res, supabase);
+      return await publishHandler(req, res, supabase, deps.notifyTicketEvent);
     }
 
     if (view === "global-tickets") {
