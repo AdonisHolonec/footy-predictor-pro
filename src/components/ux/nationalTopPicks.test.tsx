@@ -29,7 +29,7 @@ function renderHome(matches: PredictionRow[]) {
   render(
     <HomeSection matches={matches} counts={{ total: matches.length, value: 0, highConfidence: matches.length }} analysisMatch={matches[0]} liveCount={0} accessTier="ultra"
       marketValidationsByFixtureId={new Map()} isWatched={() => false} onToggleWatch={() => {}} onOpenMatch={() => {}} onUpgradeRequired={() => {}} onGoMatches={() => {}}
-      onGoLive={() => {}} onGoHistory={() => {}} onGoStatistics={() => {}} onGoTickets={() => {}} trackerStats={{ wins: 0, losses: 0, winRate: 0, settled: 0, pending: 0 } as never} selectedDate="2026-09-24" />
+      onGoLive={() => {}} onGoHistory={() => {}} trackerStats={{ wins: 0, losses: 0, winRate: 0, settled: 0, pending: 0 } as never} selectedDate="2026-09-24" />
   );
 }
 const outsideFeatured = (pattern: RegExp) => screen.queryAllByText(pattern).filter((el) => el.closest("[data-testid='featured']") == null);

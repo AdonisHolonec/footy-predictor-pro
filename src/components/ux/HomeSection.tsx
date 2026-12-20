@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { CardMarketValidations, HistoryStats, PredictionRow } from "../../types";
 import { useLocale } from "../../context/LocaleContext";
 import { predictSurfaceProps, type PredictAction } from "./predictState";
@@ -10,13 +10,13 @@ import MatchList from "./MatchList";
 import MatchListRow from "./MatchListRow";
 import SinceLastVisitStrip from "./SinceLastVisitStrip";
 import type { SinceVisitSummary } from "../../utils/lastVisit";
-import { NavIcon } from "./navIcons";
+import TodayResultsSummary from "./TodayResultsSummary";
 import { isFixtureInPlay, localCalendarDateKey } from "../../utils/appUtils";
 import { confidenceOf, expectedValueOf, isHighConfidenceRow, isValueRow } from "../../utils/predictionSignals";
 
 type AccessTier = UpgradeTier | "free" | string;
 
-/** Today is list-first: enough rows to scan, few enough to stay above the entry cards. */
+/** Today is list-first: enough rows to scan without becoming the Matches list. */
 const HOME_LIST_ROWS = 8;
 /** The live ticker shows this many in-play rows; the rest are one tap away in Matches › Live. */
 const HOME_LIVE_ROWS = 3;
@@ -43,8 +43,11 @@ type Props = {
   /** Opens Matches on its Live segment — a filter, not a destination. */
   onGoLive: () => void;
   onGoHistory: () => void;
-  onGoStatistics: () => void;
-  onGoTickets: () => void;
+  /**
+   * The user's open ticket, rendered by the page (it owns the data fetch).
+   * A slot so this section stays presentational; null/empty renders nothing.
+   */
+  ticketSlot?: ReactNode;
   /** The shared Predict contract. Never call onPredict directly — use action.onActivate. */
   predictAction?: PredictAction;
   trackerStats: HistoryStats;
@@ -60,8 +63,14 @@ type Props = {
  *   1. context line — the browsed date and how many fixtures were analysed
  *   2. Featured — the strongest recommendation
  *   3. Live now — a compact ticker of in-play rows, only when something is live
- *   4. Top picks — the remaining list, never repeating the featured fixture
- *   5. entry cards — Matches · Results · Performance · Tickets, small and last
+ *   4. Your active ticket — only while one is open (ticketSlot)
+ *   5. Top picks — the remaining list, never repeating the featured fixture
+ *   6. Your results — one line, win rate over settled predictions
+ *
+ * Each block carries at most ONE "see all" link to the tab that owns it. The
+ * old entry-card grid (Matches · Results · Performance · Tickets) is gone: it
+ * repeated the tab bar, so the screen showed two menus that led to the same
+ * four places (navigation step 1, 2026-12-20).
  *
  * Gone from this surface on purpose: the randomised greeting H1, the filter
  * chips that wrote persistent preferences shared with Matches, the full
@@ -79,8 +88,7 @@ export default function HomeSection({
   onGoMatches,
   onGoLive,
   onGoHistory,
-  onGoStatistics,
-  onGoTickets,
+  ticketSlot = null,
   predictAction,
   trackerStats,
   selectedDate,
@@ -116,8 +124,6 @@ export default function HomeSection({
     }).format(when);
   }, [locale, selectedDate]);
 
-  const hasResults = trackerStats.settled > 0;
-
   const renderRow = (row: PredictionRow) => (
     <MatchListRow
       key={row.id}
@@ -129,8 +135,6 @@ export default function HomeSection({
     />
   );
 
-  const entryCard =
-    "flex min-h-11 items-center gap-2 rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] px-3 py-2 text-left text-sm font-semibold text-[var(--fp-text)] transition-colors hover-fine:border-[var(--fp-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]";
 
   return (
     <section className="space-y-5">
@@ -171,7 +175,10 @@ export default function HomeSection({
           */
           actionProps={predictAction ? predictSurfaceProps(predictAction) : undefined}
         />
-      ) : (
+      ) : null}
+      {/* An open ticket matters even on a day with no predictions yet. */}
+      {!matches.length ? ticketSlot : null}
+      {matches.length ? (
         <>
           {/* 2 · the strongest recommendation */}
           {analysisMatch && (
@@ -194,7 +201,10 @@ export default function HomeSection({
             </div>
           )}
 
-          {/* 4 · the remaining list */}
+          {/* 4 · the open ticket, when there is one */}
+          {ticketSlot}
+
+          {/* 5 · the remaining list */}
           {topPicks.length > 0 && (
             <div className="space-y-2" data-testid="today-picks">
               <div className="flex items-center justify-between gap-2">
@@ -209,34 +219,10 @@ export default function HomeSection({
             </div>
           )}
         </>
-      )}
+      ) : null}
 
-      {/* 5 · entry cards — secondary, small, last. Each opens the one place that
-          owns the thing; nothing here renders the thing itself. */}
-      <nav aria-label={t("nav.secondary")} className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="today-entries">
-        <button type="button" onClick={onGoMatches} className={entryCard}>
-          <NavIcon id="matches" />
-          <span className="min-w-0 truncate">{t("nav.matches")}</span>
-          <span className="ml-auto font-mono text-xs text-[var(--fp-text-muted)]">{counts.total}</span>
-        </button>
-        <button type="button" onClick={onGoHistory} className={entryCard}>
-          <NavIcon id="history" />
-          <span className="min-w-0 truncate">{t("nav.results")}</span>
-        </button>
-        <button type="button" onClick={onGoStatistics} className={entryCard}>
-          <NavIcon id="statistics" />
-          <span className="min-w-0 truncate">{t("nav.performance")}</span>
-          {hasResults && (
-            <span className="ml-auto font-mono text-xs text-[var(--fp-text-muted)]" title={t("history.successRate")}>
-              {trackerStats.winRate.toFixed(0)}%
-            </span>
-          )}
-        </button>
-        <button type="button" onClick={onGoTickets} className={entryCard}>
-          <NavIcon id="tickets" />
-          <span className="min-w-0 truncate">{t("nav.tickets")}</span>
-        </button>
-      </nav>
+      {/* 6 · results — one line, one link; nothing before the first settled pick */}
+      <TodayResultsSummary winRate={trackerStats.winRate} settled={trackerStats.settled} onOpen={onGoHistory} />
     </section>
   );
 }

@@ -116,8 +116,6 @@ function Harness() {
             setNavView("matches");
           }}
           onGoHistory={() => setNavView("history")}
-          onGoStatistics={() => setNavView("statistics")}
-          onGoTickets={() => setNavView("tickets")}
           trackerStats={{ wins: 3, losses: 1, winRate: 75, settled: 4, pending: 0 } as never}
           selectedDate="2026-08-25"
         />
@@ -368,7 +366,7 @@ describe("UX-B · Back navigation and detail overlay", () => {
 });
 
 describe("UX-B · Today, Results, Performance composition", () => {
-  it("[14] Today: context line, Featured once, live ticker, picks, entry cards — no H1 greeting, no chips", () => {
+  it("[14] Today: context line, Featured once, live ticker, picks, results line — no menu cards, no H1 greeting, no chips", () => {
     mount();
     expect(screen.getByTestId("today-context").textContent).toMatch(/25/);
     expect(document.querySelector("main h1")).toBeNull();
@@ -376,7 +374,9 @@ describe("UX-B · Today, Results, Performance composition", () => {
     const rows = [...document.querySelectorAll("li[data-match-row]")].map((r) => r.textContent || "");
     expect(rows.some((t) => /Arsenal/.test(t))).toBe(false);
     expect(screen.getByTestId("today-live")).toBeTruthy();
-    expect(screen.getByTestId("today-entries").querySelectorAll("button")).toHaveLength(4);
+    // Navigation step 1: the entry-card grid repeated the tab bar; Today is content now.
+    expect(screen.queryByTestId("today-entries")).toBeNull();
+    expect(screen.getByTestId("today-results").textContent).toMatch(/75%/);
     expect(screen.queryByTestId("gsb")).toBeNull();
     // The Value / High-confidence chips were removed; their labels are named literally.
     expect(screen.queryByRole("button", { name: /^(Value|High conf\.|Încredere mare)$/ })).toBeNull();

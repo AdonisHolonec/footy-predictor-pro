@@ -1,6 +1,7 @@
 import SuccessRateTracker from "../../../components/SuccessRateTracker";
 import TicketsSection from "../../../components/ux/TicketsSection";
 import ActivityIndicator from "../../../components/presence/ActivityIndicator";
+import TodayActiveTicket from "../../../components/ux/TodayActiveTicket";
 import HomeSection from "../../../components/ux/HomeSection";
 import MatchesSection from "../../../components/ux/MatchesSection";
 import HistorySection from "../../../components/ux/HistorySection";
@@ -141,8 +142,7 @@ export default function WorkspaceViews() {
         onGoMatches={() => handleNav("matches")}
         onGoLive={goLive}
         onGoHistory={() => handleNav("history")}
-        onGoStatistics={() => handleNav("statistics")}
-        onGoTickets={() => handleNav("tickets")}
+        ticketSlot={<TodayActiveTicket enabled={Boolean(user)} onOpen={() => handleNav("tickets")} />}
         predictAction={predictAction}
         trackerStats={trackerStats}
         selectedDate={activePredictDates[0] ?? date}
