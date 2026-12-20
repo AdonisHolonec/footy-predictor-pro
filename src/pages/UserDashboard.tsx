@@ -7,6 +7,7 @@ import type { MarketFilter } from "../utils/marketProbabilityFilter";
 import { useWorkspaceRoute } from "./userDashboard/useWorkspaceRoute";
 import { useWorkspaceDialogs } from "./userDashboard/workspace/useWorkspaceDialogs";
 import { useAccountActions } from "./userDashboard/workspace/useAccountActions";
+import { useTierStatusPoll } from "./userDashboard/workspace/useTierStatusPoll";
 import TicketsSection from "../components/ux/TicketsSection";
 import CommandPalette from "../components/ux/CommandPalette";
 import ConsumerShell from "../components/ux/ConsumerShell";
@@ -35,7 +36,6 @@ import Toast from "../design-system/Toast";
 import PlanHeaderStrip from "../components/ux/PlanHeaderStrip";
 import { REFERRAL_CARD_ID } from "../components/ux/ReferralCard";
 import { useNavigateAndReveal } from "../hooks/useNavigateAndReveal";
-import { useReferralBonusToasts } from "../hooks/useReferralBonusToasts";
 import UpgradePrompt, { type UpgradeTier } from "../design-system/UpgradePrompt";
 import Overlay from "../design-system/Overlay";
 import { useLocale } from "../context/LocaleContext";
@@ -91,8 +91,6 @@ import {
   resolvePredictState
 } from "../components/ux/predictState";
 
-/** How often the workspace re-reads server tier/quota state. See the effect below. */
-const TIER_STATUS_POLL_MS = 5 * 60_000;
 
 export default function UserDashboard() {
   const {
@@ -148,19 +146,12 @@ export default function UserDashboard() {
   });
   const [dateSyncBadgeUntil, setDateSyncBadgeUntil] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
-  /*
-    The referral bonus queue rides the workspace's existing five-minute tier-status
-    cadence instead of polling on its own: a reward is not urgent enough to justify
-    a second timer, and the app already pays for that one. Bumping this key is what
-    tells the hook to look again.
-  */
-  const [bonusRefreshKey, setBonusRefreshKey] = useState(0);
-  const bumpReferralBonuses = useCallback(() => setBonusRefreshKey((k) => k + 1), []);
-  // Dismissal is automatic after 5s inside the hook; the cards have no close control.
-  const { current: referralBonus } = useReferralBonusToasts(
-    user?.id ?? null,
-    bonusRefreshKey
-  );
+  // The five-minute tier/quota poll, and the referral bonus queue that rides it.
+  const { referralBonus, bumpReferralBonuses } = useTierStatusPoll({
+    userId: user?.id ?? null,
+    accessToken: session?.access_token ?? null,
+    refreshTierStatus
+  });
   const {
     reportRow,
     setReportRow,
@@ -413,30 +404,6 @@ export default function UserDashboard() {
     const tm = setTimeout(() => setDateSyncBadgeUntil(0), Math.max(0, dateSyncBadgeUntil - Date.now()));
     return () => clearTimeout(tm);
   }, [dateSyncBadgeUntil]);
-
-  /*
-    Every tick is a real request: /api/fixtures?tierStatus=1 INCRs the shared
-    `anonrl:fixtures-day:{ip}:{hour}` rate-limit counter and reads the daily
-    predict counter — 2 KV commands, whether it answers 200 or 402.
-
-    At 30s that was 121 requests/hour per open tab, against a default cap of
-    120/hour for that namespace: one workspace left open consumed an IP's
-    entire fixture-listing budget, and everyone behind the same NAT shared it.
-
-    Nothing on Home, Matches or the prediction flow reads this. It feeds
-    predictCountToday / predictLimitToday / tierQuotaExempt, and those reach
-    ProfileView alone — a screen you have to navigate to, which re-runs the
-    session refresh on the way in. Five minutes is fresh enough for a quota
-    line there, and drops the tab to ~10% of the budget.
-  */
-  useEffect(() => {
-    if (!session?.access_token) return;
-    const tm = setInterval(() => {
-      bumpReferralBonuses();
-      void refreshTierStatus();
-    }, TIER_STATUS_POLL_MS);
-    return () => clearInterval(tm);
-  }, [session?.access_token, refreshTierStatus, bumpReferralBonuses]);
 
   /**
    * Readable labels for Global Special Bet snapshots.
