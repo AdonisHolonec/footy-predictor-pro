@@ -41,6 +41,7 @@ import {
   SYNC_KINDS
 } from "../server-utils/observability/syncTelemetry.js";
 import { withObservationScope } from "../server-utils/observability/metricsStore.js";
+import { createProviderFetchTally } from "../server-utils/observability/providerFetchTally.js";
 import {
   createTransportCollector,
   withTransportScope
@@ -972,6 +973,9 @@ export async function handleHistorySync(req, res, timing = null) {
 
     let groupedFetchCalls = 0;
     let idsFetchCalls = 0;
+    // A failed call is skipped, never fatal — but if EVERY call fails the sync
+    // must not report ok (see providerFetchTally.js).
+    const providerTally = createProviderFetchTally();
 
     // Provider (API-Football) time, which the Supabase transport collector does
     // not see at all — the single largest blind spot in the old event.
@@ -981,7 +985,7 @@ export async function handleHistorySync(req, res, timing = null) {
         const chunk = allPendingIds.slice(i, i + IDS_CHUNK);
         const resp = await getWithCache("/fixtures", { ids: chunk.join("-") }, idsTtl);
         idsFetchCalls += 1;
-        if (!resp.ok) continue;
+        if (!providerTally.record(resp)) continue;
         for (const fx of resp.data?.response || []) {
           const id = Number(fx?.fixture?.id);
           if (Number.isFinite(id)) fixtureById.set(id, fx);
@@ -991,7 +995,7 @@ export async function handleHistorySync(req, res, timing = null) {
       for (const group of groupMap.values()) {
         const resp = await getWithCache("/fixtures", { date: group.date, league: group.leagueId }, dayLeagueTtl);
         groupedFetchCalls += 1;
-        if (!resp.ok) continue;
+        if (!providerTally.record(resp)) continue;
         for (const fx of resp.data?.response || []) {
           const id = Number(fx?.fixture?.id);
           if (!Number.isFinite(id) || !group.fixtureIds.has(id)) continue;
@@ -1003,7 +1007,7 @@ export async function handleHistorySync(req, res, timing = null) {
         const chunk = missingIds.slice(i, i + IDS_CHUNK);
         const resp = await getWithCache("/fixtures", { ids: chunk.join("-") }, idsTtl);
         idsFetchCalls += 1;
-        if (!resp.ok) continue;
+        if (!providerTally.record(resp)) continue;
         for (const fx of resp.data?.response || []) {
           const id = Number(fx?.fixture?.id);
           if (Number.isFinite(id)) fixtureById.set(id, fx);
@@ -1013,6 +1017,10 @@ export async function handleHistorySync(req, res, timing = null) {
 
     });
 
+    const providerHealth = providerTally.summary();
+    if (!providerHealth.ok) {
+      console.error("[history-sync] provider outage", JSON.stringify(providerHealth));
+    }
     const estimatedCalls = groupedFetchCalls + idsFetchCalls;
     counters.providerFixtureCalls = estimatedCalls;
     recordSyncCounters(timing, counters);
@@ -1514,7 +1522,8 @@ export async function handleHistorySync(req, res, timing = null) {
     );
     await phase("syncStatusPersistMs", "persist_sync_status", () =>
       persistHistorySyncStatus(supabase, req, {
-        ok: true,
+        ok: providerHealth.ok,
+        error: providerHealth.error,
         scanned: candidates.length,
         updated: updatedTotal,
         estimatedCalls: estimatedCallsTotal
