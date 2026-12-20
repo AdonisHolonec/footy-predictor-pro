@@ -1,0 +1,74 @@
+import Button from "../../../design-system/Button";
+import Banner from "../../../design-system/Banner";
+import { hasLegacyPredictionShape } from "../helpers";
+import { predictSurfaceProps } from "../../../components/ux/predictState";
+import { useWorkspace } from "./WorkspaceContext";
+
+/** Busy, sync, status and re-predict notices above the active view. */
+export default function WorkspaceBanners() {
+  const {
+    userTier,
+    status,
+    warmPredictBusy,
+    t,
+    preds,
+    rehydratedNotice,
+    dateSyncBadgeUntil,
+    accountBusy,
+    pastDaySelected,
+    predictAction
+  } = useWorkspace();
+
+  return (
+    <>
+    {(warmPredictBusy || accountBusy) && (
+      <span className="mb-3 inline-flex items-center gap-1 rounded-full border border-fp-accent/30 bg-[var(--fp-accent-muted)] px-2 py-1 font-mono text-[10px] uppercase tracking-wide text-[var(--fp-accent)]">
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--fp-accent)] motion-reduce:animate-none" />
+        {t("dash.loading")}
+      </span>
+    )}
+    {dateSyncBadgeUntil > Date.now() && (
+      <span className="mb-3 ml-2 inline-flex items-center gap-1 rounded-full border border-fp-success/35 bg-fp-success/10 px-2 py-1 font-mono text-[10px] uppercase tracking-wide text-[var(--fp-success)]">
+        {t("dash.dataSynced")}
+      </span>
+    )}
+    {status && (
+      <Banner tone="info" live="status" className="mb-3 font-semibold">
+        {status}
+      </Banner>
+    )}
+    {rehydratedNotice && (
+      <Banner tone="info" className="mb-3 !text-xs">
+        <span className="font-semibold text-[var(--fp-accent)]">{t("dash.rehydratedLabel")}</span>{" "}
+        <span className="text-[var(--fp-text-muted)]">{rehydratedNotice}</span>
+      </Banner>
+    )}
+    {/* Not on a past day: its rows may come from the list-shaped history, and it cannot be predicted anyway. */}
+    {!pastDaySelected && userTier !== "free" && preds.length > 0 && hasLegacyPredictionShape(preds, userTier) && (
+      <Banner
+        tone="warning"
+        className="mb-3"
+        action={
+          <Button
+            size="sm"
+            loading={predictAction.busy}
+            /*
+              aria-disabled via the shared surface, NOT the native attribute:
+              the control stays focusable so the reason is reachable. The
+              surface also supplies the guard, so a press while inert is a
+              no-op even though the button is still clickable.
+            */
+            {...predictSurfaceProps(predictAction)}
+          >
+            {t("shell.predict")}
+          </Button>
+        }
+      >
+        <span className="font-semibold text-[var(--fp-text)]">
+          {predictAction.reason ?? t("dash.needPredictForMarkets")}
+        </span>
+      </Banner>
+    )}
+    </>
+  );
+}

@@ -9,6 +9,7 @@ import type { PredictionRow } from "../../types";
 import PredictCta from "./PredictCta";
 import PredictPromoDialog from "./PredictPromoDialog";
 import { buildPredictAction, resolvePredictState } from "./predictState";
+import { readWorkspaceSource } from "../../pages/userDashboard/workspaceSource";
 
 /**
  * The referral promo opens on the EXPLICIT Predict press, in the same tick the
@@ -239,7 +240,7 @@ describe("Predict promo — the explicit press", () => {
 });
 
 describe("Predict promo — the wiring that ships", () => {
-  const dashboard = src("pages/UserDashboard.tsx");
+  const dashboard = readWorkspaceSource();
   const home = src("components/ux/HomeSection.tsx");
   const shell = src("components/ux/ConsumerShell.tsx");
 
@@ -269,8 +270,8 @@ describe("Predict promo — the wiring that ships", () => {
     expect(dashboard).not.toMatch(/ReferralCampaignStrip|campaignSlot=/);
     // The shell's slot may still exist as an API; nothing feeds it.
     expect(shell).not.toMatch(/ReferralCampaignStrip/);
-    for (const rel of ["pages/UserDashboard.tsx", "components/ux/PredictPromoDialog.tsx", "components/ux/HomeSection.tsx"]) {
-      expect(src(rel)).not.toMatch(/className="[^"]*\bfixed\b[^"]*\bbottom-/);
+    for (const code of [readWorkspaceSource(), src("components/ux/PredictPromoDialog.tsx"), src("components/ux/HomeSection.tsx")]) {
+      expect(code).not.toMatch(/className="[^"]*\bfixed\b[^"]*\bbottom-/);
     }
   });
 

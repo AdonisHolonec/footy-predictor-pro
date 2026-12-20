@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SupportEntry from "./SupportEntry";
 import { contextFromRow } from "./ReportPredictionDialog";
 import type { PredictionRow } from "../../types";
+import { readWorkspaceSource } from "../../pages/userDashboard/workspaceSource";
 
 /**
  * SupportEntry exists because the first Support UI was mounted in one of the two
@@ -145,7 +146,7 @@ describe("both authenticated trees mount it", () => {
     const settings = src("pages/userDashboard/SettingsView.tsx");
     expect(settings).toMatch(/import SupportEntry from ".*support\/SupportEntry"/);
     expect(settings).toMatch(/<SupportEntry/);
-    const dashboard = src("pages/UserDashboard.tsx");
+    const dashboard = readWorkspaceSource();
     expect(dashboard).toMatch(/<SettingsView/);
     // The dialogs moved into SupportEntry; leaving copies here would double them.
     expect(dashboard.includes("<SupportDialog")).toBe(false);
@@ -159,8 +160,7 @@ describe("both authenticated trees mount it", () => {
   });
 
   it("neither tree re-implements a dialog of its own", () => {
-    for (const file of ["App.tsx", "pages/UserDashboard.tsx", "pages/userDashboard/SettingsView.tsx"]) {
-      const source = src(file);
+    for (const source of [src("App.tsx"), readWorkspaceSource(), src("pages/userDashboard/SettingsView.tsx")]) {
       expect(source.includes("submitSupportTicket")).toBe(false);
       expect(source.includes("submitFeedback")).toBe(false);
     }
@@ -184,7 +184,7 @@ describe("prediction report reaches both prediction trees", () => {
     expect(src("components/ux/MatchListRow.tsx")).not.toMatch(/onReport/);
     expect(src("components/ux/MatchesSection.tsx")).not.toMatch(/onReportMatch/);
     expect(src("components/MatchModal.tsx")).toMatch(/onReport &&/);
-    expect(src("pages/UserDashboard.tsx")).toMatch(/onReport=\{\(\) => setReportRow\(modalMatch\)\}/);
+    expect(readWorkspaceSource()).toMatch(/onReport=\{\(\) => setReportRow\(modalMatch\)\}/);
   });
 
   it("[10] the admin card is wired through the whole chain", () => {
@@ -205,10 +205,10 @@ describe("prediction report reaches both prediction trees", () => {
       family: "BTTS",
       kickoffAt: "2026-08-22T14:00:00Z"
     });
-    for (const file of ["App.tsx", "pages/UserDashboard.tsx"]) {
-      expect(src(file)).toMatch(/<ReportPredictionDialog/);
+    for (const host of [src("App.tsx"), readWorkspaceSource()]) {
+      expect(host).toMatch(/<ReportPredictionDialog/);
       // Neither host maps the row itself — the dialog owns that.
-      expect(src(file).includes("contextFromRow")).toBe(false);
+      expect(host.includes("contextFromRow")).toBe(false);
     }
   });
 });

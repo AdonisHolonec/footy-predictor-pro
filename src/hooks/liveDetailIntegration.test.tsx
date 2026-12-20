@@ -1,8 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import MatchModal from "../components/MatchModal";
 import MatchListRow from "../components/ux/MatchListRow";
 import MatchList from "../components/ux/MatchList";
@@ -10,6 +8,7 @@ import { LocaleProvider } from "../context/LocaleContext";
 import { __clearHistoryDetailCache } from "./useHistoryDetail";
 import { useHistoryDetailSource } from "./useHistoryDetailSource";
 import type { PredictionRow } from "../types";
+import { readWorkspaceSource } from "../pages/userDashboard/workspaceSource";
 
 /**
  * Integration of the dashboard's live-detail wiring (UserDashboard.tsx: the
@@ -185,7 +184,7 @@ describe("live detail integration", () => {
   });
 
   it("the dashboard still routes the modal through the detail source (wiring guard)", () => {
-    const src = readFileSync(join(__dirname, "..", "pages", "UserDashboard.tsx"), "utf8");
+    const src = readWorkspaceSource();
     expect(src).toMatch(/useHistoryDetailSource\(selectedMatch, history\)/);
     expect(src).toMatch(/match=\{modalMatch\}/);
     expect(src).toMatch(/preds\.find\(\(p\) => p\.id === cur\.id\)/);

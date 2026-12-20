@@ -9,6 +9,7 @@ import { APP_NAV_ITEMS, DESKTOP_SECONDARY_NAV_ITEMS, PRIMARY_NAV_ITEMS } from ".
 import { en } from "../../i18n/en";
 import { ro } from "../../i18n/ro";
 import type { HistoryEntry } from "../../types";
+import { readWorkspaceSource } from "../../pages/userDashboard/workspaceSource";
 
 /**
  * UX-E — Results = records · Performance = interpretation · Tickets = the
@@ -164,7 +165,7 @@ describe("UX-E · Performance", () => {
     for (const rel of ["components/ux/HistorySection.tsx", "components/ux/HomeSection.tsx", "pages/Login.tsx", "components/ux/TicketsSection.tsx"]) {
       expect(src(rel), rel).not.toMatch(/SuccessRateTracker/);
     }
-    expect((src("pages/UserDashboard.tsx").match(/trackerSlot=\{trackerSlot\}/g) || []).length).toBe(1);
+    expect((readWorkspaceSource().match(/trackerSlot=\{trackerSlot\}/g) || []).length).toBe(1);
   });
 
   it("[14] mobile: breakdowns and calibration are collapsed; the first viewport is the tracker", () => {
@@ -211,8 +212,9 @@ describe("UX-E · Tickets", () => {
   });
 
   it("[19][20] one builder and one history implementation in the consumer tree", () => {
-    for (const rel of ["components/ux/HomeSection.tsx", "components/ux/HistorySection.tsx", "components/ux/MatchesSection.tsx", "pages/UserDashboard.tsx"]) {
-      expect(src(rel), rel).not.toMatch(/<GlobalSpecialBetSection|<GlobalSpecialBetHistory/);
+    for (const rel of ["components/ux/HomeSection.tsx", "components/ux/HistorySection.tsx", "components/ux/MatchesSection.tsx", "workspace"]) {
+      const code = rel === "workspace" ? readWorkspaceSource() : src(rel);
+      expect(code, rel).not.toMatch(/<GlobalSpecialBetSection|<GlobalSpecialBetHistory/);
     }
     const tickets = src("components/ux/TicketsSection.tsx");
     expect((tickets.match(/<GlobalSpecialBetSection/g) || []).length).toBe(1);

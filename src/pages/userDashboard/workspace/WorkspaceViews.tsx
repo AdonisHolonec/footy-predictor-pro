@@ -1,0 +1,262 @@
+import SuccessRateTracker from "../../../components/SuccessRateTracker";
+import TicketsSection from "../../../components/ux/TicketsSection";
+import ActivityIndicator from "../../../components/presence/ActivityIndicator";
+import HomeSection from "../../../components/ux/HomeSection";
+import MatchesSection from "../../../components/ux/MatchesSection";
+import HistorySection from "../../../components/ux/HistorySection";
+import StatisticsSection from "../../../components/ux/StatisticsSection";
+import { formatRemaining } from "../helpers";
+import ProfileView from "../ProfileView";
+import NotificationsView from "../NotificationsView";
+import SettingsView from "../SettingsView";
+import { useWorkspace } from "./WorkspaceContext";
+
+/** The active destination, chosen by the route — one view at a time. */
+export default function WorkspaceViews() {
+  const {
+    user,
+    userTier,
+    isSubscriptionExpired,
+    trialRemainingTime,
+    tierQuotaExempt,
+    predictCountToday,
+    predictLimitToday,
+    logout,
+    activate24hTrial,
+    date,
+    setIsLeaguesOpen,
+    setStatus,
+    setToast,
+    setUpgradePrompt,
+    warmPredictBusy,
+    navView,
+    matchesFilter,
+    setMatchesFilter,
+    marketFilter,
+    setMarketFilter,
+    matchSearch,
+    setMatchSearch,
+    t,
+    prefs,
+    cycleTheme,
+    toggleWatchlist,
+    updateFilters,
+    isWatched,
+    markNotificationsSeen,
+    todayKey,
+    history,
+    marketValidationsByFixtureId,
+    userPerformanceByLeague,
+    sinceLastVisit,
+    trackerStats,
+    preds,
+    visiblePreds,
+    marketBaseCount,
+    homePreds,
+    homeCounts,
+    homeLiveCount,
+    notificationItems,
+    analysisMatch,
+    activePredictDates,
+    gsbFixtureIndex,
+    notifySafe,
+    setNotifySafe,
+    notifyValue,
+    setNotifyValue,
+    notifyEmail,
+    setNotifyEmail,
+    notifyEmailConsent,
+    setNotifyEmailConsent,
+    alertsPreview,
+    notifSaveBusy,
+    saveNotificationPrefs,
+    exportBusy,
+    downloadPersonalDataExport,
+    trialBusy,
+    setTrialBusy,
+    billingBusy,
+    setBillingBusy,
+    billingConfigured,
+    predictAction,
+    restoreOrPredict,
+    openMatch,
+    handleNav,
+    goLive,
+    setPerfCounterModalOpen,
+    isHistorySyncing,
+    pendingHistoryCount,
+    pendingAmongDisplayedPreds,
+    isWinRatePulsing,
+    animatedWins,
+    animatedLosses,
+    animatedWinRate
+  } = useWorkspace();
+
+  const trackerSlot = (
+    <SuccessRateTracker
+      stats={trackerStats}
+      animatedWins={animatedWins}
+      animatedLosses={animatedLosses}
+      animatedWinRate={animatedWinRate}
+      isWinRatePulsing={isWinRatePulsing}
+      isHistorySyncing={isHistorySyncing}
+      pendingHistoryCount={pendingHistoryCount}
+      displayedPredsCount={visiblePreds.length}
+      pendingAmongDisplayedPreds={pendingAmongDisplayedPreds}
+      onBreakdownClick={() => setPerfCounterModalOpen(true)}
+      variant="hero"
+    />
+  );
+
+  return (
+    <>
+    {/*
+      Desktop toolbar row: the activity badge sits above the match list, on the
+      same line the league/day controls occupy, right-aligned so it reads as
+      ambient status rather than a control. lg:flex only — below that the badge
+      is already in the app bar beside the brand.
+
+      Rendered for the two day-scoped views, the same pair DaySelector uses, so
+      the two never disagree about which surfaces are "about a day".
+    */}
+    {(navView === "home" || navView === "matches") && (
+      <div className="mb-2 hidden justify-end lg:flex">
+        <ActivityIndicator userId={user?.id ?? null} variant="toolbar" />
+      </div>
+    )}
+
+    {navView === "home" && (
+      <HomeSection
+        matches={homePreds}
+        counts={homeCounts}
+        analysisMatch={analysisMatch}
+        liveCount={homeLiveCount}
+        accessTier={userTier}
+        marketValidationsByFixtureId={marketValidationsByFixtureId}
+        isWatched={isWatched}
+        onToggleWatch={toggleWatchlist}
+        onOpenMatch={openMatch}
+        onUpgradeRequired={(feature, requiredTier) => setUpgradePrompt({ feature, requiredTier })}
+        onGoMatches={() => handleNav("matches")}
+        onGoLive={goLive}
+        onGoHistory={() => handleNav("history")}
+        onGoStatistics={() => handleNav("statistics")}
+        onGoTickets={() => handleNav("tickets")}
+        predictAction={predictAction}
+        trackerStats={trackerStats}
+        selectedDate={activePredictDates[0] ?? date}
+        sinceLastVisit={sinceLastVisit}
+      />
+    )}
+
+    {navView === "matches" && (
+      <MatchesSection
+        matches={visiblePreds}
+        accessTier={userTier}
+        marketValidationsByFixtureId={marketValidationsByFixtureId}
+        isWatched={isWatched}
+        onToggleWatch={toggleWatchlist}
+        onOpenMatch={openMatch}
+        onUpgradeRequired={(feature, requiredTier) => setUpgradePrompt({ feature, requiredTier })}
+        predictAction={predictAction}
+        matchesFilter={matchesFilter}
+        onSetFilter={setMatchesFilter}
+        marketFilter={marketFilter}
+        onSetMarketFilter={setMarketFilter}
+        marketBaseCount={marketBaseCount}
+        search={matchSearch}
+        onSearchChange={setMatchSearch}
+        onOpenLeagues={() => setIsLeaguesOpen(true)}
+        onRefresh={() => void restoreOrPredict()}
+        refreshBusy={warmPredictBusy}
+        loading={warmPredictBusy && !visiblePreds.length}
+      />
+    )}
+
+    {navView === "history" && (
+      <HistorySection history={history} onOpenMatch={openMatch} onGoTickets={() => handleNav("tickets")} />
+    )}
+
+    {navView === "tickets" && (
+      <TicketsSection
+        betDate={todayKey}
+        favoriteLeagueIds={user?.favoriteLeagues ?? []}
+        fixtureIndex={gsbFixtureIndex}
+        /* No tier gate exists for /api/special-bets, so the UI adds none (UX-G). */
+        canUseGlobalSpecialBet={Boolean(user)}
+        onUpgradeRequired={(feature) => setUpgradePrompt({ feature, requiredTier: "ultra" })}
+      />
+    )}
+
+    {navView === "statistics" && (
+      <StatisticsSection
+        trackerSlot={trackerSlot}
+        history={history}
+        leagueBreakdown={userPerformanceByLeague}
+        onStartPredicting={() => handleNav("home")}
+        onViewResults={() => handleNav("history")}
+      />
+    )}
+
+    {navView === "notifications" && (
+      <NotificationsView
+        notificationItems={notificationItems}
+        alertsPreview={alertsPreview}
+        preds={preds}
+        prefs={prefs}
+        openMatch={openMatch}
+        history={history}
+        markNotificationsSeen={markNotificationsSeen}
+        onToggleLiveSwing={(enabled) => updateFilters({ notifyLiveSwing: enabled })}
+        saveNotificationPrefs={saveNotificationPrefs}
+        notifSaveBusy={notifSaveBusy}
+        notifySafe={notifySafe}
+        setNotifySafe={setNotifySafe}
+        notifyValue={notifyValue}
+        setNotifyValue={setNotifyValue}
+        notifyEmail={notifyEmail}
+        setNotifyEmail={setNotifyEmail}
+        notifyEmailConsent={notifyEmailConsent}
+        setNotifyEmailConsent={setNotifyEmailConsent}
+      />
+    )}
+
+    {navView === "profile" && (
+      <ProfileView
+        user={user}
+        userTier={userTier}
+        isSubscriptionExpired={isSubscriptionExpired}
+        trialRemainingTime={trialRemainingTime}
+        tierQuotaExempt={tierQuotaExempt}
+        predictCountToday={predictCountToday}
+        predictLimitToday={predictLimitToday}
+        logout={logout}
+        activate24hTrial={activate24hTrial}
+        updateFilters={updateFilters}
+        setStatus={setStatus}
+        trialBusy={trialBusy}
+        setTrialBusy={setTrialBusy}
+        billingBusy={billingBusy}
+        setBillingBusy={setBillingBusy}
+        billingConfigured={billingConfigured}
+        formatRemaining={formatRemaining}
+        handleNav={handleNav}
+        onOpenLeagues={() => setIsLeaguesOpen(true)}
+        showModelInternals={prefs.showModelInternals}
+      />
+    )}
+
+    {navView === "settings" && (
+      <SettingsView
+        prefs={prefs}
+        updateFilters={updateFilters}
+        logout={logout}
+        cycleTheme={cycleTheme}
+        downloadPersonalDataExport={downloadPersonalDataExport}
+        exportBusy={exportBusy}
+        onSupportSubmitted={(key) => setToast(t(key))}
+      />
+    )}
+    </>
+  );
+}
