@@ -570,6 +570,11 @@
 html.fp-view-transition [data-fp-view-root] {
   view-transition-name: fp-view;
 }
+/* The size morph between two views of different height, on the same tokens. */
+::view-transition-group(fp-view) {
+  animation-duration: var(--fp-dur);
+  animation-timing-function: var(--fp-ease-emphasized);
+}
 ::view-transition-old(fp-view) {
   animation: fp-view-out var(--fp-dur-fast) var(--fp-ease-out) both;
 }
