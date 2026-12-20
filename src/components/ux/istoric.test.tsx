@@ -53,9 +53,9 @@ function mount(path: string) {
 }
 
 describe("Istoric · destination model", () => {
-  it("the primary bar is Today · Matches · History · Account", () => {
-    expect(PRIMARY_NAV_ITEMS.map((i) => i.id)).toEqual(["home", "matches", "history", "profile"]);
-    expect(PRIMARY_NAV_ITEMS.map((i) => i.labelKey)).toEqual(["nav.today", "nav.matches", "nav.history", "nav.account"]);
+  it("the History tab is labelled History (one tab over Results + Performance)", () => {
+    expect(PRIMARY_NAV_ITEMS.find((i) => i.id === "history")?.labelKey).toBe("nav.history");
+    expect(PRIMARY_NAV_ITEMS.map((i) => i.id)).not.toContain("statistics");
   });
 
   it("has RO and EN strings for the History tab", () => {

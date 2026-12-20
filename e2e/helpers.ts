@@ -86,8 +86,8 @@ function workspaceEntered(page: Page) {
 
   The shell used to carry icon buttons — "Profil și upgrade", "Setări", an
   RO/EN toggle — and the specs drove the app through them. That shell is gone:
-  the workspace now has one primary nav (Azi · Meciuri · Istoric · Cont, plus
-  Bilete; Istoric holds Rezultate | Performanță as segments) and everything
+  the workspace now has one primary nav (Azi · Meciuri · Bilete · Istoric · Cont;
+  Istoric holds Rezultate | Performanță as segments) and everything
   those icons opened lives on a
   dedicated /workspace/account route. Verified against production on
   2026-08-26: the old names return zero nodes, at 1366px and at 390px alike.

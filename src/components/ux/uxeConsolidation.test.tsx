@@ -5,7 +5,7 @@ import { join } from "node:path";
 import HistorySection from "./HistorySection";
 import StatisticsSection from "./StatisticsSection";
 import TicketsSection from "./TicketsSection";
-import { APP_NAV_ITEMS, DESKTOP_SECONDARY_NAV_ITEMS, PRIMARY_NAV_ITEMS, navTabFor } from "./appNav";
+import { APP_NAV_ITEMS, PRIMARY_NAV_ITEMS, navTabFor } from "./appNav";
 import { en } from "../../i18n/en";
 import { ro } from "../../i18n/ro";
 import type { HistoryEntry } from "../../types";
@@ -200,7 +200,7 @@ describe("UX-E · Performance", () => {
 describe("UX-E · Tickets", () => {
   it("[16][17][18] Tickets is a destination composing the existing builder and history under two labelled parts", () => {
     expect(APP_NAV_ITEMS.some((i) => i.id === "tickets" && i.slug === "tickets")).toBe(true);
-    expect(DESKTOP_SECONDARY_NAV_ITEMS.map((i) => i.id)).toEqual(["tickets"]);
+    expect(PRIMARY_NAV_ITEMS.map((i) => i.id)).toContain("tickets");
     render(<TicketsSection betDate={TODAY} favoriteLeagueIds={[39]} canUseGlobalSpecialBet />);
     // Redesign: the builder is closed until the one primary action asks for it.
     expect(screen.queryByTestId("gsb-builder")).toBeNull();

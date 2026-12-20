@@ -4,7 +4,7 @@ import DaySelector from "./DaySelector";
 import type { PredictAction } from "./predictState";
 import Tooltip from "../../design-system/Tooltip";
 import { useLocale } from "../../context/LocaleContext";
-import { DESKTOP_SECONDARY_NAV_ITEMS, PRIMARY_NAV_ITEMS, navTabFor, type AppNavView } from "./appNav";
+import { PRIMARY_NAV_ITEMS, navTabFor, type AppNavView } from "./appNav";
 import { NavIcon } from "./navIcons";
 
 type Props = {
@@ -59,13 +59,12 @@ type Props = {
  * Consumer chrome (UX-B).
  *
  * One sticky bar, ≤ 56 px: brand · browsed date · Predict, plus — on desktop —
- * the five primary destinations and the subordinate Tickets entry. The bottom
- * bar on mobile carries the SAME five destinations in the same order, icon +
- * label, 44 px+ targets. Language, tier and the secondary account controls
+ * the primary tabs. The bottom bar on mobile carries the SAME tabs in the
+ * same order, icon + label, 44 px+ targets. Language, tier and the secondary account controls
  * moved to Account; search, leagues, refresh and the date range moved to
  * Matches, where the list they act on lives.
  *
- * Today · Matches · Results · Performance · Account — one name per concept,
+ * Today · Matches · Tickets · History · Account — one name per concept,
  * the same on both bars. Live is a segment of Matches, shown here only as a
  * count. The command palette is a shortcut, never the way in.
  */
@@ -121,26 +120,6 @@ export default function ConsumerShell({
               </span>
             )}
           </button>
-        );
-      })}
-      <span aria-hidden className="mx-1 h-5 w-px bg-[var(--fp-border)]" />
-      {DESKTOP_SECONDARY_NAV_ITEMS.map((item) => {
-        const label = t(item.labelKey);
-        const isActive = activeTab === item.id;
-        return (
-          <Tooltip key={item.id} label={label} align="end">
-            <button
-              type="button"
-              onClick={() => onNavigate(item.id)}
-              aria-label={label}
-              aria-current={isActive ? "page" : undefined}
-              data-nav={item.id}
-              data-nav-rank="secondary"
-              className={`${railBtn} px-2 ${isActive ? "text-[var(--fp-accent)]" : "text-[var(--fp-text-faint)]"}`}
-            >
-              <NavIcon id={item.id} />
-            </button>
-          </Tooltip>
         );
       })}
     </nav>
