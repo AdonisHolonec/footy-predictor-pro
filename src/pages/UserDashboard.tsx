@@ -5,6 +5,7 @@ import SuccessRateTracker from "../components/SuccessRateTracker";
 import type { AppNavView, MatchesSubFilter } from "../components/ux/appNav";
 import type { MarketFilter } from "../utils/marketProbabilityFilter";
 import { useWorkspaceRoute } from "./userDashboard/useWorkspaceRoute";
+import { useWorkspaceDialogs } from "./userDashboard/workspace/useWorkspaceDialogs";
 import TicketsSection from "../components/ux/TicketsSection";
 import CommandPalette from "../components/ux/CommandPalette";
 import ConsumerShell from "../components/ux/ConsumerShell";
@@ -74,9 +75,6 @@ import ReportPredictionDialog from "../components/support/ReportPredictionDialog
 import PredictPromoDialog from "../components/ux/PredictPromoDialog";
 import ReferralInviteDialog from "../components/ux/ReferralInviteDialog";
 import PushPromptDialog from "../components/ux/PushPromptDialog";
-import { usePushNotifications } from "../hooks/usePushNotifications";
-import { usePushPrompt } from "../hooks/usePushPrompt";
-import { usePostLoginReferralInvite } from "./userDashboard/usePostLoginReferralInvite";
 import { REFERRAL_REWARD_DAYS } from "../utils/referralCopy";
 import MatchModalErrorBoundary, { MatchDetailUnavailable } from "../components/matchModal/MatchModalErrorBoundary";
 import { useDashboardHistory } from "./userDashboard/useDashboardHistory";
@@ -163,42 +161,25 @@ export default function UserDashboard() {
     user?.id ?? null,
     bonusRefreshKey
   );
-  // Support and Feedback are owned by SupportEntry inside SettingsView; only the
-  // prediction report stays here, because it is opened from a card in a list.
-  const [reportRow, setReportRow] = useState<PredictionRow | null>(null);
-  /*
-    The referral promo shown while a Predict run loads. Opened by the EXPLICIT
-    press — the `run` of the shared Predict action, which every Predict surface
-    activates through — and by nothing else: the onboarding auto-run and the
-    Refresh path call warmAndPredict directly and never see it. It reads no
-    prediction data and waits for nothing; the request starts in the same tick.
-  */
-  const [predictPromoOpen, setPredictPromoOpen] = useState(false);
-  /*
-    THE POST-LOGIN INVITATION. `?ref=` is captured at boot into the pending
-    referral (referralLink.ts); until now the only thing that ever read it was
-    the Account › Referral card, which a referred user has no reason to open.
-    This asks the same question the card asks — pending code, not already
-    attributed — once per signed-in user, and shows the same prompt through
-    the shared claim hook. Accepting is explicit; dismissing keeps the code
-    for its remaining 30 days. Not coupled to Predict in any way.
-  */
-  const referralInvite = usePostLoginReferralInvite({
-    userId: user?.id ?? null,
-    accessToken: session?.access_token ?? null,
-    onAccepted: () => setToast(t("account.referral.inviteAccepted", { days: REFERRAL_REWARD_DAYS }))
-  });
-  /*
-    Arrival prompt for push notifications: explains what they bring and turns
-    them on in one tap. Waits for onboarding and the referral invite to be out
-    of the way, and "later" snoozes it for 14 days (usePushPrompt).
-  */
-  const push = usePushNotifications(user?.id ?? null);
-  const pushPrompt = usePushPrompt({
-    userId: user?.id ?? null,
-    status: push.status,
-    blocked: referralInvite.open || predictPromoOpen || reportRow !== null || shouldShowOnboarding(user),
-    onEnabled: () => setToast(t("account.push.prompt.enabled"))
+  const {
+    reportRow,
+    setReportRow,
+    predictPromoOpen,
+    setPredictPromoOpen,
+    referralInvite,
+    push,
+    pushPrompt,
+    perfCounterModalOpen,
+    setPerfCounterModalOpen,
+    commandOpen,
+    setCommandOpen,
+    upgradePrompt,
+    setUpgradePrompt
+  } = useWorkspaceDialogs({
+    user,
+    session,
+    onReferralAccepted: () => setToast(t("account.referral.inviteAccepted", { days: REFERRAL_REWARD_DAYS })),
+    onPushEnabled: () => setToast(t("account.push.prompt.enabled"))
   });
   const [notifySafe, setNotifySafe] = useState<boolean>(user?.notificationPrefs?.safe ?? true);
   const [notifyValue, setNotifyValue] = useState<boolean>(user?.notificationPrefs?.value ?? true);
@@ -212,7 +193,6 @@ export default function UserDashboard() {
   const [notifSaveBusy, setNotifSaveBusy] = useState(false);
   /** Set when onboarding finished with leagues picked — the effect below fires the first predict once the selection state has propagated. */
   const [onboardingAutoPredict, setOnboardingAutoPredict] = useState(false);
-  const [perfCounterModalOpen, setPerfCounterModalOpen] = useState(false);
   const [trialBusy, setTrialBusy] = useState<"premium" | "ultra" | null>(null);
   const [billingBusy, setBillingBusy] = useState<"premium" | "ultra" | "portal" | null>(null);
   const [billingConfigured, setBillingConfigured] = useState(false);
@@ -230,8 +210,6 @@ export default function UserDashboard() {
   // the rows that are actually loaded — nothing stale is kept between them.
   const [marketFilter, setMarketFilter] = useState<MarketFilter>("all");
   const [matchSearch, setMatchSearch] = useState("");
-  const [commandOpen, setCommandOpen] = useState(false);
-  const [upgradePrompt, setUpgradePrompt] = useState<{ feature: string; requiredTier: UpgradeTier } | null>(null);
   const { t, setLocale, locale } = useLocale();
   const {
     prefs,
@@ -369,7 +347,7 @@ export default function UserDashboard() {
       const requiredTier: UpgradeTier = iso > premiumLastDay ? "ultra" : "premium";
       setUpgradePrompt({ feature: t("shell.dayLockedFeature"), requiredTier });
     },
-    [todayKey, t]
+    [todayKey, t, setUpgradePrompt]
   );
 
   const rollToDate = useCallback(

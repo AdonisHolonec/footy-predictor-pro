@@ -327,7 +327,9 @@ describe("the wiring that ships", () => {
 
   it("the dashboard mounts the invitation once, from the signed-in user and session", () => {
     expect((dashboard.match(/<ReferralInviteDialog/g) || []).length).toBe(1);
-    expect(dashboard).toMatch(
+    // The hook call lives with the other arrival dialogs (the push prompt waits on it).
+    expect(dashboard).toMatch(/useWorkspaceDialogs\(\{\s*user,\s*session,/);
+    expect(src("pages/userDashboard/workspace/useWorkspaceDialogs.ts")).toMatch(
       /usePostLoginReferralInvite\(\{\s*userId: user\?\.id \?\? null,\s*accessToken: session\?\.access_token \?\? null/
     );
   });
