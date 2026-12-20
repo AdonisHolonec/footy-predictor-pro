@@ -98,7 +98,7 @@ export default function SegmentedControl<V extends string>({
             title={option.title}
             disabled={disabled || option.disabled}
             onClick={() => onChange(option.value)}
-            className={`rounded-md font-bold transition duration-[var(--fp-ease)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--fp-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`rounded-md font-bold transition duration-fp ease-fp focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--fp-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${
               heightClass[size]
             } ${optionClassName} ${active ? activeClass[variant] : idleClass}`}
           >

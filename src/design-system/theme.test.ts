@@ -5,12 +5,15 @@
  * preference is respected.
  */
 import { beforeEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   applyTheme,
   isUiTheme,
   readMirroredTheme,
   readStoredTheme,
   THEME_MIRROR_KEY,
+  THEME_SWITCHING_CLASS,
   uiPrefsStorageKey
 } from "./theme";
 
@@ -35,6 +38,23 @@ describe("applyTheme — the single DOM writer", () => {
     applyTheme("light");
     const classes = [...document.documentElement.classList].filter((c) => c.startsWith("theme-"));
     expect(classes).toEqual(["theme-light"]);
+  });
+
+  it("suspends transitions for the switch, so every surface changes in one frame", () => {
+    applyTheme("dark");
+    expect(document.documentElement.classList.contains(THEME_SWITCHING_CLASS)).toBe(true);
+  });
+
+  it("restores transitions on the next frame", async () => {
+    applyTheme("contrast");
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    expect(document.documentElement.classList.contains(THEME_SWITCHING_CLASS)).toBe(false);
+    expect(document.documentElement.classList.contains("theme-contrast")).toBe(true);
+  });
+
+  it("the suspension rule exists in the token sheet", () => {
+    const css = readFileSync(join(__dirname, "tokens.css"), "utf8");
+    expect(css).toMatch(new RegExp(`html\\.${THEME_SWITCHING_CLASS} \\*[^{]*\\{\\s*transition: none !important;`));
   });
 
   it("mirrors the applied theme for the pre-paint bootstrap", () => {

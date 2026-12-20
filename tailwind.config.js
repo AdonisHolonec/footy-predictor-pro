@@ -88,7 +88,14 @@ export default {
         grid: "40px 40px"
       },
       transitionDuration: {
-        atelier: "240ms"
+        atelier: "240ms",
+        "fp-fast": "var(--fp-dur-fast)",
+        fp: "var(--fp-dur)",
+        "fp-slow": "var(--fp-dur-slow)"
+      },
+      transitionTimingFunction: {
+        fp: "var(--fp-ease-out)",
+        "fp-emphasized": "var(--fp-ease-emphasized)"
       },
       keyframes: {
         "pulse-soft": {

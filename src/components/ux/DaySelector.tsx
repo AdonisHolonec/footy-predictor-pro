@@ -165,7 +165,7 @@ export default function DaySelector({
               type="button"
               data-day-today
               onClick={() => onChange(today)}
-              className="ml-0.5 flex h-[3.25rem] shrink-0 items-center rounded-[var(--fp-radius)] px-3 text-xs font-semibold text-[var(--fp-accent)] transition-colors duration-[var(--fp-ease)] motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] hover-fine:bg-[var(--fp-accent-muted)]"
+              className="ml-0.5 flex h-[3.25rem] shrink-0 items-center rounded-[var(--fp-radius)] px-3 text-xs font-semibold text-[var(--fp-accent)] transition-colors duration-fp ease-fp motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] hover-fine:bg-[var(--fp-accent-muted)]"
             >
               {t("list.dayToday")}
             </button>
@@ -220,7 +220,7 @@ export default function DaySelector({
                     }
                     if (day.iso !== value) onChange(day.iso);
                   }}
-                  className={`relative flex h-[3.25rem] w-12 shrink-0 snap-center flex-col items-center justify-center gap-1 rounded-[var(--fp-radius)] transition-colors duration-[var(--fp-ease)] motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] sm:w-14 ${
+                  className={`relative flex h-[3.25rem] w-12 shrink-0 snap-center flex-col items-center justify-center gap-1 rounded-[var(--fp-radius)] transition-colors duration-fp ease-fp motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] sm:w-14 ${
                     selected
                       ? "bg-[var(--fp-accent)] text-white shadow-fp-sm"
                       : locked
