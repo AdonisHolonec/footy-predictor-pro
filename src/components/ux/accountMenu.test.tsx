@@ -207,3 +207,28 @@ describe("AccountMenu — unread notifications (navigation step 3)", () => {
     expect(screen.getByTestId("account-unread-count").textContent).toBe("9+");
   });
 });
+
+describe("AccountMenu — plan ring (navigation step 4)", () => {
+  afterEach(cleanup);
+
+  it.each([
+    ["free", "--fp-tier-free"],
+    ["premium", "--fp-tier-premium"],
+    ["ultra", "--fp-tier-ultra"]
+  ] as const)("rings the avatar in the %s tier colour and names the plan", (tier, token) => {
+    renderMenu({ tier });
+    const avatar = screen.getByTestId("account-button");
+    const face = avatar.querySelector("[data-testid='account-avatar-face']")!;
+    // Built by concatenation: Tailwind scans test files too, and a templated
+    // arbitrary-value class literal here compiled into invalid CSS and broke the build.
+    expect(face.className).toContain("ring-" + "[var(" + token + ")]");
+    expect(face.getAttribute("data-tier")).toBe(tier);
+    expect(avatar.getAttribute("aria-label")).toMatch(new RegExp(`(Plan ${tier}|${tier} plan)`, "i"));
+  });
+
+  it("draws no ring when the plan is unknown", () => {
+    renderMenu();
+    const face = screen.getByTestId("account-button").querySelector("[data-testid='account-avatar-face']")!;
+    expect(face.className).not.toContain("--fp-tier-");
+  });
+});

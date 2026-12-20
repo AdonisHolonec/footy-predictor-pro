@@ -56,6 +56,7 @@ export default function UserDashboard() {
             onLogout={logout}
             email={user?.email}
             unseenNotifications={countUnseenNotifications(notificationItems, prefs.notificationsSeenIds)}
+            tier={userTier}
           />
         }
         /*
