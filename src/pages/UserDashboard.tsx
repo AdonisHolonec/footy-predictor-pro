@@ -8,6 +8,7 @@ import { useWorkspaceRoute } from "./userDashboard/useWorkspaceRoute";
 import { useWorkspaceDialogs } from "./userDashboard/workspace/useWorkspaceDialogs";
 import { useAccountActions } from "./userDashboard/workspace/useAccountActions";
 import { useTierStatusPoll } from "./userDashboard/workspace/useTierStatusPoll";
+import { useWorkspaceDates } from "./userDashboard/workspace/useWorkspaceDates";
 import TicketsSection from "../components/ux/TicketsSection";
 import CommandPalette from "../components/ux/CommandPalette";
 import ConsumerShell from "../components/ux/ConsumerShell";
@@ -20,7 +21,6 @@ import StatisticsSection from "../components/ux/StatisticsSection";
 import { ELITE_LEAGUES, ELITE_LEAGUE_META } from "../constants/appConstants";
 import { USER_PREDICT_FLOW_MESSAGES } from "../constants/predictFlowMessages";
 import { useAuth } from "../hooks/useAuth";
-import { useDateRollover } from "../hooks/useDateRollover";
 import { useLeaguePanelState } from "../hooks/useLeaguePanelState";
 import { usePredictFlow } from "../hooks/usePredictFlow";
 import { useLiveFixtureScorePoll } from "../hooks/useLiveFixtureScorePoll";
@@ -36,7 +36,7 @@ import Toast from "../design-system/Toast";
 import PlanHeaderStrip from "../components/ux/PlanHeaderStrip";
 import { REFERRAL_CARD_ID } from "../components/ux/ReferralCard";
 import { useNavigateAndReveal } from "../hooks/useNavigateAndReveal";
-import UpgradePrompt, { type UpgradeTier } from "../design-system/UpgradePrompt";
+import UpgradePrompt from "../design-system/UpgradePrompt";
 import Overlay from "../design-system/Overlay";
 import { useLocale } from "../context/LocaleContext";
 
@@ -61,10 +61,9 @@ import { buildFixtureLabelIndex } from "../utils/globalSpecialBetView";
 // wiring, ./userDashboard/helpers keeps the arithmetic.
 import {
   formatRemaining,
-  buildTierDates,
+  requiredTierForDay,
   firstUnforecastableDay,
   canShowSpecialBet as canShowSpecialBetFor,
-  clampTierDates,
   hasLegacyPredictionShape,
   shouldShowOnboarding
 } from "./userDashboard/helpers";
@@ -144,7 +143,6 @@ export default function UserDashboard() {
     setStatus,
     catalog: leagueCatalog
   });
-  const [dateSyncBadgeUntil, setDateSyncBadgeUntil] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   // The five-minute tier/quota poll, and the referral bonus queue that rides it.
   const { referralBonus, bumpReferralBonuses } = useTierStatusPoll({
@@ -298,19 +296,15 @@ export default function UserDashboard() {
     marketFilter
   });
   const { isWinRatePulsing, animatedWins, animatedLosses, animatedWinRate } = useTrackerAnimations(trackerStats);
-  const activePredictDates = useMemo(() => {
-    const seedDate = normalizeSelectedDates(selectedDates.length ? selectedDates : [date])[0] || date;
-    return clampTierDates(seedDate, userTier, selectedDates.length ? selectedDates : [seedDate]);
-  }, [selectedDates, date, userTier]);
-  /*
-    The days this plan may FORECAST, anchored on TODAY rather than on the browsed
-    day. `clampTierDates` above anchors on the seed date, which is right for
-    trimming a multi-day range but cannot answer "may this account go to
-    tomorrow at all" — walked forward a day at a time it would keep saying yes.
-    `buildTierDates` is the same rule (tierPredictWindowDays: free 1, premium 2,
-    ultra 3) read from today, which is the question the day strip asks.
-  */
-  const forecastableDates = useMemo(() => buildTierDates(todayKey, userTier), [todayKey, userTier]);
+  // The browsed day, the days a Predict run covers, rollover and the sync badge.
+  const { activePredictDates, forecastableDates, dateSyncBadgeUntil } = useWorkspaceDates({
+    date,
+    setDate,
+    selectedDates,
+    setSelectedDates,
+    userTier,
+    todayKey
+  });
 
   /*
     A locked day raises the upgrade prompt this app already uses for plan-locked
@@ -321,33 +315,11 @@ export default function UserDashboard() {
   */
   const requestDayUpgrade = useCallback(
     (iso: string) => {
-      // Derived from the same rule, not a second copy of "premium ends at +1":
-      // whatever premium's window is, a day beyond its last day needs ultra.
-      const premiumWindow = buildTierDates(todayKey, "premium");
-      const premiumLastDay = premiumWindow[premiumWindow.length - 1];
-      const requiredTier: UpgradeTier = iso > premiumLastDay ? "ultra" : "premium";
-      setUpgradePrompt({ feature: t("shell.dayLockedFeature"), requiredTier });
+      setUpgradePrompt({ feature: t("shell.dayLockedFeature"), requiredTier: requiredTierForDay(iso, todayKey) });
     },
     [todayKey, t, setUpgradePrompt]
   );
 
-  const rollToDate = useCallback(
-    (nextDate: string) => {
-      setDate(nextDate);
-      setSelectedDates((prev) => {
-        const normalized = normalizeSelectedDates(prev?.length ? prev : [nextDate]);
-        const anchored = [nextDate, ...normalized.filter((d) => d !== nextDate)];
-        return clampTierDates(nextDate, userTier, anchored);
-      });
-      setDateSyncBadgeUntil(Date.now() + 6000);
-    },
-    [setDate, setSelectedDates, userTier]
-  );
-  useDateRollover({
-    date,
-    onRollToDate: rollToDate,
-    storageKeys: ["footy.date", "footy.user.date"]
-  });
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -399,11 +371,6 @@ export default function UserDashboard() {
     }
   });
 
-  useEffect(() => {
-    if (dateSyncBadgeUntil <= Date.now()) return;
-    const tm = setTimeout(() => setDateSyncBadgeUntil(0), Math.max(0, dateSyncBadgeUntil - Date.now()));
-    return () => clearTimeout(tm);
-  }, [dateSyncBadgeUntil]);
 
   /**
    * Readable labels for Global Special Bet snapshots.
