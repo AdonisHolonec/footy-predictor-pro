@@ -1,10 +1,15 @@
 /*
  * The consumer destination model (UX-B).
  *
- * Five primary destinations, one user-facing name each, the same set on
- * mobile and desktop:
+ * Four primary tabs, one user-facing name each, the same set on mobile and
+ * desktop:
  *
- *   Today · Matches · Results · Performance · Account
+ *   Today · Matches · History · Account
+ *
+ * History (4-tab IA, PR A) is ONE tab over TWO views: Results (`history`) and
+ * Performance (`statistics`), switched by a segment inside the page. Both keep
+ * their own slug (`/workspace/results`, `/workspace/performance`), so every
+ * existing deep link and bookmark lands on the right segment.
  *
  * Internal view ids keep their historical names (home / history / statistics /
  * profile) so nothing in state, prefs or tests has to be renamed for a label;
@@ -46,10 +51,27 @@ export const APP_NAV_ITEMS: NavItem[] = [
   { id: "settings", labelKey: "nav.settings", slug: "settings" }
 ];
 
-const PRIMARY_IDS: AppNavView[] = ["home", "matches", "history", "statistics", "profile"];
+const PRIMARY_IDS: AppNavView[] = ["home", "matches", "history", "profile"];
 
-/** The bottom bar AND the desktop rail: exactly these five, in this order. */
-export const PRIMARY_NAV_ITEMS = PRIMARY_IDS.map((id) => APP_NAV_ITEMS.find((i) => i.id === id)!);
+/**
+ * Tab label overrides: a tab that groups several views is named for the group,
+ * while each view keeps its own label (command palette, page segments).
+ */
+const TAB_LABEL_KEYS: Partial<Record<AppNavView, string>> = { history: "nav.history" };
+
+/** Views that live under another view's tab. Everything else is its own tab. */
+const TAB_OF: Partial<Record<AppNavView, AppNavView>> = { statistics: "history" };
+
+/** The bottom bar AND the desktop rail: exactly these four, in this order. */
+export const PRIMARY_NAV_ITEMS: NavItem[] = PRIMARY_IDS.map((id) => {
+  const item = APP_NAV_ITEMS.find((i) => i.id === id)!;
+  return { ...item, labelKey: TAB_LABEL_KEYS[id] ?? item.labelKey };
+});
+
+/** The tab a view is shown under — what the bars mark as current. */
+export function navTabFor(view: AppNavView): AppNavView {
+  return TAB_OF[view] ?? view;
+}
 
 /** Desktop-only, visually subordinate to the primaries. */
 export const DESKTOP_SECONDARY_NAV_ITEMS = APP_NAV_ITEMS.filter((i) => i.id === "tickets");

@@ -10,6 +10,7 @@ import HomeSection from "./HomeSection";
 import HistorySection from "./HistorySection";
 import StatisticsSection from "./StatisticsSection";
 import TicketsSection from "./TicketsSection";
+import IstoricSection from "./IstoricSection";
 import {
   APP_NAV_ITEMS,
   DESKTOP_SECONDARY_NAV_ITEMS,
@@ -130,8 +131,14 @@ function Harness() {
           loading={false}
         />
       )}
-      {navView === "history" && <HistorySection history={[]} onGoTickets={() => setNavView("tickets")} />}
-      {navView === "statistics" && <StatisticsSection trackerSlot={<div data-testid="tracker" />} history={[]} />}
+      {(navView === "history" || navView === "statistics") && (
+        <IstoricSection
+          view={navView}
+          onSelect={setNavView}
+          results={<HistorySection history={[]} onGoTickets={() => setNavView("tickets")} />}
+          performance={<StatisticsSection trackerSlot={<div data-testid="tracker" />} history={[]} />}
+        />
+      )}
       {navView === "tickets" && <TicketsSection betDate="2026-08-25" favoriteLeagueIds={[39]} canUseGlobalSpecialBet />}
       {navView === "profile" && <h1>{E.nav.account}</h1>}
       {selected && (
@@ -161,11 +168,14 @@ const path = () => screen.getByTestId("path").textContent;
 const segment = () => screen.getByTestId("segment").textContent;
 const tab = (id: AppNavView) => document.querySelector(`nav.lg\\:hidden [data-nav="${id}"]`) as HTMLButtonElement;
 const heading = () => (document.querySelector("main h1")?.textContent || "").trim();
+const segment2 = (key: "results" | "performance") => screen.getByRole("tab", { name: either("nav", key) });
+const openSegment = () =>
+  document.getElementById(screen.getByRole("tabpanel").getAttribute("aria-labelledby") || "")?.textContent || "";
 
 describe("UX-B · destination model", () => {
-  it("[1] has exactly five primary destinations, in the product order", () => {
-    expect(PRIMARY_NAV_ITEMS.map((i) => i.id)).toEqual(["home", "matches", "history", "statistics", "profile"]);
-    expect(PRIMARY_NAV_ITEMS.map((i) => i.slug)).toEqual(["today", "matches", "results", "performance", "account"]);
+  it("[1] has exactly four primary tabs, in the product order", () => {
+    expect(PRIMARY_NAV_ITEMS.map((i) => i.id)).toEqual(["home", "matches", "history", "profile"]);
+    expect(PRIMARY_NAV_ITEMS.map((i) => i.slug)).toEqual(["today", "matches", "results", "account"]);
   });
 
   it("[2][3] defines no Predictions and no Live destination", () => {
@@ -179,12 +189,12 @@ describe("UX-B · destination model", () => {
     const expected: Record<string, string> = {
       home: "today",
       matches: "matches",
-      history: "results",
-      statistics: "performance",
+      history: "history",
       profile: "account"
     };
     for (const item of PRIMARY_NAV_ITEMS) expect(item.labelKey).toBe(`nav.${expected[item.id]}`);
-    for (const [id, key] of Object.entries(expected).filter(([id]) => id !== "home")) {
+    // Performance is a segment of History: its page heading is the tab's.
+    for (const [id, key] of [...Object.entries(expected), ["statistics", "history"]].filter(([id]) => id !== "home")) {
       cleanup();
       mount([workspacePath(id as AppNavView)]);
       expect(heading(), id).toMatch(either("nav", key));
@@ -220,18 +230,24 @@ describe("UX-B · destination model", () => {
 describe("UX-B · reachability and deep links", () => {
   it("[4][5][6] Results, Performance and Account are reachable from the bottom bar and the rail", () => {
     mount();
-    for (const id of ["history", "statistics", "profile"] as const) {
+    for (const id of ["history", "profile"] as const) {
       expect(document.querySelectorAll(`[data-nav="${id}"]`)).toHaveLength(2);
     }
+    // Performance: the History tab, then its segment — two taps, no hidden page.
+    fireEvent.click(tab("history"));
+    fireEvent.click(segment2("performance"));
+    expect(path()).toBe("/workspace/performance");
   });
 
   it("[10] deep links resolve to their destination", () => {
     mount(["/workspace/performance"]);
-    expect(heading()).toMatch(either("nav", "performance"));
-    expect(document.querySelectorAll('[data-nav="statistics"][aria-current="page"]')).toHaveLength(2);
+    expect(heading()).toMatch(either("nav", "history"));
+    expect(openSegment()).toMatch(either("nav", "performance"));
+    expect(document.querySelectorAll('[data-nav="history"][aria-current="page"]')).toHaveLength(2);
     cleanup();
     mount(["/workspace/results"]);
-    expect(heading()).toMatch(either("nav", "results"));
+    expect(heading()).toMatch(either("nav", "history"));
+    expect(openSegment()).toMatch(either("nav", "results"));
     cleanup();
     mount(["/workspace/tickets"]);
     // The builder opens on request; the destination itself is the CTA + the history.
@@ -307,11 +323,11 @@ describe("UX-B · Back navigation and detail overlay", () => {
   it("[11] Back returns to the previous destination", () => {
     mount();
     fireEvent.click(tab("history"));
-    fireEvent.click(tab("statistics"));
+    fireEvent.click(segment2("performance"));
     expect(path()).toBe("/workspace/performance");
     fireEvent.click(screen.getByTestId("browser-back"));
     expect(path()).toBe("/workspace/results");
-    expect(heading()).toMatch(either("nav", "results"));
+    expect(openSegment()).toMatch(either("nav", "results"));
     fireEvent.click(screen.getByTestId("browser-back"));
     expect(path()).toBe("/workspace");
     expect(screen.getByTestId("today-context")).toBeTruthy();

@@ -49,8 +49,10 @@ export default function StatisticsSection({
   const { t } = useLocale();
   return (
     <section className="space-y-4" data-surface="performance">
+      {/* The History page owns the H1 and the segment names this panel; only the lede stays. */}
       <header>
-        <SectionHeader as="h1" size="page" eyebrow={t("nav.performance")} title={t("nav.performance")} description={t("stats.sub")} />
+        <h2 className="sr-only">{t("nav.performance")}</h2>
+        <p className="text-xs text-[var(--fp-text-muted)] sm:text-sm">{t("stats.sub")}</p>
       </header>
 
       <div className="grid gap-4 xl:grid-cols-2 xl:items-start">

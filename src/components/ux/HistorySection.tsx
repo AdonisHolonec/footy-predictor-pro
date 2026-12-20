@@ -127,7 +127,7 @@ export default function HistorySection({ history, onOpenMatch, onGoTickets, toda
 
   return (
     <section className="space-y-3" data-surface="results">
-      <h1 className="sr-only">{t("nav.results")}</h1>
+      <h2 className="sr-only">{t("nav.results")}</h2>
 
       {/* 1 · DATE — the primary interaction; stronger than every control below. */}
       <nav

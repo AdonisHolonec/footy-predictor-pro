@@ -5,6 +5,7 @@ import HomeSection from "../../../components/ux/HomeSection";
 import MatchesSection from "../../../components/ux/MatchesSection";
 import HistorySection from "../../../components/ux/HistorySection";
 import StatisticsSection from "../../../components/ux/StatisticsSection";
+import IstoricSection from "../../../components/ux/IstoricSection";
 import { formatRemaining } from "../helpers";
 import ProfileView from "../ProfileView";
 import NotificationsView from "../NotificationsView";
@@ -173,8 +174,22 @@ export default function WorkspaceViews() {
       />
     )}
 
-    {navView === "history" && (
-      <HistorySection history={history} onOpenMatch={openMatch} onGoTickets={() => handleNav("tickets")} />
+    {/* History: one tab over two routed segments, Results (/results) and Performance (/performance). */}
+    {(navView === "history" || navView === "statistics") && (
+      <IstoricSection
+        view={navView}
+        onSelect={handleNav}
+        results={<HistorySection history={history} onOpenMatch={openMatch} onGoTickets={() => handleNav("tickets")} />}
+        performance={
+          <StatisticsSection
+            trackerSlot={trackerSlot}
+            history={history}
+            leagueBreakdown={userPerformanceByLeague}
+            onStartPredicting={() => handleNav("home")}
+            onViewResults={() => handleNav("history")}
+          />
+        }
+      />
     )}
 
     {navView === "tickets" && (
@@ -185,16 +200,6 @@ export default function WorkspaceViews() {
         /* No tier gate exists for /api/special-bets, so the UI adds none (UX-G). */
         canUseGlobalSpecialBet={Boolean(user)}
         onUpgradeRequired={(feature) => setUpgradePrompt({ feature, requiredTier: "ultra" })}
-      />
-    )}
-
-    {navView === "statistics" && (
-      <StatisticsSection
-        trackerSlot={trackerSlot}
-        history={history}
-        leagueBreakdown={userPerformanceByLeague}
-        onStartPredicting={() => handleNav("home")}
-        onViewResults={() => handleNav("history")}
       />
     )}
 

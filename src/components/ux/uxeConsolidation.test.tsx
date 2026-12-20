@@ -5,7 +5,7 @@ import { join } from "node:path";
 import HistorySection from "./HistorySection";
 import StatisticsSection from "./StatisticsSection";
 import TicketsSection from "./TicketsSection";
-import { APP_NAV_ITEMS, DESKTOP_SECONDARY_NAV_ITEMS, PRIMARY_NAV_ITEMS } from "./appNav";
+import { APP_NAV_ITEMS, DESKTOP_SECONDARY_NAV_ITEMS, PRIMARY_NAV_ITEMS, navTabFor } from "./appNav";
 import { en } from "../../i18n/en";
 import { ro } from "../../i18n/ro";
 import type { HistoryEntry } from "../../types";
@@ -155,8 +155,8 @@ describe("UX-E · Performance", () => {
     expect(yours.contains(screen.getByTestId("track-record"))).toBe(false);
   });
 
-  it("Performance is a primary destination", () => {
-    expect(PRIMARY_NAV_ITEMS.map((i) => i.id)).toContain("statistics");
+  it("Performance is two taps away: a segment of the primary History tab", () => {
+    expect(PRIMARY_NAV_ITEMS.map((i) => i.id)).toContain(navTabFor("statistics"));
   });
 
   it("[10][11][13] one tracker, and it lives only on Performance", () => {
