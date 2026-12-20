@@ -31,8 +31,8 @@ test.describe("mobile shell fits a 390px viewport", () => {
     // the bottom tab: the shell's "Profil și upgrade" icon is desktop-only.
     // Account is the mobile route to the rest of the app and carries the
     // longest content in the shell, so it is worth measuring on its own.
-    // "Profil" was retired with the old shell; "Cont" is in the primary nav
-    // at 390px, so no bottom-tab special case is needed any more.
+    // "Profil" was retired with the old shell; "Cont" is reached through the
+    // header avatar at every width, so no bottom-tab special case is needed.
     await openAccount(page);
     await accountReady(page);
     await expectNoHorizontalOverflow(page, "account");
