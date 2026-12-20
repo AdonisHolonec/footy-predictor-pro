@@ -2,6 +2,7 @@ import ConsumerShell from "../components/ux/ConsumerShell";
 import ActivityIndicator from "../components/presence/ActivityIndicator";
 import PlanHeaderStrip from "../components/ux/PlanHeaderStrip";
 import AccountMenu from "../components/ux/AccountMenu";
+import { countUnseenNotifications } from "../utils/deriveNotifications";
 import { normalizeSelectedDates } from "../utils/appUtils";
 import { useWorkspaceModel } from "./userDashboard/workspace/useWorkspaceModel";
 import { WorkspaceContext } from "./userDashboard/workspace/WorkspaceContext";
@@ -28,7 +29,9 @@ export default function UserDashboard() {
     predictQuota,
     predictAction,
     handleNav,
-    logout
+    logout,
+    notificationItems,
+    prefs
   } = workspace;
 
   return (
@@ -47,7 +50,13 @@ export default function UserDashboard() {
         predictAction={predictAction}
         liveCount={homeLiveCount}
         accountSlot={
-          <AccountMenu activeNav={navView} onNavigate={handleNav} onLogout={logout} email={user?.email} />
+          <AccountMenu
+            activeNav={navView}
+            onNavigate={handleNav}
+            onLogout={logout}
+            email={user?.email}
+            unseenNotifications={countUnseenNotifications(notificationItems, prefs.notificationsSeenIds)}
+          />
         }
         /*
           Mobile only, and the SHELL decides that: it renders this slot in an

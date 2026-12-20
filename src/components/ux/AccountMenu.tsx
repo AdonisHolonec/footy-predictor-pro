@@ -12,7 +12,15 @@ type Props = {
   onLogout: () => Promise<unknown>;
   /** The signed-in address: the avatar initial and the sheet's identity line. */
   email: string | null | undefined;
+  /**
+   * Notifications the user has not seen (countUnseenNotifications). Notifications
+   * live behind the avatar now, so the avatar carries the dot that says so.
+   */
+  unseenNotifications?: number;
 };
+
+/** Small counts read exactly; past nine the exact number stops mattering. */
+const badgeText = (n: number) => (n > 9 ? "9+" : String(n));
 
 function initialOf(email: string | null | undefined): string {
   const first = String(email ?? "").trim().charAt(0);
@@ -34,7 +42,7 @@ const rowClass =
  * Navigation goes through the same `onNavigate` as the tabs, so the routed
  * views and their slugs are unchanged; this component only adds a way in.
  */
-export default function AccountMenu({ activeNav, onNavigate, onLogout, email }: Props) {
+export default function AccountMenu({ activeNav, onNavigate, onLogout, email, unseenNotifications = 0 }: Props) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -43,7 +51,13 @@ export default function AccountMenu({ activeNav, onNavigate, onLogout, email }: 
   const initial = initialOf(email);
   const current = ACCOUNT_NAV_ITEMS.find((item) => item.id === activeNav);
   // No tab is aria-current on an account view, so the avatar names where you are.
-  const buttonLabel = current ? `${t("shell.accountMenu")} — ${t(current.labelKey)}` : t("shell.accountMenu");
+  const hasUnseen = unseenNotifications > 0;
+  const buttonLabel = [
+    current ? `${t("shell.accountMenu")} — ${t(current.labelKey)}` : t("shell.accountMenu"),
+    hasUnseen ? t("shell.unreadNotifications", { n: unseenNotifications }) : null
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const logout = async () => {
     if (loggingOut) return;
@@ -85,6 +99,12 @@ export default function AccountMenu({ activeNav, onNavigate, onLogout, email }: 
         >
           {initial}
         </span>
+        {hasUnseen ? (
+          <span
+            data-testid="account-unread-dot"
+            className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-[var(--fp-live)] ring-2 ring-[var(--fp-bg-card)]"
+          />
+        ) : null}
       </IconButton>
 
       <Overlay
@@ -133,6 +153,15 @@ export default function AccountMenu({ activeNav, onNavigate, onLogout, email }: 
                   >
                     <NavIcon id={item.id} />
                     <span className="flex-1">{t(item.labelKey)}</span>
+                    {item.id === "notifications" && hasUnseen ? (
+                      <span
+                        data-testid="account-unread-count"
+                        aria-label={t("shell.unreadNotifications", { n: unseenNotifications })}
+                        className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--fp-live)] px-1.5 font-mono text-[11px] font-bold leading-none text-white"
+                      >
+                        {badgeText(unseenNotifications)}
+                      </span>
+                    ) : null}
                     <svg aria-hidden="true" className="h-4 w-4 text-[var(--fp-text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
                       <path d="m9 6 6 6-6 6" />
                     </svg>

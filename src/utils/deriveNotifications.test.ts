@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deriveNotifications } from "./deriveNotifications";
+import { countUnseenNotifications, deriveNotifications, type NotificationItem } from "./deriveNotifications";
 import { deriveLiveWinProbability } from "./liveWinProbability";
 import type { HistoryEntry, PredictionRow } from "../types";
 
@@ -244,5 +244,18 @@ describe("deriveNotifications", () => {
       now: NOW
     });
     expect(result.map((n) => n.kind)).toEqual(["kickoff", "value", "settled"]);
+  });
+});
+
+describe("countUnseenNotifications (navigation step 3)", () => {
+  const item = (id: string) => ({ id }) as unknown as NotificationItem;
+
+  it("counts items whose id has not been seen", () => {
+    expect(countUnseenNotifications([item("a"), item("b"), item("c")], ["b"])).toBe(2);
+  });
+
+  it("is zero when everything was seen or there is nothing", () => {
+    expect(countUnseenNotifications([item("a")], ["a", "z"])).toBe(0);
+    expect(countUnseenNotifications([], [])).toBe(0);
   });
 });

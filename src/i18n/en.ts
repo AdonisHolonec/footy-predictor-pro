@@ -28,6 +28,7 @@ export const en: Dict = {
     openProfile: "Open profile",
     accountMenu: "Account, notifications and settings",
     accountMenuTitle: "Your account",
+    unreadNotifications: "{n} new notifications",
     brandAria: "Footy Predictor — home",
     favoritesOn: "Show favorites only",
     favoritesOff: "Show all matches",

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { NotificationItem } from "../../utils/deriveNotifications";
+import { countUnseenNotifications, type NotificationItem } from "../../utils/deriveNotifications";
 import { useLocale } from "../../context/LocaleContext";
 import Button from "../../design-system/Button";
 import SectionHeader from "../../design-system/SectionHeader";
@@ -23,7 +23,7 @@ const KIND_ICON: Record<NotificationItem["kind"], string> = {
 export default function NotificationsSection({ items, seenIds, onMarkAllSeen, onOpenFixture }: Props) {
   const { t } = useLocale();
   const seen = useMemo(() => new Set(seenIds), [seenIds]);
-  const hasUnseen = items.some((item) => !seen.has(item.id));
+  const hasUnseen = countUnseenNotifications(items, seenIds) > 0;
 
   const iconFor = (item: NotificationItem) => {
     if (item.kind === "momentum") return item.trend === "down" ? "📉" : "📈";

@@ -28,6 +28,7 @@ export const ro: Dict = {
     openProfile: "Deschide profilul",
     accountMenu: "Cont, notificări și setări",
     accountMenuTitle: "Contul tău",
+    unreadNotifications: "{n} notificări noi",
     brandAria: "Footy Predictor — acasă",
     favoritesOn: "Arată doar favoritele",
     favoritesOff: "Arată toate meciurile",
