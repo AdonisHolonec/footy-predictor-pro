@@ -28,6 +28,19 @@ const MOMENTUM_ALERT_MIN_CONFIDENCE = 50;
 /** A live 1X2 shift below this (pp vs kickoff) is drift, not a swing worth alerting on. */
 const LIVE_SWING_MIN_DELTA_PP = 15;
 
+/**
+ * How many items the user has not seen yet. The ONE rule both the
+ * Notifications page ("mark all seen") and the header avatar's dot read, so
+ * the badge and the list cannot disagree about what is new.
+ */
+export function countUnseenNotifications(
+  items: readonly Pick<NotificationItem, "id">[],
+  seenIds: readonly string[]
+): number {
+  const seen = new Set(seenIds);
+  return items.reduce((n, item) => (seen.has(item.id) ? n : n + 1), 0);
+}
+
 export function deriveNotifications(params: {
   predictions: PredictionRow[];
   history: HistoryEntry[];

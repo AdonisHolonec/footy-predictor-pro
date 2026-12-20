@@ -175,3 +175,35 @@ describe("ConsumerShell — account slot", () => {
     expect(screen.getByTestId("plan").parentElement?.className).toContain("max-[359px]:hidden");
   });
 });
+
+describe("AccountMenu — unread notifications (navigation step 3)", () => {
+  afterEach(cleanup);
+
+  it("shows a dot on the avatar and names the count when there are unseen notifications", () => {
+    renderMenu({ unseenNotifications: 3 });
+    const avatar = screen.getByTestId("account-button");
+    expect(avatar.querySelector("[data-testid='account-unread-dot']")).toBeTruthy();
+    expect(avatar.getAttribute("aria-label")).toMatch(/3/);
+  });
+
+  it("puts the count next to Notificări inside the sheet", () => {
+    renderMenu({ unseenNotifications: 3 });
+    openSheet();
+    const row = within(screen.getByRole("dialog")).getByRole("button", { name: /^(Notificări|Notifications)/ });
+    expect(row.querySelector("[data-testid='account-unread-count']")?.textContent).toBe("3");
+  });
+
+  it("shows no dot and no count at zero", () => {
+    renderMenu({ unseenNotifications: 0 });
+    expect(screen.getByTestId("account-button").querySelector("[data-testid='account-unread-dot']")).toBeNull();
+    expect(screen.getByTestId("account-button").getAttribute("aria-label")).toMatch(either("shell", "accountMenu"));
+    openSheet();
+    expect(screen.queryByTestId("account-unread-count")).toBeNull();
+  });
+
+  it("caps the visible count at 9+", () => {
+    renderMenu({ unseenNotifications: 14 });
+    openSheet();
+    expect(screen.getByTestId("account-unread-count").textContent).toBe("9+");
+  });
+});
