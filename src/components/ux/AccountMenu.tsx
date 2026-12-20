@@ -4,6 +4,7 @@ import IconButton from "../../design-system/IconButton";
 import { useLocale } from "../../context/LocaleContext";
 import { ACCOUNT_NAV_ITEMS, isAccountView, type AppNavView } from "./appNav";
 import { NavIcon } from "./navIcons";
+import type { UserTier } from "../../types";
 
 type Props = {
   activeNav: AppNavView;
@@ -17,6 +18,19 @@ type Props = {
    * live behind the avatar now, so the avatar carries the dot that says so.
    */
   unseenNotifications?: number;
+  /**
+   * The EFFECTIVE plan (entitlement), drawn as a ring round the avatar. Below
+   * 360px the plan card yields its place in the bar, so the ring is what keeps
+   * the plan visible at every width (navigation step 4).
+   */
+  tier?: UserTier | null;
+};
+
+/** The same tier inks the plan card uses (tokens.css), as a 2px ring. */
+const TIER_RING: Record<UserTier, string> = {
+  free: "ring-2 ring-[var(--fp-tier-free)]",
+  premium: "ring-2 ring-[var(--fp-tier-premium)]",
+  ultra: "ring-2 ring-[var(--fp-tier-ultra)]"
 };
 
 /** Small counts read exactly; past nine the exact number stops mattering. */
@@ -42,7 +56,14 @@ const rowClass =
  * Navigation goes through the same `onNavigate` as the tabs, so the routed
  * views and their slugs are unchanged; this component only adds a way in.
  */
-export default function AccountMenu({ activeNav, onNavigate, onLogout, email, unseenNotifications = 0 }: Props) {
+export default function AccountMenu({
+  activeNav,
+  onNavigate,
+  onLogout,
+  email,
+  unseenNotifications = 0,
+  tier = null
+}: Props) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -54,6 +75,7 @@ export default function AccountMenu({ activeNav, onNavigate, onLogout, email, un
   const hasUnseen = unseenNotifications > 0;
   const buttonLabel = [
     current ? `${t("shell.accountMenu")} — ${t(current.labelKey)}` : t("shell.accountMenu"),
+    tier ? t("account.header.planAria", { tier: t(`account.header.tier.${tier}`) }) : null,
     hasUnseen ? t("shell.unreadNotifications", { n: unseenNotifications }) : null
   ]
     .filter(Boolean)
@@ -93,9 +115,11 @@ export default function AccountMenu({ activeNav, onNavigate, onLogout, email, un
         className="relative shrink-0 before:absolute before:-inset-1 before:content-['']"
       >
         <span
-          className={`flex h-8 w-8 items-center justify-center rounded-full font-display text-sm font-bold transition-colors duration-fp ease-fp ${
+          data-testid="account-avatar-face"
+          data-tier={tier ?? undefined}
+          className={`flex h-8 w-8 items-center justify-center rounded-full font-display text-sm font-bold ring-offset-2 ring-offset-[var(--fp-bg-card)] transition-colors duration-fp ease-fp ${
             isActive ? "bg-[var(--fp-accent)] text-white" : "bg-[var(--fp-accent-muted)] text-[var(--fp-accent)]"
-          }`}
+          } ${tier ? TIER_RING[tier] : ""}`}
         >
           {initial}
         </span>
