@@ -59,6 +59,7 @@ import { loadBillingConfig } from "../services/billingService";
 // Pure helpers extracted verbatim in Sprint 6 — the component keeps the
 // wiring, ./userDashboard/helpers keeps the arithmetic.
 import {
+  formatRemaining,
   buildTierDates,
   firstUnforecastableDay,
   canShowSpecialBet as canShowSpecialBetFor,
@@ -388,14 +389,6 @@ export default function UserDashboard() {
     onRollToDate: rollToDate,
     storageKeys: ["footy.date", "footy.user.date"]
   });
-  const formatRemaining = (ms: number) => {
-    if (!ms || ms <= 0) return "00:00:00";
-    const total = Math.floor(ms / 1000);
-    const h = String(Math.floor(total / 3600)).padStart(2, "0");
-    const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
-    const s = String(total % 60).padStart(2, "0");
-    return `${h}:${m}:${s}`;
-  };
 
   useEffect(() => {
     let cancelled = false;
