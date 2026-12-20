@@ -269,7 +269,7 @@ export default function SuccessRateTracker({
         type="button"
         title={t("tracker.openConsole")}
         onClick={onBreakdownClick}
-        className={`${shellClass} cursor-pointer text-left transition-[box-shadow,transform] duration-[var(--fp-ease)] hover:-translate-y-0.5 hover:shadow-fp focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]`}
+        className={`${shellClass} cursor-pointer text-left transition-[box-shadow,transform] duration-fp ease-fp hover:-translate-y-0.5 hover:shadow-fp focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]`}
       >
         {inner}
       </button>

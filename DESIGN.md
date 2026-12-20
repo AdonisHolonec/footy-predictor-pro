@@ -183,6 +183,17 @@ Three-step radius scale, all soft-cornered, no sharp edges anywhere in the syste
 ### Named Rules
 **The Three-Step Rule.** Every rounded surface uses exactly one of 10 / 16 / 20px — never an ad-hoc radius value picked to "feel right" for one component.
 
+## Motion
+
+Motion is functional: it confirms an interaction, shows continuity between two states, or reports a change. It is never decoration. Duration and easing are **separate tokens** and are always applied through their Tailwind utilities:
+
+- **Durations:** `duration-fp-fast` (`--fp-dur-fast`, 120ms) for press and colour feedback, `duration-fp` (`--fp-dur`, 200ms) as the default for hover, focus and small state changes, `duration-fp-slow` (`--fp-dur-slow`, 320ms) for surfaces that move or resize (panels, sheets, collapsibles).
+- **Easing:** `ease-fp` (`--fp-ease-out`) is the default deceleration curve. `ease-fp-emphasized` (`--fp-ease-emphasized`) is for larger entrances.
+- **Reduced motion:** all three duration tokens resolve to `0ms` under `prefers-reduced-motion: reduce`, so every token-driven transition stops at once without a per-component override.
+
+### Named Rules
+**The Split Token Rule.** A duration utility takes a duration token and nothing else. Duration and easing used to share one shorthand token, which was fed into an arbitrary duration utility. The browser rejected it as an invalid `<time>`, and every transition in the app ran at `0s` in production. `motion.guard.test.ts` keeps the two apart.
+
 ## Components
 
 Buttons and cards feel precise and restrained: small, deliberate feedback (a subtle press scale, a modest border/shadow shift) rather than anything bouncy or playful — a tool for serious bettors, not a game.

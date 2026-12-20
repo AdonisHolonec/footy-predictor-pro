@@ -35,7 +35,7 @@ export default function CollapsiblePanel({
     >
       <button
         type="button"
-        className={`flex min-h-[var(--fp-touch)] w-full items-center justify-between gap-2 text-left transition-colors duration-[var(--fp-ease)] hover-fine:bg-[var(--fp-bg-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] ${
+        className={`flex min-h-[var(--fp-touch)] w-full items-center justify-between gap-2 text-left transition-colors duration-fp ease-fp hover-fine:bg-[var(--fp-bg-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] ${
           compact ? "px-3 py-2" : "px-3 py-2.5"
         }`}
         aria-expanded={open}
@@ -65,7 +65,7 @@ export default function CollapsiblePanel({
           )}
         </div>
         <span
-          className={`shrink-0 text-[var(--fp-text-muted)] transition-transform duration-[var(--fp-ease)] ${
+          className={`shrink-0 text-[var(--fp-text-muted)] transition-transform duration-fp ease-fp ${
             compact ? "text-base" : "text-lg"
           } ${open ? "rotate-180" : ""}`}
           aria-hidden
@@ -75,7 +75,7 @@ export default function CollapsiblePanel({
       </button>
       <div
         id={panelId}
-        className={`grid transition-[grid-template-rows] duration-[var(--fp-ease)] ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+        className={`grid transition-[grid-template-rows] duration-fp ease-fp ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
       >
         <div className="overflow-hidden">
           {mounted && (

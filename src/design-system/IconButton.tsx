@@ -59,7 +59,7 @@ const IconButton = forwardRef<HTMLButtonElement, Props>(function IconButton(
       type={type ?? "button"}
       aria-label={ariaLabel}
       aria-pressed={pressed}
-      className={`inline-flex items-center justify-center transition duration-[var(--fp-ease)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] active:scale-[0.96] ${
+      className={`inline-flex items-center justify-center transition duration-fp-fast ease-fp focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] active:scale-[0.96] ${
         shape === "round" ? "rounded-full" : "rounded-[var(--fp-radius-sm)]"
       } ${variantClass[variant]} ${sizeClass[size]} ${className}`}
       {...rest}

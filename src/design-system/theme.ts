@@ -52,10 +52,23 @@ export function isUiTheme(value: unknown): value is UiTheme {
  * `data-theme` is intentionally gone: it was written on every apply and read
  * by nothing (no CSS selector, no JS, no test consumed it — Phase 0 audit).
  */
+/**
+ * Set on <html> for the frame in which the theme class changes. Cards, badges
+ * and inputs transition their colours (duration-fp), the page background and
+ * plain text do not — without this, a theme switch faded some surfaces over
+ * 200ms while the rest changed instantly. tokens.css turns every transition
+ * off while it is present.
+ */
+export const THEME_SWITCHING_CLASS = "fp-theme-switching";
+
 export function applyTheme(theme: UiTheme): void {
   const root = document.documentElement;
+  root.classList.add(THEME_SWITCHING_CLASS);
   root.classList.remove(...THEME_CLASSES);
   root.classList.add(`theme-${theme}`);
+  // Flush styles with transitions off, then hand them back on the next frame.
+  void getComputedStyle(root).color;
+  requestAnimationFrame(() => root.classList.remove(THEME_SWITCHING_CLASS));
   try {
     localStorage.setItem(THEME_MIRROR_KEY, theme);
   } catch {

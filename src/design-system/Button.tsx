@@ -134,7 +134,7 @@ export default function Button({
         ARIA_DISABLED_CLASS sits AFTER the variant so its colours win: the two
         have equal specificity and later simply beats earlier.
       */
-      className={`inline-flex items-center justify-center gap-2 rounded-[var(--fp-radius-sm)] font-semibold transition duration-[var(--fp-ease)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] active:scale-[0.98] ${variantClass[variant]} ${ARIA_DISABLED_CLASS} ${sizeClass[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-[var(--fp-radius-sm)] font-semibold transition duration-fp-fast ease-fp focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] active:scale-[0.98] ${variantClass[variant]} ${ARIA_DISABLED_CLASS} ${sizeClass[size]} ${className}`}
       {...rest}
     >
       {loading && <Spinner />}
