@@ -65,7 +65,7 @@ describe("Command palette · tab names", () => {
       </LocaleProvider>
     );
     const labels = screen.getAllByRole("button").map((b) => (b.textContent ?? "").trim());
-    expect(labels).toContain("Rezultate");
+    expect(labels).toContain("Pronosticuri");
     expect(labels).not.toContain("Istoric");
   });
 });

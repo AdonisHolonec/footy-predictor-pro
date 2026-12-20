@@ -200,7 +200,7 @@ describe("UX-B · destination model", () => {
     };
     for (const item of PRIMARY_NAV_ITEMS) expect(item.labelKey).toBe(`nav.${expected[item.id]}`);
     // Performance is a segment of History: its page heading is the tab's.
-    // Tickets keeps its own H1, "Biletele mele" (pinned in myBets.test.tsx).
+    // Tickets' H1 is "Bilete" (pinned in myBets.test.tsx); checked separately there.
     for (const [id, key] of [...Object.entries(expected), ["statistics", "history"]].filter(([id]) => id !== "home" && id !== "tickets")) {
       cleanup();
       mount([workspacePath(id as AppNavView)]);
