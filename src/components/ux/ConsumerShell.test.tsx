@@ -43,18 +43,18 @@ function renderShell(overrides: Record<string, unknown> = {}) {
 describe("ConsumerShell navigation", () => {
   afterEach(cleanup);
 
-  it("renders the five primary destinations twice — bottom bar and desktop rail — in the same order", () => {
+  it("renders the four primary tabs twice — bottom bar and desktop rail — in the same order", () => {
     renderShell();
     const ids = PRIMARY_NAV_ITEMS.map((i) => i.id);
-    expect(ids).toEqual(["home", "matches", "history", "statistics", "profile"]);
+    expect(ids).toEqual(["home", "matches", "history", "profile"]);
     for (const id of ids) {
       expect(document.querySelectorAll(`[data-nav="${id}"]:not([data-nav-rank])`)).toHaveLength(2);
     }
   });
 
-  it("labels every primary destination with its product name (Today · Matches · Results · Performance · Account)", () => {
+  it("labels every primary tab with its product name (Today · Matches · History · Account)", () => {
     renderShell();
-    for (const key of ["today", "matches", "results", "performance", "account"]) {
+    for (const key of ["today", "matches", "history", "account"]) {
       expect(screen.getAllByRole("button", { name: either("nav", key) }).length).toBeGreaterThanOrEqual(1);
     }
   });
@@ -144,7 +144,7 @@ describe("ConsumerShell chrome", () => {
   it("gives every bottom-bar tab at least a 56 px tall, full-width target", () => {
     renderShell();
     const tabs = document.querySelectorAll('nav.lg\\:hidden [data-nav]');
-    expect(tabs).toHaveLength(5);
+    expect(tabs).toHaveLength(4);
     for (const tab of tabs) {
       expect(tab.className).toMatch(/min-h-\[56px\]/);
       expect(tab.className).toMatch(/\bflex-1\b/);

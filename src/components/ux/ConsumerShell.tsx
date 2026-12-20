@@ -4,7 +4,7 @@ import DaySelector from "./DaySelector";
 import type { PredictAction } from "./predictState";
 import Tooltip from "../../design-system/Tooltip";
 import { useLocale } from "../../context/LocaleContext";
-import { DESKTOP_SECONDARY_NAV_ITEMS, PRIMARY_NAV_ITEMS, type AppNavView } from "./appNav";
+import { DESKTOP_SECONDARY_NAV_ITEMS, PRIMARY_NAV_ITEMS, navTabFor, type AppNavView } from "./appNav";
 import { NavIcon } from "./navIcons";
 
 type Props = {
@@ -87,6 +87,7 @@ export default function ConsumerShell({
   children
 }: Props) {
   const { t } = useLocale();
+  const activeTab = navTabFor(activeNav);
 
   const railBtn =
     "flex h-9 items-center gap-1.5 rounded-[var(--fp-radius-sm)] px-2.5 text-xs font-semibold transition-colors hover-fine:bg-[var(--fp-accent-muted)] hover-fine:text-[var(--fp-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]";
@@ -95,7 +96,7 @@ export default function ConsumerShell({
     <nav className="hidden items-center gap-0.5 lg:flex" aria-label={t("nav.primary")}>
       {PRIMARY_NAV_ITEMS.map((item) => {
         const label = t(item.labelKey);
-        const isActive = activeNav === item.id;
+        const isActive = activeTab === item.id;
         return (
           <button
             key={item.id}
@@ -123,7 +124,7 @@ export default function ConsumerShell({
       <span aria-hidden className="mx-1 h-5 w-px bg-[var(--fp-border)]" />
       {DESKTOP_SECONDARY_NAV_ITEMS.map((item) => {
         const label = t(item.labelKey);
-        const isActive = activeNav === item.id;
+        const isActive = activeTab === item.id;
         return (
           <Tooltip key={item.id} label={label} align="end">
             <button
@@ -311,7 +312,7 @@ export default function ConsumerShell({
         aria-label={t("nav.primary")}
       >
         {PRIMARY_NAV_ITEMS.map((item) => {
-          const isActive = activeNav === item.id;
+          const isActive = activeTab === item.id;
           return (
             <button
               key={item.id}
