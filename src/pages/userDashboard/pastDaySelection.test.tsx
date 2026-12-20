@@ -214,8 +214,6 @@ describe("past day · rendering (Results semantics)", () => {
           onGoMatches={() => {}}
           onGoLive={() => {}}
           onGoHistory={() => {}}
-          onGoStatistics={() => {}}
-          onGoTickets={() => {}}
           trackerStats={{ wins: 0, losses: 0, settled: 0, winRate: 0, pushes: 0, halfWins: 0, halfLosses: 0 }}
           selectedDate={selectedDate}
         />

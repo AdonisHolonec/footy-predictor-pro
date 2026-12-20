@@ -102,8 +102,6 @@ function renderHome(matches: PredictionRow[], liveCount = matches.filter((m) => 
       onGoMatches={noop}
       onGoLive={onGoLive}
       onGoHistory={noop}
-      onGoStatistics={noop}
-      onGoTickets={noop}
       trackerStats={{ wins: 0, losses: 0, winRate: 0, settled: 0, pending: 0 } as never}
       selectedDate="2026-08-25"
     />
