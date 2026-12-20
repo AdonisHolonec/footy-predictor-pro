@@ -11,6 +11,7 @@ import HistorySection from "./HistorySection";
 import StatisticsSection from "./StatisticsSection";
 import TicketsSection from "./TicketsSection";
 import IstoricSection from "./IstoricSection";
+import AccountMenu from "./AccountMenu";
 import {
   APP_NAV_ITEMS,
   PRIMARY_NAV_ITEMS,
@@ -84,7 +85,14 @@ function Harness() {
   const visible =
     matchesFilter === "live" ? live : matchesFilter === "favorites" ? ROWS.filter((r) => r.id === 2) : ROWS;
   return (
-    <ConsumerShell activeNav={navView} onNavigate={setNavView} date="2026-08-25" onDateChange={noop} liveCount={live.length}>
+    <ConsumerShell
+      activeNav={navView}
+      onNavigate={setNavView}
+      date="2026-08-25"
+      onDateChange={noop}
+      liveCount={live.length}
+      accountSlot={<AccountMenu activeNav={navView} onNavigate={setNavView} onLogout={async () => {}} email="e2e@example.com" />}
+    >
       <span data-testid="path">{location.pathname}</span>
       <span data-testid="segment">{matchesFilter}</span>
       <button type="button" data-testid="browser-back" onClick={() => navigate(-1)}>
@@ -173,8 +181,8 @@ const openSegment = () =>
 
 describe("UX-B · destination model", () => {
   it("[1] has exactly the primary tabs, in the product order", () => {
-    expect(PRIMARY_NAV_ITEMS.map((i) => i.id)).toEqual(["home", "matches", "tickets", "history", "profile"]);
-    expect(PRIMARY_NAV_ITEMS.map((i) => i.slug)).toEqual(["today", "matches", "tickets", "results", "account"]);
+    expect(PRIMARY_NAV_ITEMS.map((i) => i.id)).toEqual(["home", "matches", "tickets", "history"]);
+    expect(PRIMARY_NAV_ITEMS.map((i) => i.slug)).toEqual(["today", "matches", "tickets", "results"]);
   });
 
   it("[2][3] defines no Predictions and no Live destination", () => {
@@ -228,11 +236,15 @@ describe("UX-B · destination model", () => {
 });
 
 describe("UX-B · reachability and deep links", () => {
-  it("[4][5][6] Results, Performance and Account are reachable from the bottom bar and the rail", () => {
+  it("[4][5][6] Results and Performance are reachable from both bars; Account from the header avatar", () => {
     mount();
-    for (const id of ["history", "profile"] as const) {
-      expect(document.querySelectorAll(`[data-nav="${id}"]`)).toHaveLength(2);
-    }
+    expect(document.querySelectorAll('[data-nav="history"]')).toHaveLength(2);
+    // Account left the tab bar (4-tab IA, PR C): avatar → sheet → Account.
+    expect(document.querySelectorAll('[data-nav="profile"]')).toHaveLength(0);
+    fireEvent.click(screen.getByTestId("account-button"));
+    fireEvent.click(screen.getByRole("button", { name: either("nav", "account") }));
+    expect(path()).toBe("/workspace/account");
+    expect(heading()).toMatch(either("nav", "account"));
     // Performance: the History tab, then its segment — two taps, no hidden page.
     fireEvent.click(tab("history"));
     fireEvent.click(segment2("performance"));

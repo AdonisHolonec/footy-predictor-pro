@@ -18,8 +18,8 @@ afterEach(() => {
 });
 
 describe("Tickets · primary tab", () => {
-  it("the bar is Today · Matches · Tickets · History · Account", () => {
-    expect(appNav.PRIMARY_NAV_ITEMS.map((i) => i.id)).toEqual(["home", "matches", "tickets", "history", "profile"]);
+  it("the bar is Today · Matches · Tickets · History", () => {
+    expect(appNav.PRIMARY_NAV_ITEMS.map((i) => i.id)).toEqual(["home", "matches", "tickets", "history"]);
   });
 
   it("no secondary nav remains", () => {

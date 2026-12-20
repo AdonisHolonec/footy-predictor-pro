@@ -1,0 +1,162 @@
+import { useId, useState } from "react";
+import Overlay from "../../design-system/Overlay";
+import IconButton from "../../design-system/IconButton";
+import { useLocale } from "../../context/LocaleContext";
+import { ACCOUNT_NAV_ITEMS, isAccountView, type AppNavView } from "./appNav";
+import { NavIcon } from "./navIcons";
+
+type Props = {
+  activeNav: AppNavView;
+  onNavigate: (view: AppNavView) => void;
+  /** Awaited: the sheet stays open and busy until it settles, so it cannot fire twice. */
+  onLogout: () => Promise<unknown>;
+  /** The signed-in address: the avatar initial and the sheet's identity line. */
+  email: string | null | undefined;
+};
+
+function initialOf(email: string | null | undefined): string {
+  const first = String(email ?? "").trim().charAt(0);
+  return first ? first.toLocaleUpperCase() : "?";
+}
+
+const rowClass =
+  "flex min-h-[var(--fp-touch)] w-full items-center gap-3 rounded-[var(--fp-radius-sm)] px-3 text-left text-sm transition-colors duration-fp ease-fp hover-fine:bg-[var(--fp-bg-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]";
+
+/**
+ * The header avatar and the account sheet behind it (4-tab IA, PR C).
+ *
+ * Account, Notifications and Settings left the tab bar: they are places you
+ * visit, not places you work in, and the bar now holds only the four working
+ * tabs. The sheet is the same Overlay "drawer" the league filter uses (a
+ * bottom sheet on phones, a right-hand panel from `sm` up), so focus trap,
+ * Escape, scroll lock and focus restore are the shared engine's, not new code.
+ *
+ * Navigation goes through the same `onNavigate` as the tabs, so the routed
+ * views and their slugs are unchanged; this component only adds a way in.
+ */
+export default function AccountMenu({ activeNav, onNavigate, onLogout, email }: Props) {
+  const { t } = useLocale();
+  const [open, setOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const titleId = useId();
+  const isActive = isAccountView(activeNav);
+  const initial = initialOf(email);
+  const current = ACCOUNT_NAV_ITEMS.find((item) => item.id === activeNav);
+  // No tab is aria-current on an account view, so the avatar names where you are.
+  const buttonLabel = current ? `${t("shell.accountMenu")} — ${t(current.labelKey)}` : t("shell.accountMenu");
+
+  const logout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await onLogout();
+      setOpen(false);
+    } catch {
+      // useAuth already surfaced the error; leave the sheet open to retry.
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
+  const go = (view: AppNavView) => {
+    setOpen(false);
+    onNavigate(view);
+  };
+
+  return (
+    <>
+      <IconButton
+        aria-label={buttonLabel}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        data-testid="account-button"
+        data-active={isActive ? "true" : "false"}
+        size="sm"
+        shape="round"
+        variant="ghost"
+        onClick={() => setOpen(true)}
+        /* 36px in the row (it is measured against 320px), 44px to the thumb. */
+        className="relative shrink-0 before:absolute before:-inset-1 before:content-['']"
+      >
+        <span
+          className={`flex h-8 w-8 items-center justify-center rounded-full font-display text-sm font-bold transition-colors duration-fp ease-fp ${
+            isActive ? "bg-[var(--fp-accent)] text-white" : "bg-[var(--fp-accent-muted)] text-[var(--fp-accent)]"
+          }`}
+        >
+          {initial}
+        </span>
+      </IconButton>
+
+      <Overlay
+        open={open}
+        onClose={() => setOpen(false)}
+        presentation="drawer"
+        closeOnBackdrop
+        busy={loggingOut}
+        zClassName="z-[var(--fp-z-drawer)]"
+        aria-labelledby={titleId}
+        backdropClassName="bg-fp-navy/30 backdrop-blur-[1px]"
+        panelClassName="w-full sm:max-w-sm rounded-t-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-fp-lg sm:h-full sm:rounded-none sm:border-l sm:pb-4"
+      >
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--fp-accent-muted)] font-display text-base font-bold text-[var(--fp-accent)]"
+          >
+            {initial}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId} className="font-display text-base font-semibold text-[var(--fp-text)]">
+              {t("shell.accountMenuTitle")}
+            </h2>
+            {email ? <p className="truncate text-xs text-[var(--fp-text-muted)]">{email}</p> : null}
+          </div>
+          <IconButton aria-label={t("dash.close")} variant="ghost" shape="round" onClick={() => setOpen(false)}>
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </IconButton>
+        </div>
+
+        <ul className="mt-4 flex flex-col gap-1">
+            {ACCOUNT_NAV_ITEMS.map((item) => {
+              const current = activeNav === item.id;
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => go(item.id)}
+                    aria-current={current ? "page" : undefined}
+                    className={`${rowClass} font-semibold ${
+                      current ? "bg-[var(--fp-accent-muted)] text-[var(--fp-accent)]" : "text-[var(--fp-text)]"
+                    }`}
+                  >
+                    <NavIcon id={item.id} />
+                    <span className="flex-1">{t(item.labelKey)}</span>
+                    <svg aria-hidden="true" className="h-4 w-4 text-[var(--fp-text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                      <path d="m9 6 6 6-6 6" />
+                    </svg>
+                  </button>
+                </li>
+              );
+            })}
+        </ul>
+
+        <div className="mt-3 border-t border-[var(--fp-border)] pt-3">
+          <button
+            type="button"
+            onClick={() => void logout()}
+            disabled={loggingOut}
+            aria-busy={loggingOut}
+            className={`${rowClass} font-bold text-[var(--fp-danger)] disabled:cursor-wait disabled:opacity-60`}
+          >
+            <svg aria-hidden="true" className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+              <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" />
+            </svg>
+            {t("dash.logout")}
+          </button>
+        </div>
+      </Overlay>
+    </>
+  );
+}

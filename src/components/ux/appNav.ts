@@ -4,7 +4,12 @@
  * Four primary tabs, one user-facing name each, the same set on mobile and
  * desktop:
  *
- *   Today · Matches · History · Account
+ *   Today · Matches · Tickets · History
+ *
+ * Account, Notifications and Settings are NOT tabs (4-tab IA, PR C): they sit
+ * behind the avatar button in the header, which opens the account sheet. They
+ * keep their own slugs (`/workspace/account`, `/notifications`, `/settings`),
+ * so deep links and bookmarks still land on the right page.
  *
  * History (4-tab IA, PR A) is ONE tab over TWO views: Results (`history`) and
  * Performance (`statistics`), switched by a segment inside the page. Both keep
@@ -52,7 +57,10 @@ export const APP_NAV_ITEMS: NavItem[] = [
   { id: "settings", labelKey: "nav.settings", slug: "settings" }
 ];
 
-const PRIMARY_IDS: AppNavView[] = ["home", "matches", "tickets", "history", "profile"];
+const PRIMARY_IDS: AppNavView[] = ["home", "matches", "tickets", "history"];
+
+/** The account sheet behind the header avatar, in this order. */
+const ACCOUNT_IDS: AppNavView[] = ["profile", "notifications", "settings"];
 
 /**
  * Tab label overrides: a tab that groups several views is named for the group,
@@ -68,6 +76,14 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = PRIMARY_IDS.map((id) => {
   const item = APP_NAV_ITEMS.find((i) => i.id === id)!;
   return { ...item, labelKey: TAB_LABEL_KEYS[id] ?? item.labelKey };
 });
+
+/** The rows of the account sheet (the avatar menu), in order. */
+export const ACCOUNT_NAV_ITEMS: NavItem[] = ACCOUNT_IDS.map((id) => APP_NAV_ITEMS.find((i) => i.id === id)!);
+
+/** True for the views reached through the avatar rather than a tab. */
+export function isAccountView(view: AppNavView): boolean {
+  return ACCOUNT_IDS.includes(view);
+}
 
 /** The tab a view is shown under — what the bars mark as current. */
 export function navTabFor(view: AppNavView): AppNavView {

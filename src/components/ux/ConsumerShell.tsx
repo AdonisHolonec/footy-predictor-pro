@@ -52,6 +52,12 @@ type Props = {
    * drifting back into the bar the next time someone edits this file.
    */
   campaignSlot?: ReactNode;
+  /**
+   * The header avatar that opens the account sheet (4-tab IA, PR C): Account,
+   * Notifications and Settings live there, not in the tab bar. A slot so the
+   * shell stays ignorant of who is signed in.
+   */
+  accountSlot?: ReactNode;
   children: ReactNode;
 };
 
@@ -60,11 +66,11 @@ type Props = {
  *
  * One sticky bar, ≤ 56 px: brand · browsed date · Predict, plus — on desktop —
  * the primary tabs. The bottom bar on mobile carries the SAME tabs in the
- * same order, icon + label, 44 px+ targets. Language, tier and the secondary account controls
- * moved to Account; search, leagues, refresh and the date range moved to
- * Matches, where the list they act on lives.
+ * same order, icon + label, 44 px+ targets. Account, Notifications and Settings
+ * sit behind the avatar at the end of the bar (`accountSlot`); search, leagues,
+ * refresh and the date range moved to Matches, where the list they act on lives.
  *
- * Today · Matches · Tickets · History · Account — one name per concept,
+ * Today · Matches · Tickets · History — one name per concept,
  * the same on both bars. Live is a segment of Matches, shown here only as a
  * count. The command palette is a shortcut, never the way in.
  */
@@ -83,6 +89,7 @@ export default function ConsumerShell({
   statusSlot,
   activitySlot,
   campaignSlot,
+  accountSlot,
   children
 }: Props) {
   const { t } = useLocale();
@@ -183,9 +190,18 @@ export default function ConsumerShell({
             must not be cut carries shrink-0 of its own, so the only thing this
             actually lets compress is the dynamic name.
           */}
-          {statusSlot ? <div className="ml-auto flex min-w-0 shrink items-center">{statusSlot}</div> : null}
+          {/*
+            max-[359px]:hidden — the account avatar (PR C) costs ~42px of this
+            row, and below 360px that is exactly the room the plan card needed:
+            measured at 320px it slid ~28px under Predict. The card is the one
+            zone with a second home (Cont shows plan, countdown and quota, one
+            tap away through the avatar, and Predict's own name and tooltip
+            already say when the quota is spent), so it is the one that yields.
+            From 360px up nothing changes.
+          */}
+          {statusSlot ? <div className="ml-auto flex min-w-0 shrink items-center max-[359px]:hidden">{statusSlot}</div> : null}
 
-          <div className={`${statusSlot ? "" : "ml-auto "}flex shrink-0 items-center gap-1.5 sm:gap-2`}>
+          <div className={`${statusSlot ? "max-[359px]:ml-auto" : "ml-auto"} flex shrink-0 items-center gap-1.5 sm:gap-2`}>
             {/*
               The wrapper's own tooltip is state-aware too. PredictCta fixes its
               `title`, but this Tooltip renders a second, visible bubble from its
@@ -223,6 +239,7 @@ export default function ConsumerShell({
                 </span>
               </Tooltip>
             ) : null}
+            {accountSlot}
           </div>
         </div>
 

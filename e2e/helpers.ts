@@ -86,9 +86,10 @@ function workspaceEntered(page: Page) {
 
   The shell used to carry icon buttons — "Profil și upgrade", "Setări", an
   RO/EN toggle — and the specs drove the app through them. That shell is gone:
-  the workspace now has one primary nav (Azi · Meciuri · Bilete · Istoric · Cont;
-  Istoric holds Rezultate | Performanță as segments) and everything
-  those icons opened lives on a
+  the workspace now has one primary nav (Azi · Meciuri · Bilete · Istoric;
+  Istoric holds Rezultate | Performanță as segments). Cont, Notificări and
+  Setări sit behind the header avatar (4-tab IA, PR C), which opens the
+  account sheet; everything those icons opened lives on a
   dedicated /workspace/account route. Verified against production on
   2026-08-26: the old names return zero nodes, at 1366px and at 390px alike.
 
@@ -106,7 +107,9 @@ function workspaceEntered(page: Page) {
 
 /** The account route: identity, plan, billing, language, preferences. */
 export async function openAccount(page: Page) {
-  await page.getByRole("button", { name: "Cont", exact: true }).first().click();
+  // Avatar → account sheet → Cont. The avatar is in the header at every width.
+  await page.getByTestId("account-button").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cont", exact: true }).click();
   await page.waitForURL(/\/workspace\/account/, { timeout: 20_000 });
   await accountReady(page);
 }
