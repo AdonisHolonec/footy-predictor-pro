@@ -21,6 +21,15 @@ const src = (rel: string) => fs.readFileSync(path.join(process.cwd(), "src", rel
 
 /** The poll lives in its own hook since the dashboard decomposition; the dashboard only calls it. */
 const dashboard = () => src("pages/userDashboard/workspace/useTierStatusPoll.ts");
+
+function listSources(dir: string, out: string[] = []): string[] {
+  for (const name of fs.readdirSync(dir)) {
+    const p = path.join(dir, name);
+    if (fs.statSync(p).isDirectory()) listSources(p, out);
+    else if (/\.(ts|tsx)$/.test(name)) out.push(p);
+  }
+  return out;
+}
 const workspace = () => src("pages/UserDashboard.tsx");
 
 describe("tierStatus polling cadence", () => {
@@ -49,6 +58,11 @@ describe("tierStatus polling cadence", () => {
     // ...and the dashboard has no timer of its own left over.
     expect(workspace()).not.toMatch(/refreshTierStatus\(\)|setInterval\(/);
     expect((workspace().match(/useTierStatusPoll\(/g) || []).length).toBe(1);
+    // The exported constant must not seed a second timer anywhere else.
+    const importers = listSources(path.join(process.cwd(), "src")).filter(
+      (f) => !/\.test\.tsx?$/.test(f) && !f.endsWith("useTierStatusPoll.ts") && fs.readFileSync(f, "utf8").includes("TIER_STATUS_POLL_MS")
+    );
+    expect(importers).toEqual([]);
   });
 
   it("clears the timer when the session goes away", () => {

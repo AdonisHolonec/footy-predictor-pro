@@ -80,9 +80,16 @@ function respond(url: string) {
   );
 }
 
-/** useId values are the only legitimately unstable part of the markup. */
+/**
+ * The only legitimately unstable parts of the markup: useId values, and clock
+ * times, which the app renders with the machine's timezone and default locale
+ * (`toLocaleTimeString([])`) — 17:00 on a UTC+2 laptop, 03:00 PM on UTC CI.
+ */
 function normalize(html: string): string {
-  return html.replace(/:r[0-9a-z]+:/g, ":rID:").replace(/«r[0-9a-z]+»/g, "«rID»");
+  return html
+    .replace(/:r[0-9a-z]+:/g, ":rID:")
+    .replace(/«r[0-9a-z]+»/g, "«rID»")
+    .replace(/\b\d{1,2}:\d{2}(?:\s?[AP]M)?/g, "HH:MM");
 }
 
 async function renderAt(path: string) {

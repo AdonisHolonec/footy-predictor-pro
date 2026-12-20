@@ -400,7 +400,8 @@ export default function UserDashboard() {
     setTrialBusy,
     billingBusy,
     setBillingBusy,
-    billingConfigured
+    billingConfigured,
+    accountBusy
   } = useAccountActions({ user, session, preds, setStatus, updateNotificationPreferences });
 
   async function warm() {
@@ -699,7 +700,7 @@ export default function UserDashboard() {
         the offer is made once, at the moment the user is waiting anyway.
       */
     >
-      {(warmPredictBusy || trialBusy !== null || billingBusy !== null || exportBusy || notifSaveBusy) && (
+      {(warmPredictBusy || accountBusy) && (
         <span className="mb-3 inline-flex items-center gap-1 rounded-full border border-fp-accent/30 bg-[var(--fp-accent-muted)] px-2 py-1 font-mono text-[10px] uppercase tracking-wide text-[var(--fp-accent)]">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--fp-accent)] motion-reduce:animate-none" />
           {t("dash.loading")}
