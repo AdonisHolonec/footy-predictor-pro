@@ -59,12 +59,13 @@ describe("ConsumerShell navigation", () => {
     }
   });
 
-  it("navigates from every primary control", () => {
+  it("navigates from every primary control except the current one (that scrolls to top)", () => {
     const { onNavigate } = renderShell();
-    for (const item of PRIMARY_NAV_ITEMS) {
+    for (const item of PRIMARY_NAV_ITEMS.filter((i) => i.id !== "home")) {
       (document.querySelector(`[data-nav="${item.id}"]`) as HTMLButtonElement).click();
       expect(onNavigate).toHaveBeenLastCalledWith(item.id);
     }
+    // The re-press behaviour itself is pinned in tabReselect.test.tsx.
   });
 
   it("marks the active destination for assistive tech on both bars", () => {
