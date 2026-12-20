@@ -94,8 +94,20 @@ export default function ConsumerShell({
 }: Props) {
   const { t } = useLocale();
   const activeTab = navTabFor(activeNav);
-  // Pressing the current tab keeps the open segment (Performance stays Performance).
-  const tabTarget = (tab: AppNavView) => (tab === activeTab ? activeNav : tab);
+  /*
+    Pressing the tab you are on takes you back to the top of that page — the
+    reflex every large mobile app has (navigation step 5). It does NOT
+    navigate, so an open segment stays open (Statistici stays Statistici).
+    Reduced motion jumps instead of gliding.
+  */
+  const pressTab = (tab: AppNavView) => {
+    if (tab !== activeTab) {
+      onNavigate(tab);
+      return;
+    }
+    const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  };
 
   const railBtn =
     "flex h-9 items-center gap-1.5 rounded-[var(--fp-radius-sm)] px-2.5 text-xs font-semibold transition-colors hover-fine:bg-[var(--fp-accent-muted)] hover-fine:text-[var(--fp-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]";
@@ -109,7 +121,7 @@ export default function ConsumerShell({
           <button
             key={item.id}
             type="button"
-            onClick={() => onNavigate(tabTarget(item.id))}
+            onClick={() => pressTab(item.id)}
             aria-current={isActive ? "page" : undefined}
             data-nav={item.id}
             className={`${railBtn} ${
@@ -315,7 +327,7 @@ export default function ConsumerShell({
             <button
               key={item.id}
               type="button"
-              onClick={() => onNavigate(tabTarget(item.id))}
+              onClick={() => pressTab(item.id)}
               data-nav={item.id}
               className="relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-semibold transition-colors duration-fp ease-fp focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]"
               aria-current={isActive ? "page" : undefined}
