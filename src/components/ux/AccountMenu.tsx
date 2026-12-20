@@ -8,7 +8,8 @@ import { NavIcon } from "./navIcons";
 type Props = {
   activeNav: AppNavView;
   onNavigate: (view: AppNavView) => void;
-  onLogout: () => void;
+  /** Awaited: the sheet stays open and busy until it settles, so it cannot fire twice. */
+  onLogout: () => Promise<unknown>;
   /** The signed-in address: the avatar initial and the sheet's identity line. */
   email: string | null | undefined;
 };
@@ -36,9 +37,26 @@ const rowClass =
 export default function AccountMenu({ activeNav, onNavigate, onLogout, email }: Props) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const titleId = useId();
   const isActive = isAccountView(activeNav);
   const initial = initialOf(email);
+  const current = ACCOUNT_NAV_ITEMS.find((item) => item.id === activeNav);
+  // No tab is aria-current on an account view, so the avatar names where you are.
+  const buttonLabel = current ? `${t("shell.accountMenu")} — ${t(current.labelKey)}` : t("shell.accountMenu");
+
+  const logout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await onLogout();
+      setOpen(false);
+    } catch {
+      // useAuth already surfaced the error; leave the sheet open to retry.
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   const go = (view: AppNavView) => {
     setOpen(false);
@@ -48,7 +66,7 @@ export default function AccountMenu({ activeNav, onNavigate, onLogout, email }: 
   return (
     <>
       <IconButton
-        aria-label={t("shell.accountMenu")}
+        aria-label={buttonLabel}
         aria-haspopup="dialog"
         aria-expanded={open}
         data-testid="account-button"
@@ -57,7 +75,8 @@ export default function AccountMenu({ activeNav, onNavigate, onLogout, email }: 
         shape="round"
         variant="ghost"
         onClick={() => setOpen(true)}
-        className="shrink-0"
+        /* 36px in the row (it is measured against 320px), 44px to the thumb. */
+        className="relative shrink-0 before:absolute before:-inset-1 before:content-['']"
       >
         <span
           className={`flex h-8 w-8 items-center justify-center rounded-full font-display text-sm font-bold transition-colors duration-fp ease-fp ${
@@ -73,10 +92,11 @@ export default function AccountMenu({ activeNav, onNavigate, onLogout, email }: 
         onClose={() => setOpen(false)}
         presentation="drawer"
         closeOnBackdrop
+        busy={loggingOut}
         zClassName="z-[var(--fp-z-drawer)]"
         aria-labelledby={titleId}
         backdropClassName="bg-fp-navy/30 backdrop-blur-[1px]"
-        panelClassName="w-full max-w-sm rounded-t-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-fp-lg sm:h-full sm:rounded-none sm:border-l sm:pb-4"
+        panelClassName="w-full sm:max-w-sm rounded-t-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-fp-lg sm:h-full sm:rounded-none sm:border-l sm:pb-4"
       >
         <div className="flex items-center gap-3">
           <span
@@ -98,8 +118,7 @@ export default function AccountMenu({ activeNav, onNavigate, onLogout, email }: 
           </IconButton>
         </div>
 
-        <nav aria-label={t("shell.accountMenuTitle")} className="mt-4">
-          <ul className="flex flex-col gap-1">
+        <ul className="mt-4 flex flex-col gap-1">
             {ACCOUNT_NAV_ITEMS.map((item) => {
               const current = activeNav === item.id;
               return (
@@ -121,17 +140,15 @@ export default function AccountMenu({ activeNav, onNavigate, onLogout, email }: 
                 </li>
               );
             })}
-          </ul>
-        </nav>
+        </ul>
 
         <div className="mt-3 border-t border-[var(--fp-border)] pt-3">
           <button
             type="button"
-            onClick={() => {
-              setOpen(false);
-              onLogout();
-            }}
-            className={`${rowClass} font-bold text-[var(--fp-danger)]`}
+            onClick={() => void logout()}
+            disabled={loggingOut}
+            aria-busy={loggingOut}
+            className={`${rowClass} font-bold text-[var(--fp-danger)] disabled:cursor-wait disabled:opacity-60`}
           >
             <svg aria-hidden="true" className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
               <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" />

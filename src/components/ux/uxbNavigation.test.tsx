@@ -91,7 +91,7 @@ function Harness() {
       date="2026-08-25"
       onDateChange={noop}
       liveCount={live.length}
-      accountSlot={<AccountMenu activeNav={navView} onNavigate={setNavView} onLogout={noop} email="e2e@example.com" />}
+      accountSlot={<AccountMenu activeNav={navView} onNavigate={setNavView} onLogout={async () => {}} email="e2e@example.com" />}
     >
       <span data-testid="path">{location.pathname}</span>
       <span data-testid="segment">{matchesFilter}</span>

@@ -47,7 +47,7 @@ export default function UserDashboard() {
         predictAction={predictAction}
         liveCount={homeLiveCount}
         accountSlot={
-          <AccountMenu activeNav={navView} onNavigate={handleNav} onLogout={() => void logout()} email={user?.email} />
+          <AccountMenu activeNav={navView} onNavigate={handleNav} onLogout={logout} email={user?.email} />
         }
         /*
           Mobile only, and the SHELL decides that: it renders this slot in an

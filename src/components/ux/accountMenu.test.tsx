@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AccountMenu from "./AccountMenu";
 import ConsumerShell from "./ConsumerShell";
@@ -18,7 +18,7 @@ const either = (ns: string, key: string) => new RegExp(`^(${E[ns][key]}|${R[ns][
 
 function renderMenu(overrides: Partial<Parameters<typeof AccountMenu>[0]> = {}) {
   const onNavigate = vi.fn();
-  const onLogout = vi.fn();
+  const onLogout = vi.fn(async () => {});
   render(
     <AccountMenu
       activeNav="home"
@@ -31,7 +31,7 @@ function renderMenu(overrides: Partial<Parameters<typeof AccountMenu>[0]> = {}) 
   return { onNavigate, onLogout };
 }
 
-const openSheet = () => fireEvent.click(screen.getByRole("button", { name: either("shell", "accountMenu") }));
+const openSheet = () => fireEvent.click(screen.getByTestId("account-button"));
 
 describe("appNav — account group", () => {
   it("the tab bar holds exactly the four primary tabs", () => {
@@ -86,18 +86,42 @@ describe("AccountMenu", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("logout calls onLogout and closes the sheet", () => {
-    const { onLogout, onNavigate } = renderMenu();
+  it("logout calls onLogout once, stays busy while it runs, then closes the sheet", async () => {
+    let finish: () => void = () => {};
+    const onLogout = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const { onNavigate } = renderMenu({ onLogout });
     openSheet();
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: either("dash", "logout") }));
+    const button = within(screen.getByRole("dialog")).getByRole("button", { name: either("dash", "logout") });
+    fireEvent.click(button);
+    fireEvent.click(button);
     expect(onLogout).toHaveBeenCalledTimes(1);
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    // Busy: Escape cannot dismiss a sign-out in flight.
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await act(async () => finish());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(onNavigate).not.toHaveBeenCalled();
-    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a failed logout leaves the sheet open and the button usable again", async () => {
+    const onLogout = vi.fn(async () => {
+      throw new Error("network");
+    });
+    renderMenu({ onLogout });
+    openSheet();
+    const button = within(screen.getByRole("dialog")).getByRole("button", { name: either("dash", "logout") });
+    await act(async () => fireEvent.click(button));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect((button as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("marks the current account view inside the sheet and the avatar as active", () => {
     renderMenu({ activeNav: "notifications" });
-    expect(screen.getByRole("button", { name: either("shell", "accountMenu") }).getAttribute("data-active")).toBe("true");
+    const avatar = screen.getByTestId("account-button");
+    expect(avatar.getAttribute("data-active")).toBe("true");
+    // No tab is current on an account view, so the avatar's name says where you are.
+    expect(avatar.getAttribute("aria-label")).toMatch(new RegExp(`(${E.nav.notifications}|${R.nav.notifications})$`));
     openSheet();
     const current = within(screen.getByRole("dialog")).getByRole("button", { name: either("nav", "notifications") });
     expect(current.getAttribute("aria-current")).toBe("page");
