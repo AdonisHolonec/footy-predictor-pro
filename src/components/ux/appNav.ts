@@ -63,7 +63,7 @@ const TAB_LABEL_KEYS: Partial<Record<AppNavView, string>> = { history: "nav.hist
 /** Views that live under another view's tab. Everything else is its own tab. */
 const TAB_OF: Partial<Record<AppNavView, AppNavView>> = { statistics: "history" };
 
-/** The bottom bar AND the desktop rail: exactly these four, in this order. */
+/** The bottom bar AND the desktop rail: exactly the primary tabs, in this order. */
 export const PRIMARY_NAV_ITEMS: NavItem[] = PRIMARY_IDS.map((id) => {
   const item = APP_NAV_ITEMS.find((i) => i.id === id)!;
   return { ...item, labelKey: TAB_LABEL_KEYS[id] ?? item.labelKey };

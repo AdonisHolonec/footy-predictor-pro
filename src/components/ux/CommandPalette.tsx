@@ -12,6 +12,8 @@ type Cmd = {
   label: string;
   run: () => void;
   disabled?: boolean;
+  /** An alias row: listed only when the query matches it, never in the unfiltered list. */
+  searchOnly?: boolean;
   /*
     The whole surface contract for rows that have one, spread onto the row —
     not two attributes copied out of it by hand. This row used to call
@@ -79,12 +81,16 @@ export default function CommandPalette({
       label: t(item.labelKey),
       run: () => onNavigate(item.id)
     }));
-    // A tab named for a group (History over Results + Performance) is findable by the name on the bar.
+    /*
+      A tab named for a group (History over Results + Performance) is findable
+      by the name on the bar. Search-only, and placed right after its view's row,
+      so the unfiltered list never shows the same destination twice.
+    */
     for (const tab of PRIMARY_NAV_ITEMS) {
       const own = APP_NAV_ITEMS.find((i) => i.id === tab.id);
-      if (own && own.labelKey !== tab.labelKey) {
-        list.push({ id: `tab-${tab.id}`, label: t(tab.labelKey), run: () => onNavigate(tab.id) });
-      }
+      if (!own || own.labelKey === tab.labelKey) continue;
+      const at = list.findIndex((c) => c.id === `nav-${tab.id}`);
+      list.splice(at + 1, 0, { id: `tab-${tab.id}`, label: t(tab.labelKey), run: () => onNavigate(tab.id), searchOnly: true });
     }
     if (predictAction) {
       /*
@@ -143,7 +149,9 @@ export default function CommandPalette({
             run: () => onNavigate("history")
           }))
       : [];
-    const filteredActions = qq ? list.filter((a) => a.label.toLowerCase().includes(qq)) : list;
+    const filteredActions = qq
+      ? list.filter((a) => a.label.toLowerCase().includes(qq))
+      : list.filter((a) => !a.searchOnly);
     return [...filteredActions, ...matchHits, ...historyHits];
   }, [q, matches, historyLabels, onNavigate, onSelectMatch, predictAction, t]);
 

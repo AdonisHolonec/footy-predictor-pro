@@ -43,7 +43,7 @@ function renderShell(overrides: Record<string, unknown> = {}) {
 describe("ConsumerShell navigation", () => {
   afterEach(cleanup);
 
-  it("renders the four primary tabs twice — bottom bar and desktop rail — in the same order", () => {
+  it("renders the primary tabs twice — bottom bar and desktop rail — in the same order", () => {
     renderShell();
     const ids = PRIMARY_NAV_ITEMS.map((i) => i.id);
     expect(ids).toEqual(["home", "matches", "tickets", "history", "profile"]);

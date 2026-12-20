@@ -12,7 +12,10 @@ import { LocaleProvider } from "../../context/LocaleContext";
  */
 
 const noop = () => {};
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 describe("Tickets · primary tab", () => {
   it("the bar is Today · Matches · Tickets · History · Account", () => {
@@ -52,5 +55,17 @@ describe("Command palette · tab names", () => {
     expect(row).toBeTruthy();
     fireEvent.click(row!);
     expect(onNavigate).toHaveBeenCalledWith("history");
+  });
+
+  it("never lists the alias in the unfiltered palette (no duplicate destination)", () => {
+    localStorage.setItem("footy.locale", "ro");
+    render(
+      <LocaleProvider>
+        <CommandPalette open onClose={noop} matches={[]} onSelectMatch={noop} onNavigate={noop} />
+      </LocaleProvider>
+    );
+    const labels = screen.getAllByRole("button").map((b) => (b.textContent ?? "").trim());
+    expect(labels).toContain("Rezultate");
+    expect(labels).not.toContain("Istoric");
   });
 });

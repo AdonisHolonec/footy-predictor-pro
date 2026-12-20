@@ -60,12 +60,11 @@ type Props = {
  *
  * One sticky bar, ≤ 56 px: brand · browsed date · Predict, plus — on desktop —
  * the primary tabs. The bottom bar on mobile carries the SAME tabs in the
- * same order, icon +
- * label, 44 px+ targets. Language, tier and the secondary account controls
+ * same order, icon + label, 44 px+ targets. Language, tier and the secondary account controls
  * moved to Account; search, leagues, refresh and the date range moved to
  * Matches, where the list they act on lives.
  *
- * Today · Matches · Results · Performance · Account — one name per concept,
+ * Today · Matches · Tickets · History · Account — one name per concept,
  * the same on both bars. Live is a segment of Matches, shown here only as a
  * count. The command palette is a shortcut, never the way in.
  */
