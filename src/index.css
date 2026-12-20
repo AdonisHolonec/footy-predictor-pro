@@ -554,3 +554,36 @@
 .fp-readable thead [class*="text-"] {
   color: #ffffff !important;
 }
+
+/*
+  View transitions between workspace destinations (utils/viewTransition.ts).
+  Only the content area animates: the root crossfade is switched off so the
+  header and the bottom nav stay put. The content area gets its name only while
+  a transition runs (html.fp-view-transition). Durations are the motion
+  tokens, which are 0ms under reduced motion — and the JS skips the transition
+  entirely in that case.
+*/
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+html.fp-view-transition [data-fp-view-root] {
+  view-transition-name: fp-view;
+}
+::view-transition-old(fp-view) {
+  animation: fp-view-out var(--fp-dur-fast) var(--fp-ease-out) both;
+}
+::view-transition-new(fp-view) {
+  animation: fp-view-in var(--fp-dur) var(--fp-ease-emphasized) both;
+}
+@keyframes fp-view-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fp-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

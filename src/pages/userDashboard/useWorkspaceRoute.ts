@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { slugToView, workspacePath, type AppNavView } from "../../components/ux/appNav";
+import { runViewTransition } from "../../utils/viewTransition";
 
 /**
  * The workspace destination lives in the URL — `/workspace/<slug>` — not in
@@ -22,7 +23,9 @@ export function useWorkspaceRoute(): { navView: AppNavView; setNavView: (view: A
   const navView = slugToView(slug);
   const setNavView = useCallback(
     (view: AppNavView) => {
-      if (view !== navView) navigate(workspacePath(view));
+      // The single navigation seam, so every in-app destination change animates
+      // the same way (Back/Forward stay instant: the browser owns those).
+      if (view !== navView) runViewTransition(() => navigate(workspacePath(view)));
     },
     [navigate, navView]
   );
