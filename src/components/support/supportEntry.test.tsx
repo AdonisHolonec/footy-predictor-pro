@@ -160,8 +160,7 @@ describe("both authenticated trees mount it", () => {
   });
 
   it("neither tree re-implements a dialog of its own", () => {
-    for (const file of ["App.tsx", "pages/UserDashboard.tsx", "pages/userDashboard/SettingsView.tsx"]) {
-      const source = src(file);
+    for (const source of [src("App.tsx"), readWorkspaceSource(), src("pages/userDashboard/SettingsView.tsx")]) {
       expect(source.includes("submitSupportTicket")).toBe(false);
       expect(source.includes("submitFeedback")).toBe(false);
     }

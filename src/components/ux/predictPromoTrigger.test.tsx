@@ -270,8 +270,8 @@ describe("Predict promo — the wiring that ships", () => {
     expect(dashboard).not.toMatch(/ReferralCampaignStrip|campaignSlot=/);
     // The shell's slot may still exist as an API; nothing feeds it.
     expect(shell).not.toMatch(/ReferralCampaignStrip/);
-    for (const rel of ["pages/UserDashboard.tsx", "components/ux/PredictPromoDialog.tsx", "components/ux/HomeSection.tsx"]) {
-      expect(src(rel)).not.toMatch(/className="[^"]*\bfixed\b[^"]*\bbottom-/);
+    for (const code of [readWorkspaceSource(), src("components/ux/PredictPromoDialog.tsx"), src("components/ux/HomeSection.tsx")]) {
+      expect(code).not.toMatch(/className="[^"]*\bfixed\b[^"]*\bbottom-/);
     }
   });
 

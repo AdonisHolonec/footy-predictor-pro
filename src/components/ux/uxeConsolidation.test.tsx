@@ -212,8 +212,9 @@ describe("UX-E · Tickets", () => {
   });
 
   it("[19][20] one builder and one history implementation in the consumer tree", () => {
-    for (const rel of ["components/ux/HomeSection.tsx", "components/ux/HistorySection.tsx", "components/ux/MatchesSection.tsx", "pages/UserDashboard.tsx"]) {
-      expect(src(rel), rel).not.toMatch(/<GlobalSpecialBetSection|<GlobalSpecialBetHistory/);
+    for (const rel of ["components/ux/HomeSection.tsx", "components/ux/HistorySection.tsx", "components/ux/MatchesSection.tsx", "workspace"]) {
+      const code = rel === "workspace" ? readWorkspaceSource() : src(rel);
+      expect(code, rel).not.toMatch(/<GlobalSpecialBetSection|<GlobalSpecialBetHistory/);
     }
     const tickets = src("components/ux/TicketsSection.tsx");
     expect((tickets.match(/<GlobalSpecialBetSection/g) || []).length).toBe(1);
