@@ -5,6 +5,10 @@ import SuccessRateTracker from "../components/SuccessRateTracker";
 import type { AppNavView, MatchesSubFilter } from "../components/ux/appNav";
 import type { MarketFilter } from "../utils/marketProbabilityFilter";
 import { useWorkspaceRoute } from "./userDashboard/useWorkspaceRoute";
+import { useWorkspaceDialogs } from "./userDashboard/workspace/useWorkspaceDialogs";
+import { useAccountActions } from "./userDashboard/workspace/useAccountActions";
+import { useTierStatusPoll } from "./userDashboard/workspace/useTierStatusPoll";
+import { useWorkspaceDates } from "./userDashboard/workspace/useWorkspaceDates";
 import TicketsSection from "../components/ux/TicketsSection";
 import CommandPalette from "../components/ux/CommandPalette";
 import ConsumerShell from "../components/ux/ConsumerShell";
@@ -17,7 +21,6 @@ import StatisticsSection from "../components/ux/StatisticsSection";
 import { ELITE_LEAGUES, ELITE_LEAGUE_META } from "../constants/appConstants";
 import { USER_PREDICT_FLOW_MESSAGES } from "../constants/predictFlowMessages";
 import { useAuth } from "../hooks/useAuth";
-import { useDateRollover } from "../hooks/useDateRollover";
 import { useLeaguePanelState } from "../hooks/useLeaguePanelState";
 import { usePredictFlow } from "../hooks/usePredictFlow";
 import { useLiveFixtureScorePoll } from "../hooks/useLiveFixtureScorePoll";
@@ -33,8 +36,7 @@ import Toast from "../design-system/Toast";
 import PlanHeaderStrip from "../components/ux/PlanHeaderStrip";
 import { REFERRAL_CARD_ID } from "../components/ux/ReferralCard";
 import { useNavigateAndReveal } from "../hooks/useNavigateAndReveal";
-import { useReferralBonusToasts } from "../hooks/useReferralBonusToasts";
-import UpgradePrompt, { type UpgradeTier } from "../design-system/UpgradePrompt";
+import UpgradePrompt from "../design-system/UpgradePrompt";
 import Overlay from "../design-system/Overlay";
 import { useLocale } from "../context/LocaleContext";
 
@@ -55,14 +57,13 @@ import {
 } from "../utils/appUtils";
 import { syncHistoryAfterPredict } from "../utils/predictFlowUtils";
 import { buildFixtureLabelIndex } from "../utils/globalSpecialBetView";
-import { loadBillingConfig } from "../services/billingService";
 // Pure helpers extracted verbatim in Sprint 6 — the component keeps the
 // wiring, ./userDashboard/helpers keeps the arithmetic.
 import {
-  buildTierDates,
+  formatRemaining,
+  requiredTierForDay,
   firstUnforecastableDay,
   canShowSpecialBet as canShowSpecialBetFor,
-  clampTierDates,
   hasLegacyPredictionShape,
   shouldShowOnboarding
 } from "./userDashboard/helpers";
@@ -73,9 +74,6 @@ import ReportPredictionDialog from "../components/support/ReportPredictionDialog
 import PredictPromoDialog from "../components/ux/PredictPromoDialog";
 import ReferralInviteDialog from "../components/ux/ReferralInviteDialog";
 import PushPromptDialog from "../components/ux/PushPromptDialog";
-import { usePushNotifications } from "../hooks/usePushNotifications";
-import { usePushPrompt } from "../hooks/usePushPrompt";
-import { usePostLoginReferralInvite } from "./userDashboard/usePostLoginReferralInvite";
 import { REFERRAL_REWARD_DAYS } from "../utils/referralCopy";
 import MatchModalErrorBoundary, { MatchDetailUnavailable } from "../components/matchModal/MatchModalErrorBoundary";
 import { useDashboardHistory } from "./userDashboard/useDashboardHistory";
@@ -92,8 +90,6 @@ import {
   resolvePredictState
 } from "../components/ux/predictState";
 
-/** How often the workspace re-reads server tier/quota state. See the effect below. */
-const TIER_STATUS_POLL_MS = 5 * 60_000;
 
 export default function UserDashboard() {
   const {
@@ -147,74 +143,38 @@ export default function UserDashboard() {
     setStatus,
     catalog: leagueCatalog
   });
-  const [dateSyncBadgeUntil, setDateSyncBadgeUntil] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
-  /*
-    The referral bonus queue rides the workspace's existing five-minute tier-status
-    cadence instead of polling on its own: a reward is not urgent enough to justify
-    a second timer, and the app already pays for that one. Bumping this key is what
-    tells the hook to look again.
-  */
-  const [bonusRefreshKey, setBonusRefreshKey] = useState(0);
-  const bumpReferralBonuses = useCallback(() => setBonusRefreshKey((k) => k + 1), []);
-  // Dismissal is automatic after 5s inside the hook; the cards have no close control.
-  const { current: referralBonus } = useReferralBonusToasts(
-    user?.id ?? null,
-    bonusRefreshKey
-  );
-  // Support and Feedback are owned by SupportEntry inside SettingsView; only the
-  // prediction report stays here, because it is opened from a card in a list.
-  const [reportRow, setReportRow] = useState<PredictionRow | null>(null);
-  /*
-    The referral promo shown while a Predict run loads. Opened by the EXPLICIT
-    press — the `run` of the shared Predict action, which every Predict surface
-    activates through — and by nothing else: the onboarding auto-run and the
-    Refresh path call warmAndPredict directly and never see it. It reads no
-    prediction data and waits for nothing; the request starts in the same tick.
-  */
-  const [predictPromoOpen, setPredictPromoOpen] = useState(false);
-  /*
-    THE POST-LOGIN INVITATION. `?ref=` is captured at boot into the pending
-    referral (referralLink.ts); until now the only thing that ever read it was
-    the Account › Referral card, which a referred user has no reason to open.
-    This asks the same question the card asks — pending code, not already
-    attributed — once per signed-in user, and shows the same prompt through
-    the shared claim hook. Accepting is explicit; dismissing keeps the code
-    for its remaining 30 days. Not coupled to Predict in any way.
-  */
-  const referralInvite = usePostLoginReferralInvite({
+  // The five-minute tier/quota poll, and the referral bonus queue that rides it.
+  const { referralBonus, bumpReferralBonuses } = useTierStatusPoll({
     userId: user?.id ?? null,
     accessToken: session?.access_token ?? null,
-    onAccepted: () => setToast(t("account.referral.inviteAccepted", { days: REFERRAL_REWARD_DAYS }))
+    refreshTierStatus
   });
-  /*
-    Arrival prompt for push notifications: explains what they bring and turns
-    them on in one tap. Waits for onboarding and the referral invite to be out
-    of the way, and "later" snoozes it for 14 days (usePushPrompt).
-  */
-  const push = usePushNotifications(user?.id ?? null);
-  const pushPrompt = usePushPrompt({
-    userId: user?.id ?? null,
-    status: push.status,
-    blocked: referralInvite.open || predictPromoOpen || reportRow !== null || shouldShowOnboarding(user),
-    onEnabled: () => setToast(t("account.push.prompt.enabled"))
+  const {
+    reportRow,
+    setReportRow,
+    predictPromoOpen,
+    setPredictPromoOpen,
+    referralInvite,
+    push,
+    pushPrompt,
+    perfCounterModalOpen,
+    setPerfCounterModalOpen,
+    commandOpen,
+    setCommandOpen,
+    upgradePrompt,
+    setUpgradePrompt
+  } = useWorkspaceDialogs({
+    user,
+    session,
+    onReferralAccepted: () => setToast(t("account.referral.inviteAccepted", { days: REFERRAL_REWARD_DAYS })),
+    onPushEnabled: () => setToast(t("account.push.prompt.enabled"))
   });
-  const [notifySafe, setNotifySafe] = useState<boolean>(user?.notificationPrefs?.safe ?? true);
-  const [notifyValue, setNotifyValue] = useState<boolean>(user?.notificationPrefs?.value ?? true);
-  const [notifyEmail, setNotifyEmail] = useState<boolean>(user?.notificationPrefs?.email ?? false);
-  const [alertsPreview, setAlertsPreview] = useState<{ safe: number; value: number }>({ safe: 0, value: 0 });
-  const [notifyEmailConsent, setNotifyEmailConsent] = useState(false);
-  const [exportBusy, setExportBusy] = useState(false);
   const [warmPredictBusy, setWarmPredictBusy] = useState(false);
   /** Synchronous mirror of `warmPredictBusy` — see the guard in warmAndPredict. */
   const predictRunningRef = useRef(false);
-  const [notifSaveBusy, setNotifSaveBusy] = useState(false);
   /** Set when onboarding finished with leagues picked — the effect below fires the first predict once the selection state has propagated. */
   const [onboardingAutoPredict, setOnboardingAutoPredict] = useState(false);
-  const [perfCounterModalOpen, setPerfCounterModalOpen] = useState(false);
-  const [trialBusy, setTrialBusy] = useState<"premium" | "ultra" | null>(null);
-  const [billingBusy, setBillingBusy] = useState<"premium" | "ultra" | "portal" | null>(null);
-  const [billingConfigured, setBillingConfigured] = useState(false);
   // Destination = URL (/workspace/<slug>): deep links, Back/Forward, reload. See useWorkspaceRoute.
   const { navView, setNavView } = useWorkspaceRoute();
   /*
@@ -229,8 +189,6 @@ export default function UserDashboard() {
   // the rows that are actually loaded — nothing stale is kept between them.
   const [marketFilter, setMarketFilter] = useState<MarketFilter>("all");
   const [matchSearch, setMatchSearch] = useState("");
-  const [commandOpen, setCommandOpen] = useState(false);
-  const [upgradePrompt, setUpgradePrompt] = useState<{ feature: string; requiredTier: UpgradeTier } | null>(null);
   const { t, setLocale, locale } = useLocale();
   const {
     prefs,
@@ -338,19 +296,15 @@ export default function UserDashboard() {
     marketFilter
   });
   const { isWinRatePulsing, animatedWins, animatedLosses, animatedWinRate } = useTrackerAnimations(trackerStats);
-  const activePredictDates = useMemo(() => {
-    const seedDate = normalizeSelectedDates(selectedDates.length ? selectedDates : [date])[0] || date;
-    return clampTierDates(seedDate, userTier, selectedDates.length ? selectedDates : [seedDate]);
-  }, [selectedDates, date, userTier]);
-  /*
-    The days this plan may FORECAST, anchored on TODAY rather than on the browsed
-    day. `clampTierDates` above anchors on the seed date, which is right for
-    trimming a multi-day range but cannot answer "may this account go to
-    tomorrow at all" — walked forward a day at a time it would keep saying yes.
-    `buildTierDates` is the same rule (tierPredictWindowDays: free 1, premium 2,
-    ultra 3) read from today, which is the question the day strip asks.
-  */
-  const forecastableDates = useMemo(() => buildTierDates(todayKey, userTier), [todayKey, userTier]);
+  // The browsed day, the days a Predict run covers, rollover and the sync badge.
+  const { activePredictDates, forecastableDates, dateSyncBadgeUntil } = useWorkspaceDates({
+    date,
+    setDate,
+    selectedDates,
+    setSelectedDates,
+    userTier,
+    todayKey
+  });
 
   /*
     A locked day raises the upgrade prompt this app already uses for plan-locked
@@ -361,55 +315,11 @@ export default function UserDashboard() {
   */
   const requestDayUpgrade = useCallback(
     (iso: string) => {
-      // Derived from the same rule, not a second copy of "premium ends at +1":
-      // whatever premium's window is, a day beyond its last day needs ultra.
-      const premiumWindow = buildTierDates(todayKey, "premium");
-      const premiumLastDay = premiumWindow[premiumWindow.length - 1];
-      const requiredTier: UpgradeTier = iso > premiumLastDay ? "ultra" : "premium";
-      setUpgradePrompt({ feature: t("shell.dayLockedFeature"), requiredTier });
+      setUpgradePrompt({ feature: t("shell.dayLockedFeature"), requiredTier: requiredTierForDay(iso, todayKey) });
     },
-    [todayKey, t]
+    [todayKey, t, setUpgradePrompt]
   );
 
-  const rollToDate = useCallback(
-    (nextDate: string) => {
-      setDate(nextDate);
-      setSelectedDates((prev) => {
-        const normalized = normalizeSelectedDates(prev?.length ? prev : [nextDate]);
-        const anchored = [nextDate, ...normalized.filter((d) => d !== nextDate)];
-        return clampTierDates(nextDate, userTier, anchored);
-      });
-      setDateSyncBadgeUntil(Date.now() + 6000);
-    },
-    [setDate, setSelectedDates, userTier]
-  );
-  useDateRollover({
-    date,
-    onRollToDate: rollToDate,
-    storageKeys: ["footy.date", "footy.user.date"]
-  });
-  const formatRemaining = (ms: number) => {
-    if (!ms || ms <= 0) return "00:00:00";
-    const total = Math.floor(ms / 1000);
-    const h = String(Math.floor(total / 3600)).padStart(2, "0");
-    const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
-    const s = String(total % 60).padStart(2, "0");
-    return `${h}:${m}:${s}`;
-  };
-
-  useEffect(() => {
-    let cancelled = false;
-    loadBillingConfig()
-      .then((cfg) => {
-        if (!cancelled) setBillingConfigured(Boolean(cfg.configured));
-      })
-      .catch(() => {
-        if (!cancelled) setBillingConfigured(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -461,46 +371,6 @@ export default function UserDashboard() {
     }
   });
 
-  useEffect(() => {
-    setNotifySafe(user?.notificationPrefs?.safe ?? true);
-    setNotifyValue(user?.notificationPrefs?.value ?? true);
-    setNotifyEmail(user?.notificationPrefs?.email ?? false);
-  }, [user?.id, user?.notificationPrefs?.safe, user?.notificationPrefs?.value, user?.notificationPrefs?.email]);
-
-  useEffect(() => {
-    if (!user?.id) return;
-    setNotifyEmailConsent(Boolean(user.emailNotificationsConsentedAt && user.notificationPrefs?.email));
-  }, [user?.id, user?.emailNotificationsConsentedAt, user?.notificationPrefs?.email]);
-
-  useEffect(() => {
-    if (dateSyncBadgeUntil <= Date.now()) return;
-    const tm = setTimeout(() => setDateSyncBadgeUntil(0), Math.max(0, dateSyncBadgeUntil - Date.now()));
-    return () => clearTimeout(tm);
-  }, [dateSyncBadgeUntil]);
-
-  /*
-    Every tick is a real request: /api/fixtures?tierStatus=1 INCRs the shared
-    `anonrl:fixtures-day:{ip}:{hour}` rate-limit counter and reads the daily
-    predict counter — 2 KV commands, whether it answers 200 or 402.
-
-    At 30s that was 121 requests/hour per open tab, against a default cap of
-    120/hour for that namespace: one workspace left open consumed an IP's
-    entire fixture-listing budget, and everyone behind the same NAT shared it.
-
-    Nothing on Home, Matches or the prediction flow reads this. It feeds
-    predictCountToday / predictLimitToday / tierQuotaExempt, and those reach
-    ProfileView alone — a screen you have to navigate to, which re-runs the
-    session refresh on the way in. Five minutes is fresh enough for a quota
-    line there, and drops the tab to ~10% of the budget.
-  */
-  useEffect(() => {
-    if (!session?.access_token) return;
-    const tm = setInterval(() => {
-      bumpReferralBonuses();
-      void refreshTierStatus();
-    }, TIER_STATUS_POLL_MS);
-    return () => clearInterval(tm);
-  }, [session?.access_token, refreshTierStatus, bumpReferralBonuses]);
 
   /**
    * Readable labels for Global Special Bet snapshots.
@@ -512,11 +382,27 @@ export default function UserDashboard() {
    */
   const gsbFixtureIndex = useMemo(() => buildFixtureLabelIndex([preds, history]), [preds, history]);
 
-  useEffect(() => {
-    const safeCount = preds.filter((row) => !row.insufficientData && Number(row.recommended?.confidence) >= 70).length;
-    const valueCount = preds.filter((row) => row.valueBet?.detected).length;
-    setAlertsPreview({ safe: safeCount, value: valueCount });
-  }, [preds]);
+  const {
+    notifySafe,
+    setNotifySafe,
+    notifyValue,
+    setNotifyValue,
+    notifyEmail,
+    setNotifyEmail,
+    notifyEmailConsent,
+    setNotifyEmailConsent,
+    alertsPreview,
+    notifSaveBusy,
+    saveNotificationPrefs,
+    exportBusy,
+    downloadPersonalDataExport,
+    trialBusy,
+    setTrialBusy,
+    billingBusy,
+    setBillingBusy,
+    billingConfigured,
+    accountBusy
+  } = useAccountActions({ user, session, preds, setStatus, updateNotificationPreferences });
 
   async function warm() {
     if (!selectedLeagueIds.length) return setStatus(t("dash.selectLeague"));
@@ -528,55 +414,6 @@ export default function UserDashboard() {
     await runPredict(activePredictDates);
   }
 
-  async function saveNotificationPrefs() {
-    if (notifyEmail && !notifyEmailConsent) {
-      setStatus("Pentru e-mail trebuie sa bifezi confirmarea din politica de confidentialitate.");
-      return;
-    }
-    setNotifSaveBusy(true);
-    try {
-      await updateNotificationPreferences({
-        safe: notifySafe,
-        value: notifyValue,
-        email: notifyEmail,
-        emailConsentAcknowledged: notifyEmail ? true : undefined
-      });
-      setStatus("Preferintele de notificare au fost salvate.");
-    } catch (error) {
-      setStatus((error as { message?: string })?.message || "Nu am putut salva preferintele de notificare.");
-    } finally {
-      setNotifSaveBusy(false);
-    }
-  }
-
-  async function downloadPersonalDataExport() {
-    if (!session?.access_token) {
-      setStatus("Export indisponibil: nu exista sesiune activa.");
-      return;
-    }
-    setExportBusy(true);
-    try {
-      const res = await fetch(`/api/fixtures?gdprExport=1`, {
-        headers: { Authorization: `Bearer ${session.access_token}` }
-      });
-      const json = await res.json();
-      if (!res.ok || !json?.ok) {
-        throw new Error(typeof json?.error === "string" ? json.error : "Export esuat.");
-      }
-      const blob = new Blob([JSON.stringify(json, null, 2)], { type: "application/json;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `footy-date-personale-${user?.id?.slice(0, 8) ?? "user"}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      setStatus("Am descarcat exportul JSON cu datele disponibile pe server.");
-    } catch (error: unknown) {
-      setStatus(error instanceof Error ? error.message : "Export esuat.");
-    } finally {
-      setExportBusy(false);
-    }
-  }
 
   /*
     ONE quota input for every Predict surface. Same three server fields
@@ -863,7 +700,7 @@ export default function UserDashboard() {
         the offer is made once, at the moment the user is waiting anyway.
       */
     >
-      {(warmPredictBusy || trialBusy !== null || billingBusy !== null || exportBusy || notifSaveBusy) && (
+      {(warmPredictBusy || accountBusy) && (
         <span className="mb-3 inline-flex items-center gap-1 rounded-full border border-fp-accent/30 bg-[var(--fp-accent-muted)] px-2 py-1 font-mono text-[10px] uppercase tracking-wide text-[var(--fp-accent)]">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--fp-accent)] motion-reduce:animate-none" />
           {t("dash.loading")}

@@ -129,3 +129,24 @@ export function matchesPreferredMarkets(row: PredictionRow, preferredMarkets: Ma
     return Boolean(tier) && tier !== "toss";
   });
 }
+
+/** A countdown as HH:MM:SS (hours may exceed 99); non-positive input reads as zero. */
+export function formatRemaining(ms: number): string {
+  if (!ms || ms <= 0) return "00:00:00";
+  const total = Math.floor(ms / 1000);
+  const h = String(Math.floor(total / 3600)).padStart(2, "0");
+  const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+  const s = String(total % 60).padStart(2, "0");
+  return `${h}:${m}:${s}`;
+}
+
+/**
+ * The plan a locked day requires. Derived from the same window rule, not a
+ * second copy of "premium ends at +1": whatever premium's window is, a day
+ * beyond its last day needs ultra.
+ */
+export function requiredTierForDay(iso: string, todayKey: string): "premium" | "ultra" {
+  const premiumWindow = buildTierDates(todayKey, "premium");
+  const premiumLastDay = premiumWindow[premiumWindow.length - 1];
+  return iso > premiumLastDay ? "ultra" : "premium";
+}
