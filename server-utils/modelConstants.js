@@ -38,18 +38,22 @@ export function getLeagueStakeCap(leagueId) {
 }
 
 /**
- * Blend weight: env override > league profile > method heuristic.
- * The explicit MODEL_MARKET_BLEND_WEIGHT override may go all the way down to
- * MODEL_MARKET_BLEND_MIN_WEIGHT (0 = market-only) — that is the market-weight canary
- * mechanism (set the env, unset it to roll back). The profile path below keeps its own
- * 0.35 floor unchanged; only the explicit override is allowed to be market-heavier.
+ * MODEL share of the 1X2 model/market blend, promoted from the market-weight
+ * canary (PR #212). Judged 2026-12-20 by the pre-registered rule on 1,421
+ * settled fixtures: Brier vs the old profile weights −0.030 [−0.035, −0.024],
+ * top-pick ECE 5.98 vs 8.25 pp → PROMOTE. Before this it lived only in the
+ * MODEL_MARKET_BLEND_WEIGHT env var of production.
  */
-export function getModelMarketBlendWeight(method, leagueId = null) {
-  const raw = process.env.MODEL_MARKET_BLEND_WEIGHT;
-  if (raw !== undefined && raw !== "") {
-    const n = Number(raw);
-    if (Number.isFinite(n)) return Math.max(MODEL_MARKET_BLEND_MIN_WEIGHT, Math.min(0.92, n));
-  }
+export const PROMOTED_MODEL_MARKET_BLEND_WEIGHT = 0.2;
+
+/** Env value that rolls back to the legacy per-league profile weights. */
+const PROFILE_BLEND_ENV = "profile";
+
+/**
+ * Legacy weight: league profile + method heuristic, floor 0.35. Served only
+ * when MODEL_MARKET_BLEND_WEIGHT=profile (rollback path).
+ */
+export function getProfileMarketBlendWeight(method, leagueId = null) {
   const base = getLeagueParams(leagueId).blendWeight;
   let adjusted = base;
   if (method === "strength-ratings" || method === "advanced-teamstats" || method === "modular-engine") {
@@ -58,4 +62,20 @@ export function getModelMarketBlendWeight(method, leagueId = null) {
     adjusted = base - 0.08;
   }
   return Math.max(0.35, Math.min(0.9, adjusted));
+}
+
+/**
+ * Blend weight: a numeric MODEL_MARKET_BLEND_WEIGHT wins (clamped to
+ * [MODEL_MARKET_BLEND_MIN_WEIGHT, 0.92]; 0 = market-only); "profile" restores
+ * the legacy per-league weights; anything else — unset, empty, garbage — is the
+ * promoted weight, so a typo can never silently roll the model back.
+ */
+export function getModelMarketBlendWeight(method, leagueId = null) {
+  const raw = process.env.MODEL_MARKET_BLEND_WEIGHT;
+  if (raw !== undefined && raw !== "") {
+    if (String(raw).trim().toLowerCase() === PROFILE_BLEND_ENV) return getProfileMarketBlendWeight(method, leagueId);
+    const n = Number(raw);
+    if (Number.isFinite(n)) return Math.max(MODEL_MARKET_BLEND_MIN_WEIGHT, Math.min(0.92, n));
+  }
+  return PROMOTED_MODEL_MARKET_BLEND_WEIGHT;
 }
