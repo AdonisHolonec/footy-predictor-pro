@@ -31,6 +31,8 @@ import { expectedCalibrationError } from "../server-utils/probabilityMetrics.js"
 import {
   getLeagueParams,
   getModelMarketBlendWeight,
+  getProfileMarketBlendWeight,
+  PROMOTED_MODEL_MARKET_BLEND_WEIGHT,
   getLeagueConfidenceMultiplier,
   getLeagueStakeCap,
   TOP_LEAGUE_IDS
@@ -260,10 +262,10 @@ test("getLeagueParams returns calibrated values for top leagues and defaults oth
   assert.equal(unknown.profileKey, "default");
 });
 
-test("getModelMarketBlendWeight respects method heuristic", () => {
+test("getProfileMarketBlendWeight (legacy profile path) respects method heuristic", () => {
   const baseEpl = getLeagueParams(39).blendWeight;
-  assert.ok(getModelMarketBlendWeight("strength-ratings", 39) >= baseEpl);
-  assert.ok(getModelMarketBlendWeight("standings", 39) <= baseEpl);
+  assert.ok(getProfileMarketBlendWeight("strength-ratings", 39) >= baseEpl);
+  assert.ok(getProfileMarketBlendWeight("standings", 39) <= baseEpl);
 });
 
 test("TOP_LEAGUE_IDS conţine ligile din League Profiles (inclusiv UEFA + MLS)", () => {
@@ -3596,8 +3598,31 @@ function assertValidTriple(p, label) {
   assert.ok(Math.abs(p.p1 + p.pX + p.p2 - 1) < 1e-12, `${label}: triple sums to ${p.p1 + p.pX + p.p2}`);
 }
 
-test("market-weight canary: current behaviour preserved — no override keeps the profile weight (+method heuristic) and the profile floor", () => {
-  withBlendEnv(undefined, () => {
+test("promoted blend: with no override every method and league blends at the promoted 0.20 (canary judged PROMOTE 2026-12-20)", () => {
+  assert.equal(PROMOTED_MODEL_MARKET_BLEND_WEIGHT, 0.2);
+  for (const env of [undefined, "", "abc"]) {
+    withBlendEnv(env, () => {
+      for (const method of BLEND_METHODS) {
+        for (const league of [39, 2, 283, 99999, null]) {
+          assert.equal(getModelMarketBlendWeight(method, league), 0.2, `env=${String(env)} ${method} league=${league}`);
+        }
+      }
+    });
+  }
+});
+
+test("promoted blend: MODEL_MARKET_BLEND_WEIGHT=profile rolls back to the legacy profile path exactly", () => {
+  withBlendEnv("profile", () => {
+    for (const method of BLEND_METHODS) {
+      for (const league of [39, 2, 283, 99999]) {
+        assert.equal(getModelMarketBlendWeight(method, league), getProfileMarketBlendWeight(method, league), `${method} ${league}`);
+      }
+    }
+  });
+});
+
+test("market-weight canary: legacy profile path preserved — profile weight (+method heuristic) and the profile floor", () => {
+  withBlendEnv("profile", () => {
     const epl = getLeagueParams(39).blendWeight;
     assert.equal(epl, 0.65, "Premier League profile blendWeight is the production baseline");
     assert.ok(Math.abs(getModelMarketBlendWeight("modular-engine", 39) - 0.7) < 1e-12, "EPL modular-engine: 0.65 + 0.05");
@@ -3671,8 +3696,9 @@ test("market-weight canary: out-of-range or non-numeric weights are clamped by t
   const profileValue = withBlendEnv(undefined, () => getModelMarketBlendWeight("modular-engine", 39));
   assert.equal(withBlendEnv("-1", () => getModelMarketBlendWeight("modular-engine", 39)), 0);
   assert.equal(withBlendEnv("2", () => getModelMarketBlendWeight("modular-engine", 39)), 0.92);
-  assert.equal(withBlendEnv("abc", () => getModelMarketBlendWeight("modular-engine", 39)), profileValue);
-  assert.equal(withBlendEnv("", () => getModelMarketBlendWeight("modular-engine", 39)), profileValue);
+  assert.equal(profileValue, 0.2, "no override = the promoted weight");
+  assert.equal(withBlendEnv("abc", () => getModelMarketBlendWeight("modular-engine", 39)), 0.2, "garbage never silently rolls back");
+  assert.equal(withBlendEnv("", () => getModelMarketBlendWeight("modular-engine", 39)), 0.2);
 });
 
 test("market-weight canary: normalisation is preserved when the inputs do not sum to one", () => {
