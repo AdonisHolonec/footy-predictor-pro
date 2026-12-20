@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 
 export type SegmentedOption<V extends string> = {
   value: V;
@@ -7,6 +7,8 @@ export type SegmentedOption<V extends string> = {
   title?: string;
   /** tabs mode only: id of the panel this tab controls, when one exists. */
   ariaControls?: string;
+  /** DOM id of the option, so a panel can point back at its tab (aria-labelledby). */
+  id?: string;
 };
 
 type Props<V extends string> = {
@@ -79,19 +81,47 @@ export default function SegmentedControl<V extends string>({
   trailing
 }: Props<V>) {
   const isTabs = mode === "tabs";
+  /*
+    Tabs mode follows the ARIA tabs keyboard pattern with MANUAL activation:
+    one Tab stop (the selected tab), arrows/Home/End move focus only, and
+    Enter/Space (a click) activates. Automatic activation would fire a
+    navigation for every arrow press where tabs drive a route.
+  */
+  const onTabsKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!isTabs) return;
+    const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)'));
+    const at = tabs.indexOf(document.activeElement as HTMLButtonElement);
+    if (at < 0 || !tabs.length) return;
+    const next =
+      event.key === "ArrowRight" ? (at + 1) % tabs.length
+      : event.key === "ArrowLeft" ? (at - 1 + tabs.length) % tabs.length
+      : event.key === "Home" ? 0
+      : event.key === "End" ? tabs.length - 1
+      : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    tabs[next].focus();
+  };
   const container =
     frame === "track"
       ? "inline-flex flex-wrap items-center gap-1 rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-1"
       : "flex items-center gap-0.5";
   return (
-    <div role={isTabs ? "tablist" : "group"} aria-label={ariaLabel} className={`${container} ${className}`}>
+    <div
+      role={isTabs ? "tablist" : "group"}
+      aria-label={ariaLabel}
+      className={`${container} ${className}`}
+      onKeyDown={isTabs ? onTabsKeyDown : undefined}
+    >
       {options.map((option) => {
         const active = option.value === value;
         return (
           <button
             key={option.value}
+            id={option.id}
             type="button"
             role={isTabs ? "tab" : undefined}
+            tabIndex={isTabs ? (active ? 0 : -1) : undefined}
             aria-selected={isTabs ? active : undefined}
             aria-controls={isTabs ? option.ariaControls : undefined}
             aria-pressed={isTabs ? undefined : active}

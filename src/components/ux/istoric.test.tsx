@@ -104,6 +104,7 @@ describe("Istoric · section", () => {
     expect(results.getAttribute("aria-selected")).toBe("true");
     const panel = screen.getByRole("tabpanel");
     expect(results.getAttribute("aria-controls")).toBe(panel.id);
+    expect(panel.getAttribute("aria-labelledby")).toBe(results.id);
     expect(panel.textContent).toBe("R");
     fireEvent.click(performance);
     expect(onSelect).toHaveBeenCalledWith("statistics");
@@ -115,6 +116,26 @@ describe("Istoric · section", () => {
     fireEvent.click(screen.getAllByRole("tab")[1]);
     expect(onSelect).not.toHaveBeenCalled();
     expect(screen.getByRole("tabpanel").textContent).toBe("P");
+  });
+});
+
+describe("Istoric · keyboard (ARIA tabs, manual activation)", () => {
+  it("one Tab stop; arrows and Home/End move focus without navigating", () => {
+    const onSelect = vi.fn();
+    render(<IstoricSection view="history" onSelect={onSelect} results={<p>R</p>} performance={<p>P</p>} />);
+    const [results, performance] = screen.getAllByRole("tab");
+    expect(results.tabIndex).toBe(0);
+    expect(performance.tabIndex).toBe(-1);
+    results.focus();
+    fireEvent.keyDown(results, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(performance);
+    fireEvent.keyDown(performance, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(results);
+    fireEvent.keyDown(results, { key: "End" });
+    expect(document.activeElement).toBe(performance);
+    fireEvent.keyDown(performance, { key: "Home" });
+    expect(document.activeElement).toBe(results);
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });
 
@@ -133,5 +154,12 @@ describe("Istoric · routing", () => {
     expect(screen.getByTestId("results-body")).toBeTruthy();
     fireEvent.click(document.querySelector('nav.lg\\:hidden [data-nav="history"]') as HTMLButtonElement);
     expect(screen.getByTestId("path").textContent).toBe("/workspace/results");
+  });
+
+  it("pressing the current History tab on Performance keeps Performance", () => {
+    mount("/workspace/performance");
+    fireEvent.click(document.querySelector('nav.lg\\:hidden [data-nav="history"]') as HTMLButtonElement);
+    expect(screen.getByTestId("path").textContent).toBe("/workspace/performance");
+    expect(screen.getByTestId("performance-body")).toBeTruthy();
   });
 });

@@ -88,6 +88,8 @@ export default function ConsumerShell({
 }: Props) {
   const { t } = useLocale();
   const activeTab = navTabFor(activeNav);
+  // Pressing the current tab keeps the open segment (Performance stays Performance).
+  const tabTarget = (tab: AppNavView) => (tab === activeTab ? activeNav : tab);
 
   const railBtn =
     "flex h-9 items-center gap-1.5 rounded-[var(--fp-radius-sm)] px-2.5 text-xs font-semibold transition-colors hover-fine:bg-[var(--fp-accent-muted)] hover-fine:text-[var(--fp-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]";
@@ -101,7 +103,7 @@ export default function ConsumerShell({
           <button
             key={item.id}
             type="button"
-            onClick={() => onNavigate(item.id)}
+            onClick={() => onNavigate(tabTarget(item.id))}
             aria-current={isActive ? "page" : undefined}
             data-nav={item.id}
             className={`${railBtn} ${
@@ -317,7 +319,7 @@ export default function ConsumerShell({
             <button
               key={item.id}
               type="button"
-              onClick={() => onNavigate(item.id)}
+              onClick={() => onNavigate(tabTarget(item.id))}
               data-nav={item.id}
               className="relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-semibold transition-colors duration-fp ease-fp focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]"
               aria-current={isActive ? "page" : undefined}

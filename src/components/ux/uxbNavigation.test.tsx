@@ -169,7 +169,8 @@ const segment = () => screen.getByTestId("segment").textContent;
 const tab = (id: AppNavView) => document.querySelector(`nav.lg\\:hidden [data-nav="${id}"]`) as HTMLButtonElement;
 const heading = () => (document.querySelector("main h1")?.textContent || "").trim();
 const segment2 = (key: "results" | "performance") => screen.getByRole("tab", { name: either("nav", key) });
-const openSegment = () => screen.getByRole("tabpanel").getAttribute("aria-label") || "";
+const openSegment = () =>
+  document.getElementById(screen.getByRole("tabpanel").getAttribute("aria-labelledby") || "")?.textContent || "";
 
 describe("UX-B · destination model", () => {
   it("[1] has exactly four primary tabs, in the product order", () => {

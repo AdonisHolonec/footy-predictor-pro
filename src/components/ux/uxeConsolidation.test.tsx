@@ -155,7 +155,7 @@ describe("UX-E · Performance", () => {
     expect(yours.contains(screen.getByTestId("track-record"))).toBe(false);
   });
 
-  it("Performance is one tap away: a segment of the primary History tab", () => {
+  it("Performance is two taps away: a segment of the primary History tab", () => {
     expect(PRIMARY_NAV_ITEMS.map((i) => i.id)).toContain(navTabFor("statistics"));
   });
 

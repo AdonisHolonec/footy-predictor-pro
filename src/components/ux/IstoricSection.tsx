@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import SegmentedControl from "../../design-system/SegmentedControl";
+import SectionHeader from "../../design-system/SectionHeader";
 
 /** The two views the History tab groups; each keeps its own URL slug. */
 export type IstoricView = "history" | "statistics";
@@ -14,6 +15,7 @@ type Props = {
 };
 
 const PANEL_ID = "istoric-panel";
+const tabId = (view: IstoricView) => `istoric-tab-${view}`;
 
 /**
  * History — one destination over Results and Performance (4-tab IA, PR A).
@@ -24,18 +26,14 @@ const PANEL_ID = "istoric-panel";
  */
 export default function IstoricSection({ view, onSelect, results, performance }: Props) {
   const { t } = useLocale();
-  const resultsLabel = t("nav.results");
-  const performanceLabel = t("nav.performance");
   const options = [
-    { value: "history" as const, label: resultsLabel, ariaControls: PANEL_ID },
-    { value: "statistics" as const, label: performanceLabel, ariaControls: PANEL_ID }
+    { value: "history" as const, label: t("nav.results"), ariaControls: PANEL_ID, id: tabId("history") },
+    { value: "statistics" as const, label: t("nav.performance"), ariaControls: PANEL_ID, id: tabId("statistics") }
   ];
   return (
     <section className="space-y-4" data-surface="istoric">
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-xl font-semibold tracking-tight text-[var(--fp-text)] sm:text-[length:var(--fp-hero)]">
-          {t("nav.history")}
-        </h1>
+        <SectionHeader as="h1" size="page" title={t("nav.history")} />
         <SegmentedControl
           mode="tabs"
           aria-label={t("nav.history")}
@@ -48,7 +46,7 @@ export default function IstoricSection({ view, onSelect, results, performance }:
           optionClassName="px-4 text-sm"
         />
       </header>
-      <div id={PANEL_ID} role="tabpanel" aria-label={view === "history" ? resultsLabel : performanceLabel}>
+      <div id={PANEL_ID} role="tabpanel" aria-labelledby={tabId(view)}>
         {view === "history" ? results : performance}
       </div>
     </section>
