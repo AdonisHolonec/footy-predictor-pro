@@ -48,14 +48,15 @@ const renderMyBets = (props = {}) =>
 afterEach(cleanup);
 
 describe("My Bets identity", () => {
-  it("names the screen My Bets under a Tickets eyebrow", () => {
+  it("names the page for its tab (Tickets) and My Bets as the selected segment", () => {
     renderMyBets();
     const surface = screen.getByTestId("my-bets");
 
-    // The heading is the screen's own name, not the group's.
-    expect(within(surface).getByRole("heading", { level: 1 }).textContent).toContain(MY_BETS);
-    // The group is still present as the eyebrow above it.
-    expect(within(surface).getByText(TICKETS)).toBeTruthy();
+    // Navigation step 2: one name per place. The H1 is the word on the tab the
+    // user just pressed; My Bets is the open segment, not a second page name.
+    expect(within(surface).getByRole("heading", { level: 1 }).textContent).toBe(TICKETS);
+    const segment = within(surface).getByRole("tab", { name: leaf(ro, "tickets", "myBetsTab") });
+    expect(segment.getAttribute("aria-selected")).toBe("true");
     // And both catalogues carry the key, so neither locale falls back.
     expect(MY_BETS).toBeTruthy();
     expect(MY_BETS_EN).toBe("My Bets");
@@ -116,8 +117,8 @@ describe("the two Tickets surfaces stay separate", () => {
     // User: Tickets -> My Bets
     renderMyBets();
     const surface = screen.getByTestId("my-bets");
-    expect(within(surface).getByText(TICKETS)).toBeTruthy();
-    expect(within(surface).getByRole("heading", { level: 1 }).textContent).toContain(MY_BETS);
+    expect(within(surface).getByRole("heading", { level: 1 }).textContent).toBe(TICKETS);
+    expect(within(surface).getByRole("tab", { name: leaf(ro, "tickets", "myBetsTab") }).getAttribute("aria-selected")).toBe("true");
   });
 });
 

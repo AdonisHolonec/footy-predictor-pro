@@ -87,7 +87,7 @@ function workspaceEntered(page: Page) {
   The shell used to carry icon buttons — "Profil și upgrade", "Setări", an
   RO/EN toggle — and the specs drove the app through them. That shell is gone:
   the workspace now has one primary nav (Azi · Meciuri · Bilete · Istoric;
-  Istoric holds Rezultate | Performanță as segments). Cont, Notificări and
+  Istoric holds Pronosticuri | Statistici as segments). Cont, Notificări and
   Setări sit behind the header avatar (4-tab IA, PR C), which opens the
   account sheet; everything those icons opened lives on a
   dedicated /workspace/account route. Verified against production on
@@ -119,12 +119,12 @@ export async function accountReady(page: Page) {
   await expect(page.getByRole("heading", { name: /^Cont$/ }).first()).toBeVisible({ timeout: 20_000 });
 }
 
-/** The results route: the Istoric tab opens on its Rezultate segment. */
+/** The results route: the Istoric tab opens on its Pronosticuri segment. */
 export async function openResults(page: Page) {
   await page.getByRole("button", { name: "Istoric", exact: true }).first().click();
   await page.waitForURL(/\/workspace\/results/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: /^Istoric$/ }).first()).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("tab", { name: "Rezultate", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Pronosticuri", exact: true })).toHaveAttribute("aria-selected", "true");
 }
 
 /**

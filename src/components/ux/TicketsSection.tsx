@@ -67,11 +67,15 @@ export default function TicketsSection({
           entirely (a support conversation). The two must stay distinguishable in
           copy as well as in code.
         */}
+        {/*
+          The page is named for its tab: "Bilete", the word the user just
+          pressed (navigation step 2). My Bets / Global Bets are the segments
+          below, so the heading no longer changes name under the user's thumb.
+        */}
         <SectionHeader
           as="h1"
           size="page"
-          eyebrow={t("nav.tickets")}
-          title={showingGlobal ? t("tickets.globalBetsTitle") : t("tickets.myBetsTitle")}
+          title={t("nav.tickets")}
           description={showingGlobal ? t("tickets.globalBetsSub") : t("tickets.myBetsSub")}
         />
         {/* Build belongs to My Bets alone. On Global Bets there is no control
