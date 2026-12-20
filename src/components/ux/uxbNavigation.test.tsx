@@ -13,7 +13,6 @@ import TicketsSection from "./TicketsSection";
 import IstoricSection from "./IstoricSection";
 import {
   APP_NAV_ITEMS,
-  DESKTOP_SECONDARY_NAV_ITEMS,
   PRIMARY_NAV_ITEMS,
   slugToView,
   viewToSlug,
@@ -173,9 +172,9 @@ const openSegment = () =>
   document.getElementById(screen.getByRole("tabpanel").getAttribute("aria-labelledby") || "")?.textContent || "";
 
 describe("UX-B · destination model", () => {
-  it("[1] has exactly four primary tabs, in the product order", () => {
-    expect(PRIMARY_NAV_ITEMS.map((i) => i.id)).toEqual(["home", "matches", "history", "profile"]);
-    expect(PRIMARY_NAV_ITEMS.map((i) => i.slug)).toEqual(["today", "matches", "results", "account"]);
+  it("[1] has exactly the primary tabs, in the product order", () => {
+    expect(PRIMARY_NAV_ITEMS.map((i) => i.id)).toEqual(["home", "matches", "tickets", "history", "profile"]);
+    expect(PRIMARY_NAV_ITEMS.map((i) => i.slug)).toEqual(["today", "matches", "tickets", "results", "account"]);
   });
 
   it("[2][3] defines no Predictions and no Live destination", () => {
@@ -189,12 +188,14 @@ describe("UX-B · destination model", () => {
     const expected: Record<string, string> = {
       home: "today",
       matches: "matches",
+      tickets: "tickets",
       history: "history",
       profile: "account"
     };
     for (const item of PRIMARY_NAV_ITEMS) expect(item.labelKey).toBe(`nav.${expected[item.id]}`);
     // Performance is a segment of History: its page heading is the tab's.
-    for (const [id, key] of [...Object.entries(expected), ["statistics", "history"]].filter(([id]) => id !== "home")) {
+    // Tickets keeps its own H1, "Biletele mele" (pinned in myBets.test.tsx).
+    for (const [id, key] of [...Object.entries(expected), ["statistics", "history"]].filter(([id]) => id !== "home" && id !== "tickets")) {
       cleanup();
       mount([workspacePath(id as AppNavView)]);
       expect(heading(), id).toMatch(either("nav", key));
@@ -212,9 +213,8 @@ describe("UX-B · destination model", () => {
     expect(E.nav.account).not.toBe(R.nav.account);
   });
 
-  it("Tickets is the only secondary item and never a primary", () => {
-    expect(DESKTOP_SECONDARY_NAV_ITEMS.map((i) => i.id)).toEqual(["tickets"]);
-    expect(PRIMARY_NAV_ITEMS.map((i) => i.id as string)).not.toContain("tickets");
+  it("Tickets is a primary tab (4-tab IA PR B), not a secondary icon", () => {
+    expect(PRIMARY_NAV_ITEMS.map((i) => i.id as string)).toContain("tickets");
   });
 
   it("slug ↔ view is total and unknown slugs land on Today", () => {

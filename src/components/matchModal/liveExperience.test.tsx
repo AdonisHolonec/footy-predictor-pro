@@ -175,7 +175,7 @@ describe("UX-D · Matches › Live", () => {
 
   it("[20] Live is a segment, never a destination; the count badge hides at zero", () => {
     expect(APP_NAV_ITEMS.map((i) => i.id as string)).not.toContain("live");
-    expect(PRIMARY_NAV_ITEMS).toHaveLength(4);
+    expect(PRIMARY_NAV_ITEMS).toHaveLength(5);
     render(
       <ConsumerShell activeNav="matches" onNavigate={noop} date="2026-08-25" onDateChange={noop} liveCount={0}>
         <div />

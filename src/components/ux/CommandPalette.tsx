@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PredictionRow } from "../../types";
 import type { AppNavView } from "./appNav";
 import { useLocale } from "../../context/LocaleContext";
-import { APP_NAV_ITEMS } from "./appNav";
+import { APP_NAV_ITEMS, PRIMARY_NAV_ITEMS } from "./appNav";
 import Overlay from "../../design-system/Overlay";
 import { predictSurfaceProps, type PredictAction, type PredictSurfaceProps } from "./predictState";
 
@@ -79,6 +79,13 @@ export default function CommandPalette({
       label: t(item.labelKey),
       run: () => onNavigate(item.id)
     }));
+    // A tab named for a group (History over Results + Performance) is findable by the name on the bar.
+    for (const tab of PRIMARY_NAV_ITEMS) {
+      const own = APP_NAV_ITEMS.find((i) => i.id === tab.id);
+      if (own && own.labelKey !== tab.labelKey) {
+        list.push({ id: `tab-${tab.id}`, label: t(tab.labelKey), run: () => onNavigate(tab.id) });
+      }
+    }
     if (predictAction) {
       /*
         The palette showed an unmarked "Generate predictions" while the header

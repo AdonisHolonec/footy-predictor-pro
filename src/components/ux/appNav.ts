@@ -21,8 +21,9 @@
  *    the user's filter on the way in and out.
  *  - "predictions": retired in UX-07n; its ranked list is the Matches "picks"
  *    filter.
- *  - "tickets": a secondary value product — reached from Today, from Match
- *    Detail and from the desktop rail, never from the bottom bar.
+ *
+ * Tickets became a primary tab in 4-tab IA PR B (it used to be a desktop-only
+ * secondary icon, unreachable from the bottom bar).
  */
 export type AppNavView =
   | "home"
@@ -51,7 +52,7 @@ export const APP_NAV_ITEMS: NavItem[] = [
   { id: "settings", labelKey: "nav.settings", slug: "settings" }
 ];
 
-const PRIMARY_IDS: AppNavView[] = ["home", "matches", "history", "profile"];
+const PRIMARY_IDS: AppNavView[] = ["home", "matches", "tickets", "history", "profile"];
 
 /**
  * Tab label overrides: a tab that groups several views is named for the group,
@@ -72,9 +73,6 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = PRIMARY_IDS.map((id) => {
 export function navTabFor(view: AppNavView): AppNavView {
   return TAB_OF[view] ?? view;
 }
-
-/** Desktop-only, visually subordinate to the primaries. */
-export const DESKTOP_SECONDARY_NAV_ITEMS = APP_NAV_ITEMS.filter((i) => i.id === "tickets");
 
 /** Back-compat aliases for the UX-0 names; both resolve to the primary set. */
 export const MOBILE_TAB_ITEMS = PRIMARY_NAV_ITEMS;
