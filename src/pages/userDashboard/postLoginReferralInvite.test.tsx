@@ -7,6 +7,7 @@ import ReferralInviteDialog from "../../components/ux/ReferralInviteDialog";
 import { ReferralError } from "../../services/referralService";
 import { REFERRAL_STORAGE_KEY, REFERRAL_TTL_MS } from "../../utils/referralLink";
 import { usePostLoginReferralInvite } from "./usePostLoginReferralInvite";
+import { readWorkspaceSource } from "./workspaceSource";
 
 /**
  * The post-login referral invitation.
@@ -322,7 +323,7 @@ describe("request budget", () => {
 });
 
 describe("the wiring that ships", () => {
-  const dashboard = src("pages/UserDashboard.tsx");
+  const dashboard = readWorkspaceSource();
   const card = src("components/ux/ReferralCard.tsx");
 
   it("the dashboard mounts the invitation once, from the signed-in user and session", () => {

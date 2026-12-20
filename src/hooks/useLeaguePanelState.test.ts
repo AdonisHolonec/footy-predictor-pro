@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { isCompactViewport, isDesktopViewport, useLeaguePanelState } from "./useLeaguePanelState";
+import { readWorkspaceSource } from "../pages/userDashboard/workspaceSource";
 
 const DESKTOP = 1366;
 
@@ -138,7 +139,7 @@ describe("structural guards — the defect cannot come back", () => {
   });
 
   it("the consumer workspace asks for a CLOSED panel explicitly", () => {
-    const src = read("../pages/UserDashboard.tsx");
+    const src = readWorkspaceSource();
     expect(/useLeaguePanelState\(\{\s*initialOpen:\s*false\s*\}\)/.test(src)).toBe(true);
   });
 

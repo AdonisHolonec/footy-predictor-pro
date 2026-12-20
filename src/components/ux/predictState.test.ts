@@ -17,8 +17,9 @@ import {
   resolvePredictState,
   type PredictQuota
 } from "./predictState";
+import { readWorkspaceSource } from "../../pages/userDashboard/workspaceSource";
 
-const DASHBOARD = readFileSync(join(__dirname, "../../pages/UserDashboard.tsx"), "utf8");
+const DASHBOARD = readWorkspaceSource();
 const PREDICT_CSS = readFileSync(join(__dirname, "predictCta.css"), "utf8");
 const INDEX_CSS = readFileSync(join(__dirname, "../../index.css"), "utf8");
 const CTA = readFileSync(join(__dirname, "PredictCta.tsx"), "utf8");

@@ -13,6 +13,7 @@ import { useWorkspaceRoute } from "../../pages/userDashboard/useWorkspaceRoute";
 import { en } from "../../i18n/en";
 import { ro } from "../../i18n/ro";
 import type { PredictionRow } from "../../types";
+import { readWorkspaceSource } from "../../pages/userDashboard/workspaceSource";
 
 /**
  * UX-D — the live experience at three depths, one grammar:
@@ -239,7 +240,7 @@ describe("UX-D · filter preservation around Live", () => {
     fireEvent.click(document.querySelector('nav.lg\\:hidden [data-nav="history"]')!);
     fireEvent.click(document.querySelector('nav.lg\\:hidden [data-nav="matches"]')!);
     expect(screen.getByTestId("segment").textContent).toBe("live");
-    const dash = src("pages/UserDashboard.tsx");
+    const dash = readWorkspaceSource();
     expect(dash.slice(dash.indexOf("const handleNav"), dash.indexOf("const goLive"))).not.toMatch(/setMatchesFilter|updateFilters/);
   });
 });

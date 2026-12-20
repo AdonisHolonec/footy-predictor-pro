@@ -24,6 +24,7 @@ import { useWorkspaceRoute } from "../../pages/userDashboard/useWorkspaceRoute";
 import { en } from "../../i18n/en";
 import { ro } from "../../i18n/ro";
 import type { PredictionRow } from "../../types";
+import { readWorkspaceSource } from "../../pages/userDashboard/workspaceSource";
 
 /**
  * UX-B — information architecture + navigation.
@@ -294,7 +295,7 @@ describe("UX-B · Matches segment and state", () => {
   });
 
   it("UserDashboard's navigation handler touches nothing but the destination", () => {
-    const source = src("pages/UserDashboard.tsx");
+    const source = readWorkspaceSource();
     const handler = source.slice(source.indexOf("const handleNav"), source.indexOf("const goLive"));
     expect(handler).not.toMatch(/updateFilters|setMatchesFilter|setMatchSearch/);
     expect(source).toMatch(/useState<MatchesSubFilter>\("all"\)/);

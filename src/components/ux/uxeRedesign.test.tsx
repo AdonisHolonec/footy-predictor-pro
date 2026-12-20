@@ -10,6 +10,7 @@ import SuccessRateTracker from "../SuccessRateTracker";
 import { en } from "../../i18n/en";
 import { ro } from "../../i18n/ro";
 import type { HistoryEntry } from "../../types";
+import { readWorkspaceSource } from "../../pages/userDashboard/workspaceSource";
 
 /**
  * UX-E REDESIGN — the three surfaces as three products.
@@ -377,7 +378,7 @@ describe("UX-E redesign · Tickets", () => {
     renderTickets(false);
     expect(screen.getByTestId("tickets-build-cta")).toBeTruthy();
     expect(screen.getByTestId("tickets-locked").textContent).toMatch(either("gsb", "lockedDesc"));
-    expect(src("pages/UserDashboard.tsx")).toMatch(/canUseGlobalSpecialBet=\{Boolean\(user\)\}/);
+    expect(readWorkspaceSource()).toMatch(/canUseGlobalSpecialBet=\{Boolean\(user\)\}/);
   });
 });
 

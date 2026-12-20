@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { readWorkspaceSource } from "./workspaceSource";
 
 /**
  * The tierStatus poll is a background timer, and its cost is entirely
@@ -30,7 +31,8 @@ function listSources(dir: string, out: string[] = []): string[] {
   }
   return out;
 }
-const workspace = () => src("pages/UserDashboard.tsx");
+// Everything in the workspace EXCEPT the poll hook itself.
+const workspace = () => readWorkspaceSource().replace(dashboard(), "");
 
 describe("tierStatus polling cadence", () => {
   it("still polls tier status from the workspace", () => {
