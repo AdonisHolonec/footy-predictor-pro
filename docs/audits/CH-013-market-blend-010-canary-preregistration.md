@@ -75,6 +75,6 @@ since PR #305.
 
 Filled in once, by the activation commit, and never edited afterwards:
 
-- env changed at: _pending_
-- production deployment: _pending_
-- first row observed with `marketBlendWeight = 0.1`: _pending_
+- env changed at: **2026-12-21T00:24:06Z** (`vercel env update`, sensitive, production)
+- production deployment: **`dpl_DG1KtC1NGHa1jfD6RrvDzvisrHkr`** (redeploy of `dpl_3MBap52fyMjUkjeuo1Q8C5s2TCJE`, main `8cb45a06`), Ready and aliased by 2026-12-21T00:30Z
+- population start (for §2): **kickoff_at ≥ 2026-12-21T00:30:00Z**; the `marketBlendWeight = 0.1` filter is what admits a row. The first such row is checked at the first look, not recorded here.
