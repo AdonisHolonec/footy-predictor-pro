@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  PUBLIC_LEDGER_SELECT,
   PUBLIC_RECORD_SELECT,
+  buildPickLedger,
   buildRecommendedRecord,
   readRecommendedRecord
 } from "../server-utils/publicRecommendedRecord.js";
@@ -104,4 +106,35 @@ test("the reader pages the full window and never selects raw_payload", async () 
 test("a failed page throws instead of publishing a partial window", async () => {
   const q = { select: () => q, gte: () => q, lte: () => q, order: () => q, range: async () => ({ data: null, error: new Error("x") }) };
   await assert.rejects(readRecommendedRecord({ from: () => q }, { days: 7, now: NOW }), /x/);
+});
+
+test("the ledger reconciles with the totals and never lists an open pick", () => {
+  const rows = [
+    row({ fixture_id: 1 }),
+    row({ fixture_id: 2, validation: "loss", kickoff_at: "2026-12-18T18:00:00+00:00" }),
+    row({ fixture_id: 3, validation: "half_win" }),
+    row({ fixture_id: 4, recommended_odd: "26" }),
+    row({ fixture_id: 5, recommended_market_valid: false }),
+    row({ fixture_id: 6, validation: "pending" }),
+    row({ fixture_id: 7, recommended_odd: "1.1" })
+  ];
+  const record = buildRecommendedRecord(rows, { days: 7, now: NOW });
+  const { items, total } = buildPickLedger(rows);
+  const counted = items.filter((i) => !i.excluded);
+  assert.equal(counted.length, record.settled);
+  assert.equal(Number(counted.reduce((s, i) => s + i.profit, 0).toFixed(2)), record.pnlUnits);
+  assert.equal(total, record.settled + record.excluded.invalidMarket + record.excluded.implausibleOdds);
+  assert.deepEqual(items.map((i) => i.fixtureId), [5, 4, 3, 1, 2]);
+  assert.deepEqual(items.filter((i) => i.excluded).map((i) => [i.excluded, i.profit]), [["invalidMarket", null], ["implausibleOdds", null]]);
+});
+
+test("ledger pages cover every pick once; a bad page number is clamped", () => {
+  const rows = Array.from({ length: 5 }, (_, i) => row({ fixture_id: i + 1 }));
+  const ids = [1, 2, 3].flatMap((page) => buildPickLedger(rows, { page, pageSize: 2 }).items.map((i) => i.fixtureId));
+  assert.deepEqual(ids, [5, 4, 3, 2, 1]);
+  for (const [asked, got] of [["99", 3], ["-1", 1], ["abc", 1], [undefined, 1]]) {
+    assert.equal(buildPickLedger(rows, { page: asked, pageSize: 2 }).page, got);
+  }
+  assert.deepEqual(buildPickLedger([]), { total: 0, page: 1, pages: 1, items: [] });
+  assert.doesNotMatch(PUBLIC_LEDGER_SELECT, /raw_payload|user/);
 });

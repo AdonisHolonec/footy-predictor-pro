@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLocale } from "../context/LocaleContext";
 import { StatTile } from "../design-system";
+import PickLedgerPanel from "./PickLedgerPanel";
 import RecommendedRecordPanel from "./RecommendedRecordPanel";
 import { fmtPct } from "../utils/trackRecordFormat";
 import { loadPublicTrackRecord, type PublicTrackRecord } from "../services/trackRecordService";
@@ -144,6 +145,7 @@ export default function TrackRecordSection({ days = 45, showLinkToFull = true, c
           {data?.recommended && data.recommended.settled > 0 && (
             <div className={embedded ? "mt-4" : "mt-8"}>
               <RecommendedRecordPanel record={data.recommended} compact={compact} />
+              {!compact && <PickLedgerPanel key={selectedDays} days={selectedDays} />}
               {/* The tiles below are another population: say so before the numbers. */}
               <p className="mt-6 font-display text-sm font-semibold text-[var(--fp-text)]">{t("track.valueTitle")}</p>
               <p className="mt-0.5 max-w-2xl text-xs font-medium text-[var(--fp-text-muted)]">{t("track.valueSub")}</p>
