@@ -157,12 +157,17 @@ describe("UX-C · order and defaults", () => {
   });
 
   it("[6] xG is a card of its own in the default view, not a panel behind Advanced", () => {
-    renderDetail();
+    renderDetail({ luckStats: { hG: 2, aG: 1, hXG: 1.4, aXG: 0.9 } });
     const x = layer("xg")!;
     expect(x.querySelector("[data-slot='xg-card']")).toBeTruthy();
     expect(x.closest(".hidden")).toBeNull();
     // Exactly one xG card exists: Advanced no longer lists the `xg` part.
     expect(document.querySelectorAll("[data-slot='xg-card']")).toHaveLength(1);
+  });
+
+  it("shows no xG card, rather than 0.00 – 0.00, when there is no estimate", () => {
+    renderDetail();
+    expect(document.querySelector("[data-slot='xg-card']")).toBeNull();
   });
 
   it("[11][13][14] Markets, Special Bet and Context are collapsed by default", () => {

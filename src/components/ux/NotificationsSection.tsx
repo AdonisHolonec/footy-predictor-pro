@@ -48,7 +48,9 @@ export default function NotificationsSection({ items, seenIds, onMarkAllSeen, on
       return `${teamsLine} · ${label}`;
     }
     if (item.kind === "value") {
-      return item.ev != null ? `${teamsLine} · EV +${item.ev.toFixed(1)}%` : teamsLine;
+      return item.odd != null && item.minOdd != null
+        ? `${teamsLine} · ${t("dash.notifValueBody", { odd: item.odd.toFixed(2), min: item.minOdd.toFixed(2) })}`
+        : teamsLine;
     }
     if (item.kind === "liveSwing" && item.swingOutcome && item.swingPp != null) {
       const outcomeLabel =

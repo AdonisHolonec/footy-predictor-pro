@@ -94,7 +94,8 @@ describe("useAccountActions", () => {
       { recommended: { confidence: 72 } },
       { recommended: { confidence: 69 } },
       { recommended: { confidence: 80 }, insufficientData: true },
-      { recommended: { confidence: 50 }, valueBet: { detected: true } }
+      { recommended: { confidence: 50, odd: 2.1 } },
+      { recommended: { confidence: 50, odd: 1.5 }, valueBet: { detected: true } }
     ] as unknown as PredictionRow[];
     const { result } = setup({ preds });
     expect(result.current.alertsPreview).toEqual({ safe: 1, value: 1 });

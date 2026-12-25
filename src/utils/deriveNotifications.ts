@@ -1,5 +1,6 @@
 import type { HistoryEntry, PredictionRow } from "../types";
 import { deriveLiveWinProbability } from "./liveWinProbability";
+import { comparePrice } from "./priceComparison";
 
 export type NotificationKind = "kickoff" | "value" | "momentum" | "liveSwing" | "settled";
 
@@ -10,8 +11,9 @@ export type NotificationItem = {
   teams: { home: string; away: string };
   league?: string;
   kickoff?: string;
-  /** EV percent for "value" items, hours-to-kickoff for "kickoff" items, win/loss for "settled" items. */
-  ev?: number;
+  /** "value" items: the offered odds and our own minimum for the recommended pick. */
+  odd?: number;
+  minOdd?: number;
   hoursToKickoff?: number;
   validation?: "win" | "loss";
   /** "up"/"down" for "momentum" items. */
@@ -68,17 +70,24 @@ export function deriveNotifications(params: {
       at: row.kickoff
     }));
 
+  // Not `valueBet.detected`: that flag was true for every match checked on 2026-12-25,
+  // at stated edges our own record contradicts. An alert must mean what the match
+  // screen shows: the offered odds clear our minimum.
   const value: NotificationItem[] = predictions
-    .filter((row) => row.valueBet?.detected)
-    .sort((a, b) => new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime())
-    .map((row) => ({
+    .flatMap((row) => {
+      const price = comparePrice(row);
+      return price?.status === "edge" ? [{ row, price }] : [];
+    })
+    .sort((a, b) => new Date(a.row.kickoff).getTime() - new Date(b.row.kickoff).getTime())
+    .map(({ row, price }) => ({
       id: `value-${row.id}`,
       kind: "value" as const,
       fixtureId: Number(row.id),
       teams: row.teams,
       league: row.league,
       kickoff: row.kickoff,
-      ev: row.valueBet?.ev ?? undefined,
+      odd: price.odd,
+      minOdd: price.minOdd,
       at: row.kickoff
     }));
 

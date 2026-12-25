@@ -32,6 +32,10 @@ export default function XgCard({
   xgData: XGData | null;
   className?: string;
 }) {
+  // Nothing to show: the endpoint answers with nulls until it has match statistics.
+  const hasXg = xgData?.homeXG != null && xgData.awayXG != null;
+  if (!hasXg && !match.luckStats) return null;
+
   return (
     <section
       data-slot="xg-card"
@@ -44,7 +48,7 @@ export default function XgCard({
       >
         {tr("match.xgLuck")}
       </h2>
-      <div className="w-full">{xgData ? <XGPerformanceBar xg={xgData} /> : null}</div>
+      <div className="w-full"><XGPerformanceBar xg={xgData} /></div>
       {match.luckStats && (
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           <LuckBadge goals={match.luckStats.hG} xg={xgData?.homeXG ?? match.luckStats.hXG} />

@@ -5,14 +5,14 @@ type XGPerformanceBarProps = {
 };
 
 export default function XGPerformanceBar({ xg }: XGPerformanceBarProps) {
-  if (!xg) return null;
+  // A missing estimate is not an estimate of zero (and Number(null) is 0).
+  if (xg?.homeXG == null || xg.awayXG == null) return null;
 
   const homeXG = Number(xg.homeXG);
   const awayXG = Number(xg.awayXG);
-  const safeHomeXG = Number.isFinite(homeXG) ? homeXG : 0;
-  const safeAwayXG = Number.isFinite(awayXG) ? awayXG : 0;
-  const hW = Math.min((safeHomeXG / 4) * 100, 100);
-  const aW = Math.min((safeAwayXG / 4) * 100, 100);
+  if (!Number.isFinite(homeXG) || !Number.isFinite(awayXG)) return null;
+  const hW = Math.min((homeXG / 4) * 100, 100);
+  const aW = Math.min((awayXG / 4) * 100, 100);
 
   return (
     <div className="relative w-full rounded-[var(--fp-radius)] border border-white/10 bg-fp-bg/60 px-4 py-5 sm:px-6 sm:py-6">
@@ -24,7 +24,7 @@ export default function XGPerformanceBar({ xg }: XGPerformanceBarProps) {
       <div className="flex items-center gap-4 sm:gap-6">
         <div className="flex min-w-0 flex-1 flex-col items-end">
           <span className="mb-2 font-mono text-base font-bold tabular-nums text-[var(--fp-accent)] sm:text-lg">
-            {safeHomeXG.toFixed(2)}
+            {homeXG.toFixed(2)}
           </span>
           <div className="h-3 w-full overflow-hidden rounded-full bg-[var(--fp-bg-elevated)] ring-1 ring-white/10 sm:h-3.5">
             <div
@@ -36,7 +36,7 @@ export default function XGPerformanceBar({ xg }: XGPerformanceBarProps) {
         <div className="shrink-0 font-display text-xs italic text-[var(--fp-text-faint)] sm:text-sm">v</div>
         <div className="flex min-w-0 flex-1 flex-col items-start">
           <span className="mb-2 font-mono text-base font-bold tabular-nums text-[var(--fp-success)] sm:text-lg">
-            {safeAwayXG.toFixed(2)}
+            {awayXG.toFixed(2)}
           </span>
           <div className="h-3 w-full overflow-hidden rounded-full bg-[var(--fp-bg-elevated)] ring-1 ring-white/10 sm:h-3.5">
             <div

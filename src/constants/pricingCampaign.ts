@@ -1,10 +1,13 @@
+import { SUBSCRIPTIONS_TEMPORARILY_DISABLED } from "./featureGates";
+
 /**
  * Launch / promo pricing campaign.
  * Stripe checkout amounts stay in Stripe; this drives UI copy + badges only.
  * Set campaignEur / listEur when you want strike-through amounts on cards.
  */
 export const PRICING_CAMPAIGN = {
-  active: true,
+  /** Never advertise a discount on plans nobody can buy. */
+  active: !SUBSCRIPTIONS_TEMPORARILY_DISABLED as boolean,
   discountPercent: 50,
   /** Optional ISO date for countdown copy; omit to keep “limited time” only. */
   endsAt: null as string | null,

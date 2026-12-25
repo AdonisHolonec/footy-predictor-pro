@@ -7,7 +7,6 @@ import { formatApiUsage } from "../../utils/apiUsage";
 import {
   EdgeCompass,
   ModelPulseStrip,
-  ModelPulseWave,
   SignalLens,
   deriveDataQuality,
   deriveSignalEdge
@@ -111,7 +110,6 @@ export function AdminObservatoryHeader({
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,1.4fr)_minmax(0,1fr)] lg:items-center">
         <AdminBrandLockup editorialDate={editorialDate} />
         <div className="min-w-0 space-y-2">
-          <ModelPulseWave status="OPTIMAL CALIBRATION" className="w-full" />
           <div className="flex justify-center lg:justify-start">
             <ModelPulseStrip status={modelPulse.status} tone={modelPulse.tone} />
           </div>
