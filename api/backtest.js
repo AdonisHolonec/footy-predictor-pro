@@ -27,6 +27,9 @@ import { checkAnonymousRateLimit } from "../server-utils/anonymousRateLimit.js";
 import { buildHealthBundle, generateDailyReport } from "../server-utils/observability/healthBundle.js";
 import { getDailyReport, listDailyReports } from "../server-utils/observability/metricsStore.js";
 import { logInfo, logWarn } from "../server-utils/observability/logger.js";
+import { handleServiceHealth } from "../server-utils/observability/serviceHealth.js";
+import { parseCronLeagueIds } from "../server-utils/cronLeagueIds.js";
+import { getWithCache } from "../server-utils/fetcher.js";
 import { handlePublicPage } from "../server-utils/publicPages/publicPages.js";
 import { readPickLedger, readRecommendedRecord } from "../server-utils/publicRecommendedRecord.js";
 import { handleLiveCaptureCoverage } from "../server-utils/liveCapture/liveCaptureCoverage.js";
@@ -926,6 +929,16 @@ export default async function handler(req, res) {
       return res.status(429).json({ ok: false, error: "Prea multe cereri." });
     }
     return handlePublicTrack(req, res);
+  }
+  // Coarse yes/no for the daily outside check (.github/workflows/daily-health.yml).
+  if (view === "service-health") {
+    const rl = await checkAnonymousRateLimit(req, { namespace: "service-health", maxPerHour: 30 });
+    if (!rl.ok) return res.status(429).json({ ok: false, error: "Prea multe cereri." });
+    return handleServiceHealth(res, {
+      supabase: getSupabaseAdmin(),
+      getWithCache,
+      leagueIds: parseCronLeagueIds(process.env.CRON_WARM_PREDICT_LEAGUE_IDS || process.env.PREWARM_LEAGUE_IDS)
+    });
   }
   // Public HTML pages (server-utils/publicPages). The CDN answers repeat visits, so the
   // limit only bounds uncached reads and stays above a crawler's normal pace.
