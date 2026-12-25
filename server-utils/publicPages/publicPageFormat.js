@@ -38,6 +38,7 @@ export const TOKENS = {
   "--fp-success": "#157a4a",
   "--fp-danger": "#9d174d",
   "--fp-navy": "#2a1458",
+  "--fp-highlight": "#ffd84d",
   "--fp-draw": "#e4dbfb",
   "--fp-on-draw": "#2a1458",
   "--fp-dur-slow": "320ms",
