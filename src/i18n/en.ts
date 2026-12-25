@@ -244,7 +244,8 @@ export const en: Dict = {
     privacyPolicy: "privacy policy",
     subscription: "Subscription",
     subscriptionSub: "Premium (25 matches · 20 predictions a day) or Ultra (50 unique · 50 predictions a day). You can pay during a trial.",
-    subscriptionExpired: "Your subscription has expired — you're currently on the Free plan. Renew to unlock Premium/Ultra predictions again.",
+    subscriptionExpired: "Your subscription has expired. Write to us to renew it.",
+    freeExpired: "Your free period is over. Your earlier predictions stay here; new ones need a subscription.",
     trial24h: "Try it for 24 hours",
     trial24hSub: "Free, once for each plan. It does not change your subscription.",
     onboarding: "Onboarding",
@@ -809,8 +810,8 @@ export const en: Dict = {
       unitMinute: "m"
     },
     subscriptionUnavailable: {
-      title: "Subscriptions are not open right now.",
-      message: "If you need more predictions, send us a message.",
+      title: "Want Premium or Ultra?",
+      message: "Send us a message and we will activate your plan. You can also write to",
       cta: "Send a message"
     },
     displayName: {
@@ -1216,6 +1217,7 @@ export const en: Dict = {
     rateLimitedMsg: "Too many attempts. Please wait a moment and try again."
   },
   flow: {
+    freeExpired: "Your free period is over. For a subscription write to us at {email}.",
     warmRateLimit: "Warm request was temporarily rate-limited by the server.",
     predictRateLimit: "Predict request was temporarily rate-limited by the server.",
     warmFailed: "Warm failed (HTTP {code}).",

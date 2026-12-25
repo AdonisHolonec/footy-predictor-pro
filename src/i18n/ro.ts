@@ -244,7 +244,8 @@ export const ro: Dict = {
     privacyPolicy: "politica de confidențialitate",
     subscription: "Abonament",
     subscriptionSub: "Premium (25 meciuri · 20 predicții pe zi) sau Ultra (50 unice · 50 predicții pe zi). Poți plăti inclusiv în timpul unui trial.",
-    subscriptionExpired: "Abonamentul tău a expirat — ești momentan pe planul Free. Reînnoiește ca să deblochezi din nou predicțiile Premium/Ultra.",
+    subscriptionExpired: "Abonamentul tău a expirat. Scrie-ne ca să îl reînnoim.",
+    freeExpired: "Perioada gratuită s-a încheiat. Predicțiile vechi rămân aici; pentru altele ai nevoie de un abonament.",
     trial24h: "Încearcă 24 de ore",
     trial24hSub: "Gratuit, o singură dată pentru fiecare plan. Nu îți schimbă abonamentul.",
     onboarding: "Onboarding",
@@ -805,8 +806,8 @@ export const ro: Dict = {
       unitMinute: "m"
     },
     subscriptionUnavailable: {
-      title: "Abonamentele nu sunt deschise acum.",
-      message: "Dacă ai nevoie de mai multe predicții, trimite-ne un mesaj.",
+      title: "Vrei Premium sau Ultra?",
+      message: "Trimite-ne un mesaj și îți activăm planul. Ne poți scrie și la",
       cta: "Trimite un mesaj"
     },
     displayName: {
@@ -1212,6 +1213,7 @@ export const ro: Dict = {
     rateLimitedMsg: "Prea multe încercări. Așteaptă puțin și reia."
   },
   flow: {
+    freeExpired: "Perioada gratuită s-a încheiat. Pentru un abonament scrie-ne la {email}.",
     warmRateLimit: "Cererea Warm a fost limitată temporar de server.",
     predictRateLimit: "Cererea Predict a fost limitată temporar de server.",
     warmFailed: "Warm a eșuat (HTTP {code}).",

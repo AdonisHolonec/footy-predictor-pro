@@ -20,7 +20,7 @@ test.describe("profile & account surface", () => {
   });
 
   /*
-    Subscriptions are closed for now behind a product gate. It suspends BUYING a
+    A paid plan is activated by hand, on request: checkout is closed behind a product gate. It suspends BUYING a
     plan; it is not entitlement and downgrades nobody.
   */
   test("the account keeps its subscription section, closed, with a way to reach us", async ({ page }) => {
@@ -29,7 +29,7 @@ test.describe("profile & account surface", () => {
 
     await expect(page.getByRole("heading", { name: /abonament/i }).first()).toBeVisible({ timeout: 15_000 });
     const gate = page.getByTestId("subscription-gate");
-    await expect(gate).toContainText(/nu sunt deschise/i);
+    await expect(gate).toContainText(/activăm planul/i);
     await expect(page.getByTestId("subscription-content")).toHaveCount(0);
 
     /*
