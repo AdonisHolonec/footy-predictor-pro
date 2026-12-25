@@ -1,3 +1,4 @@
+import { ro } from "../i18n/ro";
 import { describe, expect, it } from "vitest";
 import {
   buildFixtureLabelIndex,
@@ -16,7 +17,9 @@ import {
   readBetProgress,
   readGlobalSpecialBet,
   marketIconKey,
-  marketLabelKey,
+  legOutcome,
+  legPickLabel,
+  teamsOfLabel,
   resolveSelectionLabel,
   statusLabelKey,
   statusTone,
@@ -136,17 +139,27 @@ describe("numeric formatting", () => {
 });
 
 describe("market vocabulary", () => {
-  it("reuses the product's existing market labels for every settleable family", () => {
-    expect(marketLabelKey("ou")).toBe("card.marketGoals");
-    expect(marketLabelKey("corners")).toBe("match.featCorners");
-    expect(marketLabelKey("shots")).toBe("match.featShots");
-    expect(marketLabelKey("1x2")).toBe("match.market1x2");
-    expect(marketLabelKey("dc")).toBe("recommendation.doubleChance");
-    expect(marketLabelKey("btts")).toBe("match.marketGgNgg");
+  it("words a leg like every other pick in the app, and shows an unmapped family as stored", () => {
+    const t = (key: string, vars: Record<string, string | number> = {}) => {
+      const [ns, name] = key.split(".");
+      const text = (ro as unknown as Record<string, Record<string, string>>)[ns]?.[name] ?? key;
+      return text.replace(/\{(\w+)\}/g, (_, v: string) => String(vars[v]));
+    };
+    expect(legPickLabel({ market: "corners", selection: "Over 7.5" }, t)).toBe("Peste 7.5 Cornere");
+    expect(legPickLabel({ market: "ou", selection: "Under 2.5" }, t)).toBe("Sub 2.5 Goluri");
+    expect(legPickLabel({ market: "cards", selection: "Over 4.5" }, t)).toBe("Over 4.5");
   });
 
-  it("returns null for an unmapped family so the raw value is shown instead of a wrong name", () => {
-    expect(marketLabelKey("cards")).toBeNull();
+  it("reads two teams from a stored label, and none from anything else", () => {
+    expect(teamsOfLabel("Arsenal – Chelsea")).toEqual(["Arsenal", "Chelsea"]);
+    for (const label of [null, "Arsenal", "A – B – C", "Arsenal – "]) expect(teamsOfLabel(label)).toBeNull();
+  });
+
+  it("maps a leg's status onto the shared result marks", () => {
+    expect(["won", "lost", "void", "pending", "weird"].map(legOutcome)).toEqual(["win", "loss", "push", "pending", "pending"]);
+  });
+
+  it("gives an unmapped family the neutral icon", () => {
     expect(marketIconKey("cards")).toBe("OTHER");
   });
 

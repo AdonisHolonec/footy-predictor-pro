@@ -1,10 +1,11 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState } from "react";
 import type { HistoryEntry } from "../../types";
 import EmptyState from "../../design-system/EmptyState";
 import SegmentedControl from "../../design-system/SegmentedControl";
 import Button from "../../design-system/Button";
 import IconButton from "../../design-system/IconButton";
 import { useLocale } from "../../context/LocaleContext";
+import OutcomeMarks from "../match/OutcomeMarks";
 import MatchList from "./MatchList";
 import MatchListRow from "./MatchListRow";
 import { pickOutcome, pickStatsFromRows } from "../../utils/historyStats";
@@ -33,18 +34,6 @@ const OUTCOME_FILTERS: { id: OutcomeFilter; key: string; rare?: boolean }[] = [
   { id: "half_win", key: "history.outcomeHalfWin", rare: true },
   { id: "half_loss", key: "history.outcomeHalfLoss", rare: true }
 ];
-
-/** One match of the day: a glyph and a tone, never the tone alone. */
-const MARK: Record<Exclude<OutcomeFilter, "all">, { glyph: string; tone: string }> = {
-  win: { glyph: "✓", tone: "bg-fp-success/15 text-[var(--fp-success)]" },
-  half_win: { glyph: "½", tone: "bg-fp-success/15 text-[var(--fp-success)]" },
-  loss: { glyph: "✕", tone: "bg-fp-danger/10 text-[var(--fp-danger)]" },
-  half_loss: { glyph: "½", tone: "bg-fp-danger/10 text-[var(--fp-danger)]" },
-  push: { glyph: "=", tone: "bg-[var(--fp-bg-muted)] text-[var(--fp-text-muted)]" },
-  pending: { glyph: "·", tone: "bg-[var(--fp-bg-muted)] text-[var(--fp-text-muted)]" }
-};
-/** Marks past this one arrive together, so a full Saturday does not take seconds to draw. */
-const LAST_STAGGER = 14;
 
 type Props = {
   history: HistoryEntry[];
@@ -158,18 +147,7 @@ export default function HistorySection({ history, onOpenMatch, onGoTickets, toda
               </span>
             )}
           </p>
-          <div key={day} className="mt-2 flex flex-wrap gap-1.5" aria-hidden="true" data-testid="results-marks">
-            {outcomes.map((o, i) => (
-              <span
-                key={rowKey(dayRows[i])}
-                data-mark={o}
-                className={`fp-pop flex h-7 w-7 items-center justify-center rounded-full text-sm font-extrabold ${MARK[o].tone}`}
-                style={{ "--i": Math.min(i, LAST_STAGGER) } as CSSProperties}
-              >
-                {MARK[o].glyph}
-              </span>
-            ))}
-          </div>
+          <OutcomeMarks key={day} outcomes={outcomes} className="mt-2" />
         </div>
       )}
 

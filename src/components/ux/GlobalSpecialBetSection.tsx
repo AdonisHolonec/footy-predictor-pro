@@ -74,6 +74,10 @@ export default function GlobalSpecialBetSection({
   embedded = false
 }: Props) {
   const { t, locale } = useLocale();
+  const day = new Date(`${betDate}T12:00:00`);
+  const dayLabel = Number.isFinite(day.getTime())
+    ? new Intl.DateTimeFormat(locale === "ro" ? "ro-RO" : "en-GB", { day: "numeric", month: "long" }).format(day)
+    : betDate;
   const { product, setProduct, state, isGenerating, generate } = useGlobalSpecialBet({
     betDate,
     leagueIds: favoriteLeagueIds
@@ -176,11 +180,10 @@ export default function GlobalSpecialBetSection({
   if (!canUseGlobalSpecialBet) {
     return shell(
       <>
-        <p className="mt-3 text-[length:var(--fp-body)] text-[var(--fp-text-muted)]">{t("gsb.lockedDesc")}</p>
+        <p className="mt-3 text-base text-[var(--fp-text-muted)]">{t("gsb.lockedDesc")}</p>
         <Button
           className="mt-4"
           variant="secondary"
-          size="sm"
           onClick={() => onUpgradeRequired?.(t("gsb.lockedTitle"), "ultra")}
         >
           🔒 {t("gsb.unlock")}
@@ -193,16 +196,16 @@ export default function GlobalSpecialBetSection({
     return shell(
       <>
         <p className="mt-3 font-semibold text-[var(--fp-text)]">{t("gsb.noFavoritesTitle")}</p>
-        <p className="mt-1 text-[length:var(--fp-body)] text-[var(--fp-text-muted)]">{t("gsb.noFavoritesDesc")}</p>
+        <p className="mt-1 text-base text-[var(--fp-text-muted)]">{t("gsb.noFavoritesDesc")}</p>
       </>
     );
   }
 
   return shell(
     <>
-      <p className="mt-2 text-xs text-[var(--fp-text-muted)]">
+      <p className="text-sm text-[var(--fp-text-muted)]">
         {t("gsb.basedOnLeagues", { n: favoriteLeagueIds.length })}
-        {betDate ? ` · ${t("gsb.poolScope", { date: betDate })}` : ""}
+        {betDate ? ` · ${t("gsb.poolScope", { date: dayLabel })}` : ""}
       </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -214,7 +217,7 @@ export default function GlobalSpecialBetSection({
           size="touch"
           aria-label={t("gsb.variantGroupLabel")}
           disabled={isGenerating}
-          optionClassName="px-3 text-xs"
+          optionClassName="px-3 text-sm"
           options={PRODUCT_OPTIONS.map((option) => ({
             value: `${option.kind}:${option.variant}`,
             label:
@@ -228,11 +231,7 @@ export default function GlobalSpecialBetSection({
         />
 
         <Button
-          size="sm"
-          /* Stays visually `sm` so the card keeps its density; `touch-target`
-             supplies the 44px pointer area, the same way the shell's Predict
-             action does. */
-          className="touch-target"
+          className="w-full sm:w-auto"
           loading={isGenerating}
           /* Disabled while in flight: the visual half of the double-submit guard.
              The server owns idempotency, so a slipped second click is still safe. */
@@ -248,16 +247,16 @@ export default function GlobalSpecialBetSection({
           certainly does not mention that three of them are enough. A Combo's
           option label already carries its own count. */}
       {product.kind === "system" && (
-        <p className="mt-2 text-xs font-semibold text-[var(--fp-accent)]">{t("gsb.productSystemHint")}</p>
+        <p className="mt-2 text-sm font-semibold text-[var(--fp-accent)]">{t("gsb.productSystemHint")}</p>
       )}
 
       {state.phase === "idle" && (
-        <p className="mt-4 text-[length:var(--fp-body)] text-[var(--fp-text-muted)]">{t("gsb.intro")}</p>
+        <p className="mt-4 text-base text-[var(--fp-text-muted)]">{t("gsb.intro")}</p>
       )}
 
       {state.phase === "generating" && (
         <div className="mt-4" role="status" aria-live="polite">
-          <p className="text-[length:var(--fp-body)] font-semibold text-[var(--fp-text)]">{t("gsb.generating")}</p>
+          <p className="text-base font-semibold text-[var(--fp-text)]">{t("gsb.generating")}</p>
           <div className="mt-3 space-y-2">
             <Skeleton className="h-16 w-full" />
             <Skeleton className="h-16 w-full" />
@@ -268,10 +267,10 @@ export default function GlobalSpecialBetSection({
 
       {state.phase === "unavailable" && (
         <div className="mt-4 rounded-[var(--fp-radius)] border border-fp-warning/35 bg-fp-warning/10 px-4 py-3">
-          <p className="font-display text-sm font-semibold text-[var(--fp-text)]">{t("gsb.unavailableTitle")}</p>
-          <p className="mt-1 text-[length:var(--fp-body)] text-[var(--fp-text-muted)]">{t("gsb.unavailableDesc")}</p>
+          <p className="font-display text-base font-semibold text-[var(--fp-text)]">{t("gsb.unavailableTitle")}</p>
+          <p className="mt-1 text-base text-[var(--fp-text-muted)]">{t("gsb.unavailableDesc")}</p>
           {/* Shown only because the API supplies both numbers; never inferred. */}
-          <p className="mt-1 font-mono text-xs tabular-nums text-[var(--fp-text-muted)]">
+          <p className="mt-1 text-sm tabular-nums text-[var(--fp-text-muted)]">
             {t("gsb.unavailableCount", {
               available: state.unavailable.availableCandidates,
               required: state.unavailable.required
@@ -285,13 +284,13 @@ export default function GlobalSpecialBetSection({
           role="alert"
           className="mt-4 rounded-[var(--fp-radius)] border border-fp-danger/35 bg-fp-danger/10 px-4 py-3"
         >
-          <p className="font-display text-sm font-semibold text-[var(--fp-danger)]">{t(state.error.titleKey)}</p>
+          <p className="font-display text-base font-semibold text-[var(--fp-danger)]">{t(state.error.titleKey)}</p>
           {/* The server's own reason wins whenever it sent one. */}
-          <p className="mt-1 text-[length:var(--fp-body)] text-[var(--fp-text-muted)]">
+          <p className="mt-1 text-base text-[var(--fp-text-muted)]">
             {state.error.message || t(state.error.messageKey)}
           </p>
           {state.error.retryable && (
-            <Button className="mt-3" variant="secondary" size="sm" onClick={() => void generate()}>
+            <Button className="mt-3" variant="secondary" onClick={() => void generate()}>
               {t("gsb.retry")}
             </Button>
           )}
@@ -307,22 +306,22 @@ export default function GlobalSpecialBetSection({
               wherever it appears — and for a System the combination count comes
               with it, because "Sistem 3/5" without "Combinații 10" states a
               threshold and hides what it costs to cover. */}
-          <p className="font-mono text-[10px] uppercase tracking-wide text-[var(--fp-text-muted)]">
+          <p className="text-sm text-[var(--fp-text-muted)]">
             {t(shape.key, shape.vars)}
             {shape.combinationCount ? ` · ${t("gsb.summaryCombinations")} ${shape.combinationCount}` : ""}
           </p>
           {/* The sentence comes before the tiles: "3 din 5 au intrat · 2 încă în
               joc" is the answer, the tiles are the evidence. Same reading the
               history shows, so one bet reads identically in both places. */}
-          <p className="mt-1 text-[length:var(--fp-body)] font-semibold text-[var(--fp-text)]">
+          <p className="mt-1 text-base font-semibold text-[var(--fp-text)]">
             {t(live.reading.key, live.reading.vars)}
           </p>
           {live.next && live.next.time ? (
-            <p className="mt-0.5 text-[length:var(--fp-body)] text-[var(--fp-text-muted)]">
+            <p className="mt-0.5 text-base text-[var(--fp-text-muted)]">
               {t("gsb.nextLeg", { label: live.next.label, time: live.next.time })}
             </p>
           ) : live.progress.underway > 0 ? (
-            <p className="mt-0.5 text-[length:var(--fp-body)] text-[var(--fp-text-muted)]">
+            <p className="mt-0.5 text-base text-[var(--fp-text-muted)]">
               {/* No count here: the reading line above already says how many are
                   still in play, and a second number would just restate it. */}
               {t("gsb.allUnderway")}
@@ -382,7 +381,7 @@ export default function GlobalSpecialBetSection({
           {/* Visible but quiet, and only when a chance is actually shown: a
               disclaimer under a dash would explain a number that is not there. */}
           {summary.ticketProbability && (
-            <p className="mt-1.5 text-[11px] text-[var(--fp-text-muted)]">{t("gsb.ticketChanceDisclaimer")}</p>
+            <p className="mt-2 text-sm text-[var(--fp-text-muted)]">{t("gsb.ticketChanceDisclaimer")}</p>
           )}
           {/* Why the ticket may look like the previous one: a selected league
               whose day is over added no match. Secondary to the ticket above,
@@ -395,13 +394,13 @@ export default function GlobalSpecialBetSection({
                     ? t(exhaustedLeagues.count === 1 ? "gsb.exhaustedLeagueNamed" : "gsb.exhaustedLeaguesNamed", { leagues: exhaustedLeaguesLabel })
                     : t("gsb.exhaustedLeaguesTitle")}
                 </p>
-                <p className="mt-0.5 text-[length:var(--fp-body)] text-[var(--fp-text-muted)]">{t("gsb.exhaustedLeaguesBody")}</p>
+                <p className="mt-0.5 text-base text-[var(--fp-text-muted)]">{t("gsb.exhaustedLeaguesBody")}</p>
               </Banner>
             </div>
           )}
 
           <div className="mt-4 flex items-center justify-between gap-2">
-            <h3 className="font-display text-sm font-semibold text-[var(--fp-text)]">{t("gsb.selectionsTitle")}</h3>
+            <h3 className="font-display text-base font-semibold text-[var(--fp-text)]">{t("gsb.selectionsTitle")}</h3>
             <StatusBadge
               status={summary.status}
               tone={statusTone(summary.status)}
@@ -411,7 +410,7 @@ export default function GlobalSpecialBetSection({
 
           {/* Chronological, not by rank: while the bet runs the list is a
               timeline, and the leg being played now should not sit last. */}
-          <ul className="mt-2 space-y-2">
+          <ul className="mt-1 divide-y divide-[var(--fp-border)]">
             {live.selections.map((selection) => (
               <GlobalSpecialBetSelectionRow
                 key={selection.id}

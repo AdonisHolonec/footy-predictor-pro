@@ -35,7 +35,7 @@ export const TOKENS = {
   "--fp-accent-text": "#5b2be0",
   "--fp-text": "#2a1458",
   "--fp-text-muted": "#5a5370",
-  "--fp-success": "#157a4a",
+  "--fp-success": "#126b41",
   "--fp-danger": "#9d174d",
   "--fp-navy": "#2a1458",
   "--fp-highlight": "#ffd84d",

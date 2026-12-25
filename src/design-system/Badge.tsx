@@ -21,7 +21,7 @@ export default function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[length:var(--fp-badge)] font-semibold uppercase tracking-wider transition-[border-color,background-color] duration-fp ease-fp ${toneClass[tone]} ${className}`}
+      className={`inline-flex items-center rounded-full border gap-1 px-2 py-0.5 text-sm font-semibold leading-5 transition-[border-color,background-color] duration-fp ease-fp ${toneClass[tone]} ${className}`}
     >
       {children}
     </span>

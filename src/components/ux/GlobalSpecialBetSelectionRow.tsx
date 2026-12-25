@@ -1,17 +1,19 @@
 import { useLocale } from "../../context/LocaleContext";
 import StatusBadge from "../../design-system/StatusBadge";
 import MarketFamilyIcon from "../icons/MarketFamilyIcon";
+import TeamShirt from "../match/TeamShirt";
 import {
   formatConfidencePercent,
   formatDateTime,
   formatOdds,
   formatProbabilityPercent,
   formatValueScore,
+  legPickLabel,
   marketIconKey,
-  marketLabelKey,
   resolveSelectionLabel,
   statusLabelKey,
   statusTone,
+  teamsOfLabel,
   type FixtureLabel
 } from "../../utils/globalSpecialBetView";
 import type { GlobalSpecialBetSelection } from "../../types/globalSpecialBet";
@@ -55,9 +57,6 @@ export default function GlobalSpecialBetSelectionRow({
   const title = label.title ?? t("gsb.matchFallback", { id: selection.fixture_id });
   const league = label.league ?? t("gsb.leagueFallback", { id: selection.league_id });
 
-  const marketKey = marketLabelKey(selection.market);
-  const marketLabel = marketKey ? t(marketKey) : selection.market;
-
   const odds = formatOdds(selection.odds);
   const confidence = formatConfidencePercent(selection.confidence);
   const value = formatValueScore(selection.value_score);
@@ -68,42 +67,35 @@ export default function GlobalSpecialBetSelectionRow({
 
   const kickoff = formatDateTime(selection.kickoff_at, locale);
 
-  /* A leg cannot be both: `deciding` only ever applies to a lost bet, and a lost
-     leg is settled. Danger keeps precedence anyway — the failure outranks the
-     clock.
-     A running leg gets the accent border alone, no ring: the ring is reserved
-     for the failure, so the two states stay ranked, and DESIGN.md's One Accent
-     Rule keeps the accent off informational fills. */
-  const emphasis = deciding
-    ? "border-fp-danger/45 ring-1 ring-inset ring-fp-danger/20"
-    : underway
-      ? "border-fp-accent/45"
-      : "border-[var(--fp-border)]";
+  const teams = teamsOfLabel(label.title);
+  const facts: [string, string, string?][] = [
+    [t("gsb.probability"), probability ?? dash, probability ? t("gsb.legProbabilityAria", { value: probability.replace("%", "") }) : undefined],
+    [t("gsb.odds"), odds ?? dash],
+    [t("gsb.confidence"), confidence ?? dash],
+    [t("gsb.value"), value ?? dash]
+  ];
 
   return (
-    <li className={`rounded-[var(--fp-radius-sm)] border bg-[var(--fp-bg-card)] p-3 ${emphasis}`}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          {deciding && (
-            <p className="mb-1 font-mono text-[10px] uppercase tracking-wide text-[var(--fp-danger)]">
-              {t("gsb.decidingLeg")}
-            </p>
-          )}
-          {/* Muted ink, not accent: the accent reads at ~4.2:1 on a white card,
-              under AA for text this small. The dot carries the colour signal and
-              clears the 3:1 a graphical element needs. */}
-          {!deciding && underway && (
-            <p className="mb-1 flex items-center gap-1 font-mono text-[10px] uppercase tracking-wide text-[var(--fp-text-muted)]">
-              {/* Same pulsing dot the Home "Live now" section uses for an in-play
-                  match, motion-reduce guard included: one visual language for
-                  "this is happening now". Accent, not danger — the card's own
-                  colour identity, and danger here would read as a failure. */}
-              <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--fp-accent)] motion-reduce:animate-none" />
-              {t("gsb.legUnderway")}
-            </p>
-          )}
-          <p className="truncate font-semibold text-[var(--fp-text)]">{title}</p>
-          <p className="mt-0.5 truncate font-mono text-[10px] uppercase tracking-wide text-[var(--fp-text-muted)]">
+    <li className="py-3.5">
+      {/* Both can never be true: a leg that lost the ticket is settled. */}
+      {deciding && <p className="mb-1.5 text-sm font-semibold text-[var(--fp-danger)]">{t("gsb.decidingLeg")}</p>}
+      {!deciding && underway && (
+        <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[var(--fp-live)]">
+          <span aria-hidden className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--fp-live)] motion-reduce:animate-none" />
+          {t("gsb.legUnderway")}
+        </p>
+      )}
+      <div className="flex items-start gap-3">
+        {teams && (
+          <span className="flex shrink-0 gap-0.5 pt-0.5" data-slot="leg-shirts">
+            {teams.map((team) => (
+              <TeamShirt key={team} team={team} className="w-7" />
+            ))}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold leading-tight text-[var(--fp-text)]">{title}</p>
+          <p className="mt-0.5 text-sm text-[var(--fp-text-muted)]">
             {league}
             {kickoff ? ` · ${kickoff}` : ""}
           </p>
@@ -114,57 +106,18 @@ export default function GlobalSpecialBetSelectionRow({
           label={t(statusLabelKey(selection.status))}
         />
       </div>
-
-      <div className="mt-2.5 flex items-center gap-1.5">
+      <p className="mt-2 flex items-center gap-1.5 text-base font-bold text-[var(--fp-accent)]">
         <MarketFamilyIcon familyKey={marketIconKey(selection.market)} className="shrink-0" />
-        <span className="font-mono text-[10px] uppercase tracking-wide text-[var(--fp-text-muted)]">
-          {marketLabel}
-        </span>
-        <span className="min-w-0 truncate font-display text-sm font-semibold text-[var(--fp-text)]">
-          {selection.selection}
-        </span>
-      </div>
-
-      {/* One readable row at 390px too: the numbers are what the user scans, so
-          they stay on one line instead of wrapping into a list. Probability
-          leads — it is the metric the probability-first engine ranked this leg
-          on; odds, confidence and value score are context, not the headline. */}
-      <dl className="mt-2.5 grid grid-cols-4 gap-1.5 border-t border-[var(--fp-border)] pt-2 sm:gap-2">
-        <div>
-          <dt className="font-mono text-[10px] uppercase tracking-wide text-[var(--fp-text-muted)]">
-            {t("gsb.probability")}
-          </dt>
-          <dd
-            className="mt-0.5 font-mono text-sm font-bold tabular-nums text-[var(--fp-text)]"
-            aria-label={
-              probability
-                ? t("gsb.legProbabilityAria", { value: probability.replace("%", "") })
-                : undefined
-            }
-          >
-            {probability ?? dash}
-          </dd>
-        </div>
-        <div>
-          <dt className="font-mono text-[10px] uppercase tracking-wide text-[var(--fp-text-muted)]">
-            {t("gsb.odds")}
-          </dt>
-          <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-[var(--fp-text)]">{odds ?? dash}</dd>
-        </div>
-        <div>
-          <dt className="font-mono text-[10px] uppercase tracking-wide text-[var(--fp-text-muted)]">
-            {t("gsb.confidence")}
-          </dt>
-          <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-[var(--fp-text)]">
-            {confidence ?? dash}
-          </dd>
-        </div>
-        <div>
-          <dt className="font-mono text-[10px] uppercase tracking-wide text-[var(--fp-text-muted)]">
-            {t("gsb.value")}
-          </dt>
-          <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-[var(--fp-text)]">{value ?? dash}</dd>
-        </div>
+        {legPickLabel(selection, t)}
+      </p>
+      {/* Probability leads: it is what the leg was ranked on. The rest is context. */}
+      <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm">
+        {facts.map(([name, shown, spoken]) => (
+          <div key={name} className="flex gap-1.5">
+            <dt className="text-[var(--fp-text-muted)]">{name}</dt>
+            <dd className="font-semibold tabular-nums text-[var(--fp-text)]" aria-label={spoken}>{shown}</dd>
+          </div>
+        ))}
       </dl>
     </li>
   );

@@ -109,6 +109,9 @@ export default function TicketsSection({
         // "tabs", not "toggle": these options SWAP the panel rather than filter
         // a list, so the control must announce tablist/tab semantics.
         mode="tabs"
+        size="touch"
+        className="w-full sm:w-auto"
+        optionClassName="flex-1 whitespace-nowrap px-4 text-base"
         aria-label={t("nav.tickets")}
       />
 
@@ -141,7 +144,7 @@ export default function TicketsSection({
             onBuild={openBuilder}
           />
           {!canUseGlobalSpecialBet && (
-            <p className="text-sm text-[var(--fp-text-muted)]" data-testid="tickets-locked">
+            <p className="text-base text-[var(--fp-text-muted)]" data-testid="tickets-locked">
               {t("gsb.lockedDesc")}
             </p>
           )}
