@@ -32,7 +32,7 @@ export default function IstoricSection({ view, onSelect, results, performance }:
   ];
   return (
     <section className="space-y-4" data-surface="istoric">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SectionHeader as="h1" size="page" title={t("nav.history")} />
         <SegmentedControl
           mode="tabs"
@@ -43,7 +43,8 @@ export default function IstoricSection({ view, onSelect, results, performance }:
             if (next !== view) onSelect(next);
           }}
           size="touch"
-          optionClassName="px-4 text-sm"
+          className="w-full sm:w-auto"
+          optionClassName="flex-1 whitespace-nowrap px-4 text-base"
         />
       </header>
       <div id={PANEL_ID} role="tabpanel" aria-labelledby={tabId(view)}>

@@ -35,7 +35,7 @@ export default function RecommendedRecordPanel({ record, compact = false }: { re
       <p className="mt-0.5 max-w-2xl text-xs font-medium text-[var(--fp-text-muted)]">{t("track.recSub")}</p>
       <div className={`mt-3 grid grid-cols-2 gap-2 ${compact ? "" : "lg:grid-cols-4"}`}>
         <StatTile label={t("track.recSettled")} value={String(record.settled)} />
-        <StatTile label={t("track.recWon")} value={fmtPct(record.hitRate)} hint={`${record.wins}W / ${record.losses}L`} />
+        <StatTile label={t("track.recWon")} value={fmtPct(record.hitRate)} hint={t("track.recWonHint", { won: record.wins, settled: record.settled })} />
         <StatTile label={t("track.recNeeded")} value={fmtPct(record.breakEvenRate)} hint={t("track.recNeededHint")} />
         <StatTile
           label={t("track.recRoi")}

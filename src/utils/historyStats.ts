@@ -1,5 +1,6 @@
 import type { DayAccuracyRow, HistoryEntry, HistoryStats, MarketBreakdownRow, SettlementOutcome } from "../types";
 import { kickoffLocalDateKey } from "./appUtils";
+import { resolveCardMarketOutcome } from "./cardMarketOutcome";
 
 const MARKET_KEYS = ["recommended", "goals", "corners", "shots"] as const;
 
@@ -110,6 +111,22 @@ export function historyStatsFromRows(rows: HistoryEntry[]): HistoryStats {
     halfWins,
     halfLosses
   };
+}
+
+/** The result of the one pick a list row shows; not graded yet reads as pending. */
+export function pickOutcome(row: HistoryEntry): SettlementOutcome {
+  return resolveCardMarketOutcome("recommended", row, row.cardMarketValidations ?? { recommended: row.validation }) ?? "pending";
+}
+
+/**
+ * The day's record of the picks themselves, one per match, so that it always agrees
+ * with the list under it. `historyStatsFromRows` counts every checked market of a
+ * match (up to four) and is the figure on Statistics.
+ */
+export function pickStatsFromRows(rows: HistoryEntry[]): { wins: number; settled: number; pending: number } {
+  const outcomes = rows.filter((row) => !isRecommendedSlotExcluded(row)).map(pickOutcome);
+  const count = (kind: SettlementOutcome) => outcomes.filter((o) => o === kind).length;
+  return { wins: count("win"), settled: count("win") + count("loss"), pending: count("pending") };
 }
 
 /** Simple 1u ROI from settled history — display only, no engine change. */

@@ -80,15 +80,15 @@ describe("UX-E · Results", () => {
     fireEvent.click(btn("history", "dayPrev"));
     expect(rows()).toEqual(["Lazio"]);
     expect(btn("history", "dayPrev").disabled).toBe(true);
-    fireEvent.click(btn("history", "dayToday"));
+    fireEvent.click(btn("history", "backToToday"));
     expect(rows()).toHaveLength(4);
   });
 
-  it("[2][7] the outcome filter uses the single status vocabulary and covers every emitted status", () => {
+  it("[2][7] the outcome filter uses the single status vocabulary; rare statuses appear on the days that have them", () => {
     renderResults();
     const labels = [...screen.getByTestId("results-controls").querySelectorAll("button")].map((b) => b.textContent?.trim() || "");
-    for (const key of ["win", "loss", "pendingBadge", "outcomePush", "outcomeHalfWin", "outcomeHalfLoss"]) {
-      expect(labels.some((l) => either("history", key).test(l)), key).toBe(true);
+    for (const [key, shown] of [["win", true], ["loss", true], ["pendingBadge", true], ["outcomePush", false], ["outcomeHalfWin", false]] as const) {
+      expect(labels.some((l) => either("history", key).test(l)), key).toBe(shown);
     }
     expect(labels.join(" ")).not.toMatch(/\bVoid\b/);
     // One vocabulary: per-match tokens are the ticket tokens — Title case, no WIN / LOSE shouting.
@@ -107,7 +107,7 @@ describe("UX-E · Results", () => {
     expect(rows()).toEqual(["Milan"]);
   });
 
-  it("[4][5] rows use the compact list grammar, no tracker above them, the day's rate stated once", () => {
+  it("[4][5] rows use the compact list grammar, no tracker above them, the day counted once", () => {
     renderResults();
     expect(screen.queryByTestId("tracker")).toBeNull();
     expect(document.querySelector("ul[aria-label]")).toBeTruthy();
@@ -115,8 +115,7 @@ describe("UX-E · Results", () => {
     expect(first.querySelector("[data-slot='prediction']")?.textContent).toMatch(/2\.5/);
     expect(first.querySelector("[data-slot='odds']")?.textContent).toMatch(/1\.90/);
     const summary = screen.getByTestId("results-summary").textContent || "";
-    expect(summary).toMatch(/3\D+2\D+1\D+67%/);
-    expect((document.body.textContent!.match(/67%/g) || []).length).toBe(1);
+    expect(summary).toMatch(/2 (din|of) 3/);
   });
 
   it("[6] the ticket summary links to Tickets and no ticket history renders inline", () => {
@@ -263,7 +262,7 @@ describe("UX-E · accessibility and i18n", () => {
 
   it("[25] every new label exists in RO and EN", () => {
     const keys: [string, string[]][] = [
-      ["history", ["dayNav", "dayPrev", "dayNext", "dayToday", "dayYesterday", "daySummary", "dayPending", "ticketResults", "emptyDayTitle", "emptyFilteredTitle"]],
+      ["history", ["dayNav", "dayPrev", "dayNext", "dayToday", "dayYesterday", "picksWon", "backToToday", "dayPending", "ticketResults", "emptyDayTitle", "emptyFilteredTitle"]],
       ["perf", ["viewResults", "breakdownTitle", "reliabilityTitle"]],
       ["tickets", ["buildTitle", "historyTitle", "buildSub", "historySub"]]
     ];

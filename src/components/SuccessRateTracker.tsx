@@ -75,31 +75,32 @@ export default function SuccessRateTracker({
         /* ONE dominant figure. The rate is the answer to "how am I doing";
            the counts are its evidence, in one quiet line, not three tiles. */
         <div data-slot="tracker-hero" className={isWinRatePulsing ? "rounded-[var(--fp-radius)] ring-2 ring-fp-accent/30" : ""}>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--fp-accent)]">{t("tracker.hitRate")}</p>
-          <p className="mt-1 font-display text-5xl font-bold leading-none tabular-nums text-[var(--fp-text)] sm:text-6xl" data-slot="tracker-rate">
+          <p className="text-base font-semibold text-[var(--fp-text)]">{t("tracker.hitRate")}</p>
+          <p className="mt-1 font-display text-5xl font-extrabold leading-none tabular-nums text-[var(--fp-text)] sm:text-6xl" data-slot="tracker-rate">
             {hasRate ? `${animatedWinRate.toFixed(1)}%` : "—"}
           </p>
           {hasRate && (
-            <div className="mt-3 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-[var(--fp-bg-muted)]">
+            <div className="mt-3 h-2.5 w-full max-w-md overflow-hidden rounded-full bg-[var(--fp-bg-muted)]">
               <div
                 className="h-full w-full origin-left rounded-full bg-[var(--fp-accent)] transition-transform duration-700"
                 style={{ transform: `scaleX(${Math.max(0, Math.min(100, stats.winRate)) / 100})` }}
               />
             </div>
           )}
-          <dl className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm" data-slot="tracker-support">
+          <dl className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1" data-slot="tracker-support">
             <div className="flex items-baseline gap-1.5">
               <dd className="font-display text-xl font-bold tabular-nums text-[var(--fp-success)]">{animatedWins}</dd>
-              <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-text-muted)]">{t("tracker.wins")}</dt>
+              <dt className="text-base text-[var(--fp-text-muted)]">{t("tracker.wins")}</dt>
             </div>
             <div className="flex items-baseline gap-1.5">
               <dd className="font-display text-xl font-bold tabular-nums text-[var(--fp-danger)]">{animatedLosses}</dd>
-              <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-text-muted)]">{t("tracker.losses")}</dt>
+              <dt className="text-base text-[var(--fp-text-muted)]">{t("tracker.losses")}</dt>
             </div>
             <div className="flex items-baseline gap-1.5">
-              <dd className="font-mono text-sm tabular-nums text-[var(--fp-text)]">{t("tracker.settledN", { n: stats.settled })}</dd>
+              <dd className="text-base tabular-nums text-[var(--fp-text-muted)]">{t("tracker.settledN", { n: stats.settled })}</dd>
             </div>
           </dl>
+          {hasRate && <p className="mt-2 text-sm text-[var(--fp-text-muted)]">{t("tracker.population")}</p>}
         </div>
       )}
 
@@ -213,7 +214,7 @@ export default function SuccessRateTracker({
       )}
 
       {pendingHistoryCount > 0 && (
-        <div className="mt-4 rounded-[var(--fp-radius-sm)] border border-fp-warning/30 bg-fp-warning/10 px-3 py-2 text-center text-xs font-medium text-[var(--fp-text)]">
+        <div className={isHero ? "mt-3 text-sm text-[var(--fp-text)]" : "mt-4 rounded-[var(--fp-radius-sm)] border border-fp-warning/30 bg-fp-warning/10 px-3 py-2 text-center text-xs font-medium text-[var(--fp-text)]"}>
           {/*
             Worded as "label: count" in both locales on purpose. `translate`
             interpolates `{n}` and has no plural machinery, and the catalogues
@@ -254,7 +255,7 @@ export default function SuccessRateTracker({
           <button
             type="button"
             onClick={onBreakdownClick}
-            className="touch-target mt-3 text-xs font-semibold text-[var(--fp-accent)] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]"
+            className="mt-2 min-h-11 text-base font-semibold text-[var(--fp-accent)] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]"
           >
             {t("tracker.openConsole")} ›
           </button>

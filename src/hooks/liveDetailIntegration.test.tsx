@@ -177,7 +177,7 @@ describe("live detail integration", () => {
     await act(async () => {
       resolveDetail!();
     });
-    await waitFor(() => expect(status()).toMatch(/FT/));
+    await waitFor(() => expect(status()).toMatch(/FT|Final/));
     expect(centre()).toMatch(/3–0/);
     expect(status()).toMatch(/Won|Câștigat/);
     expect(document.querySelector('[data-layer="live"]')).toBeNull();
