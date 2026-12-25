@@ -28,6 +28,11 @@ it.runIf(SUBSCRIPTIONS_TEMPORARILY_DISABLED)("offers no subscribe action while p
   );
   expect(screen.getByTestId("landing-plans-closed")).toBeTruthy();
   expect(screen.queryByText(/abonează-te|subscribe/i)).toBeNull();
+  // The way to a paid plan is a message, and it says which plan it is about.
+  expect(screen.getAllByRole("link", { name: "Scrie-ne" }).map((a) => a.getAttribute("href"))).toEqual([
+    "mailto:holonec@yahoo.ro?subject=Abonament%20Premium",
+    "mailto:holonec@yahoo.ro?subject=Abonament%20Ultra"
+  ]);
 });
 
 describe("the front page's match", () => {
