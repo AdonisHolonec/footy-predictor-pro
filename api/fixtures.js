@@ -34,7 +34,6 @@ import { computeCardTotals } from "../server-utils/fixtureCardTotals.js";
 import {
   USER_TIERS,
   getTierPredictCountToday,
-  isFreeWindowExpired,
   tierDailyLimit
 } from "../server-utils/accessTier.js";
 import { loadEntitlement } from "../server-utils/entitlement.js";
@@ -222,16 +221,9 @@ async function handleDay(req, res) {
         (await isWarmPredictQuotaExempt(requester.user.id, String(requester.user.email || "").toLowerCase()));
       const tierInfo = entitlement.tierInfo;
       const effectiveTier = quotaExempt ? USER_TIERS.ULTRA : tierInfo.effectiveTier;
-      const freeExpired = !quotaExempt && effectiveTier === USER_TIERS.FREE && isFreeWindowExpired(profile.created_at);
       const usageDay = String(req.query.usageDay || date).slice(0, 10);
       const predictCount = await getTierPredictCountToday(requester.user.id, usageDay, effectiveTier);
       const dailyLimit = quotaExempt ? Number.POSITIVE_INFINITY : tierDailyLimit(effectiveTier);
-      if (freeExpired) {
-        return res.status(402).json({
-          ok: false,
-          error: "Free Habit Trial (10 zile) a expirat. Activeaza Premium sau Ultra."
-        });
-      }
 
       return res.status(200).json({
         ok: true,
@@ -303,13 +295,6 @@ async function handleDay(req, res) {
               (await isWarmPredictQuotaExempt(requester.user.id, String(requester.user.email || "").toLowerCase()));
             const tierInfo = entitlement.tierInfo;
             const effectiveTier = quotaExempt ? USER_TIERS.ULTRA : tierInfo.effectiveTier;
-            const freeExpired = !quotaExempt && effectiveTier === USER_TIERS.FREE && isFreeWindowExpired(profile.created_at);
-            if (freeExpired) {
-              return res.status(402).json({
-                ok: false,
-                error: "Free Habit Trial (10 zile) a expirat. Activeaza Premium sau Ultra."
-              });
-            }
             const predictCount = await getTierPredictCountToday(requester.user.id, date, effectiveTier);
             const dailyLimit = quotaExempt ? Number.POSITIVE_INFINITY : tierDailyLimit(effectiveTier);
             tierStatus = buildTierStatusPayload({ tierInfo, effectiveTier, predictCount, dailyLimit, quotaExempt });

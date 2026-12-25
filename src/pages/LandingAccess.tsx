@@ -1,5 +1,6 @@
 import { clockTime } from "../utils/clockTime";
 import { Link } from "react-router-dom";
+import PublicHeader, { ON_DARK_LINK } from "../components/PublicHeader";
 import AuthLinkNotice from "../components/AuthLinkNotice";
 import PricingCampaignBanner, { PlanCampaignPrice } from "../components/ux/PricingCampaignBanner";
 import { SUBSCRIPTIONS_TEMPORARILY_DISABLED } from "../constants/featureGates";
@@ -17,7 +18,7 @@ import MatchPitch from "../components/match/MatchPitch";
 import type { PredictionRow } from "../types";
 
 export default function LandingAccess() {
-  const { t, locale, setLocale } = useLocale();
+  const { t, locale } = useLocale();
   const { user, loading } = useAuth();
   const record = usePublicRecommendedRecord();
   const featured = useFeaturedMatch(locale);
@@ -27,12 +28,9 @@ export default function LandingAccess() {
   // The button opens the day of the match shown: today may have none.
   const isToday = !kickoff || relativeDayOffset(kickoff) === 0;
 
-  const workspace = "/workspace";
   const login = "/login";
   const signup = "/login?mode=signup";
 
-  const onDark =
-    "inline-flex min-h-[var(--fp-touch)] items-center text-white underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
   const linkPrimary =
     "inline-flex min-h-[var(--fp-touch)] items-center justify-center rounded-[var(--fp-radius-sm)] bg-[var(--fp-accent)] px-4 text-sm font-semibold text-[var(--fp-on-accent)] transition-colors hover:bg-[var(--fp-accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)]";
   const linkSecondary =
@@ -41,24 +39,7 @@ export default function LandingAccess() {
   return (
     <div className="min-h-screen bg-[var(--fp-bg)] text-[var(--fp-text)]">
       <div className="bg-[var(--fp-navy)] text-white">
-        <header className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-5">
-          <Link to="/" className="font-display text-xl font-extrabold tracking-tight">
-            {t("landing.brand")}
-          </Link>
-          <div className="flex items-center gap-5 text-base font-semibold">
-            <button
-              type="button"
-              onClick={() => setLocale(locale === "ro" ? "en" : "ro")}
-              aria-label={`${t("shell.switchLang")}: ${t(locale === "ro" ? "shell.langEn" : "shell.langRo")}`}
-              className={onDark}
-            >
-              {t(locale === "ro" ? "shell.langEn" : "shell.langRo")}
-            </button>
-            <Link to={user ? workspace : login} className={onDark}>
-              {user ? t("landing.openApp") : t("landing.login")}
-            </Link>
-          </div>
-        </header>
+        <PublicHeader />
 
         <section className="mx-auto max-w-5xl lg:grid lg:grid-cols-2 lg:items-center lg:gap-12 lg:px-5 lg:py-12">
           {/* A real match, never an invented one. The thirds are the pitch before it opens. */}
@@ -102,7 +83,7 @@ export default function LandingAccess() {
               {t(isToday ? "landing.ctaMatches" : "landing.ctaNextMatches")}
             </a>
             {!user && (
-              <Link to={signup} className={`${onDark} w-full justify-center font-semibold`}>
+              <Link to={signup} className={`${ON_DARK_LINK} w-full justify-center font-semibold`}>
                 {t("landing.finalCta")}
               </Link>
             )}

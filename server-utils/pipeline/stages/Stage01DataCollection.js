@@ -11,6 +11,8 @@ import {
 } from "../../userDailyWarmPredictUsage.js";
 import { isAuthorizedCronOrInternalRequest } from "../../cronRequestAuth.js";
 import {
+  FREE_EXPIRED_BODY,
+  FREE_EXPIRED_STATUS,
   USER_TIERS,
   getTierPredictCountToday,
   getUniquePredictFixtureIds,
@@ -123,6 +125,7 @@ export async function run(context) {
     const role = String(profile?.role || "").toLowerCase();
     const quotaExempt =
       role === "admin" || (await isWarmPredictQuotaExempt(usageCtx.userId, usageCtx.userEmail));
+    if (!quotaExempt && tierInfo.freeExpired) return halt(context, FREE_EXPIRED_STATUS, FREE_EXPIRED_BODY);
     const resolvedTier = quotaExempt ? USER_TIERS.ULTRA : tierInfo.effectiveTier;
     const dailyLimit = quotaExempt ? Number.POSITIVE_INFINITY : tierDailyLimit(resolvedTier);
     let predictCountToday = 0;

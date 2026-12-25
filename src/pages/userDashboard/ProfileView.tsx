@@ -16,6 +16,7 @@ import type { useAuth } from "../../hooks/useAuth";
 import { NavIcon } from "../../components/ux/navIcons";
 import { openBillingPortal, startCheckout } from "../../services/billingService";
 import SupportEntry from "../../components/support/SupportEntry";
+import { CONTACT_EMAIL, contactLink } from "../../constants/contact";
 import { SUBSCRIPTIONS_TEMPORARILY_DISABLED } from "../../constants/featureGates";
 
 type AuthState = ReturnType<typeof useAuth>;
@@ -24,6 +25,7 @@ type ProfileViewProps = {
   user: AuthState["user"];
   userTier: AuthState["userTier"];
   isSubscriptionExpired: AuthState["isSubscriptionExpired"];
+  freeExpired: boolean;
   trialRemainingTime: AuthState["trialRemainingTime"];
   tierQuotaExempt: AuthState["tierQuotaExempt"];
   predictCountToday: AuthState["predictCountToday"];
@@ -50,6 +52,7 @@ export default function ProfileView(props: ProfileViewProps) {
     user,
     userTier,
     isSubscriptionExpired,
+    freeExpired,
     trialRemainingTime,
     tierQuotaExempt,
     predictCountToday,
@@ -67,7 +70,7 @@ export default function ProfileView(props: ProfileViewProps) {
     onOpenFavourites
   } = props;
   const { t } = useLocale();
-  const showQuota = !tierQuotaExempt && predictLimitToday != null;
+  const showQuota = !tierQuotaExempt && !freeExpired && predictLimitToday != null;
   const trials = (["premium", "ultra"] as const).filter((tier) => tier !== userTier && userTier !== "ultra" && !trialUsed(user, tier));
   const running = (["premium", "ultra"] as const)
     .map((tier) => ({ tier, ms: tier === "premium" ? trialRemainingTime.premiumMs : trialRemainingTime.ultraMs }))
@@ -154,9 +157,9 @@ export default function ProfileView(props: ProfileViewProps) {
           {!tierQuotaExempt && (
             <Card id="upgrade" className="scroll-mt-28 space-y-3" data-testid="subscription-card">
               <h2 className="font-display text-[length:var(--fp-section)] font-bold text-[var(--fp-text)]">{t("dash.subscription")}</h2>
-              {isSubscriptionExpired && (
+              {(isSubscriptionExpired || freeExpired) && (
                 <p className="rounded-[var(--fp-radius-sm)] bg-fp-danger/10 px-3 py-2.5 text-base font-semibold text-[var(--fp-danger)]">
-                  {t("dash.subscriptionExpired")}
+                  {t(isSubscriptionExpired ? "dash.subscriptionExpired" : "dash.freeExpired")}
                 </p>
               )}
               {SUBSCRIPTIONS_TEMPORARILY_DISABLED ? (
@@ -168,7 +171,12 @@ export default function ProfileView(props: ProfileViewProps) {
                 */
                 <div className="space-y-3" data-testid="subscription-gate">
                   <p className="text-base font-semibold text-[var(--fp-text)]">{t("account.subscriptionUnavailable.title")}</p>
-                  <p className="text-base text-[var(--fp-text-muted)]">{t("account.subscriptionUnavailable.message")}</p>
+                  <p className="text-base text-[var(--fp-text-muted)]">
+                    {t("account.subscriptionUnavailable.message")}{" "}
+                    <a href={contactLink(t("dash.subscription"))} className="font-semibold text-[var(--fp-accent)] underline underline-offset-4 [overflow-wrap:anywhere]">
+                      {CONTACT_EMAIL}
+                    </a>
+                  </p>
                   <SupportEntry variant="cta" label={t("account.subscriptionUnavailable.cta")} />
                 </div>
               ) : (
