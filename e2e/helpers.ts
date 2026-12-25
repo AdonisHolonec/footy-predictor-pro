@@ -226,7 +226,7 @@ async function settleWorkspaceOverlays(page: Page) {
 /** Log in through the real UI, exactly like a user. */
 export async function loginViaUi(page: Page, creds = CREDS) {
   await page.goto("/");
-  await page.getByRole("link", { name: "Autentificare" }).first().click();
+  await page.getByRole("link", { name: "Intră în cont" }).first().click();
   await page.getByRole("textbox", { name: "Email" }).fill(creds.email);
   await page.getByRole("textbox", { name: "Parolă" }).fill(creds.password);
   await page.getByRole("button", { name: "Autentificare", exact: true }).click();
@@ -321,7 +321,7 @@ export async function logoutViaUi(page: Page) {
   // login form (auth submit button) — both are logged-out states.
   await expect(
     page
-      .getByRole("link", { name: "Autentificare" })
+      .getByRole("link", { name: "Intră în cont" })
       .or(page.getByRole("button", { name: "Autentificare", exact: true }))
       .first()
   ).toBeVisible({ timeout: 15_000 });

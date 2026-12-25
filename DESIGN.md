@@ -108,7 +108,7 @@ Values live in `src/design-system/tokens.css`, per theme. Light accent `#5b2be0`
 
 - **Accent** (`--fp-accent`): primary actions, active navigation, the recommended pick. Text on it always uses `--fp-on-accent`: in dark themes the fill is pale and white is unreadable (guarded).
 - **Win Green / Loss Wine / Value Amber**: a pick that hit, a pick that missed, a price above our minimum. One fact each.
-- **Highlight** (`--fp-highlight`, `--fp-on-highlight`): the yellow price strip on Today, nothing else.
+- **Highlight** (`--fp-highlight`, `--fp-on-highlight`): the yellow price strip on Today and the main button on the violet front page.
 - **Draw** (`--fp-draw`, `--fp-on-draw`): the middle zone of the pitch and the blank shirts.
 - **Chart Violet** (`--fp-purple`): a fourth series in admin charts, nothing else.
 - **Live** (`--fp-live`, `--fp-on-live`): minute, score and the live badge.
@@ -120,6 +120,7 @@ Values live in `src/design-system/tokens.css`, per theme. Light accent `#5b2be0`
 - `MatchPitch` (zones), `TenMatches` ("out of 10 matches like this one") and `TeamShirt` live in `src/components/match/`. All render nothing when a chance is missing.
 - Pre-match chances disappear at kickoff; the live layer takes over.
 - Match Detail opens on the answer: pitch, headline, ten matches, `PickCard`, a few facts, then Follow and All markets. Everything else mounts behind that second button. Facts (`src/utils/matchFacts.ts`) are written from data in the reader's language; the engine's own labels stay in the full explanation. Live comes first once the match starts.
+- Front page: `MatchPitch` at poster size with a real upcoming match (`kind=featured`), on `--fp-navy`. While loading it shows the three empty thirds; with no match it shows none. Never an invented example.
 - Today: cards (`DeckCard`) put good prices first, then the clearest favourites; `PriceNewsStrip` says "none" only when prices could be checked; `ChanceRow` lists what is to come by league.
 
 ## Typography

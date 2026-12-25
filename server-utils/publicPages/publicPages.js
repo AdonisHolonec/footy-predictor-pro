@@ -8,7 +8,7 @@
  */
 
 import { logWarn } from "../observability/logger.js";
-import { dayOf, loadDay, loadLeague, loadLeagueMatches, loadMatch, parseDay } from "./publicPageData.js";
+import { dayOf, loadDay, loadFeatured, loadLeague, loadLeagueMatches, loadMatch, parseDay } from "./publicPageData.js";
 import { renderDay, renderLeague, renderMatch, renderNotice, renderSitemap } from "./publicPageHtml.js";
 import { renderImage } from "./publicPageImage.js";
 import { BRAND_IMAGE, LANGS, PUBLIC_LEAGUES, dayPath, fixtureIdFromSlug, leagueBySlug, matchPath } from "./publicPagePaths.js";
@@ -49,6 +49,12 @@ export async function handlePublicPage(req, res, { supabase, now = Date.now() })
         PUBLIC_LEAGUES.map(async (league) => ({ league, matches: await loadLeagueMatches(supabase, league, now) }))
       );
       return send(res, 200, renderSitemap(leagues), { type: "application/xml" });
+    }
+    if (kind === "featured") {
+      // The one JSON answer here: the front page is the app, not a server-rendered page.
+      const m = await loadFeatured(supabase, now);
+      const match = m && { id: m.id, home: m.home, away: m.away, kickoffAt: m.kickoffAt, league: m.league.name[lang], ours: m.ours, path: matchPath(m, lang), dayPath: dayPath(dayOf(m.kickoffAt), lang) };
+      return send(res, 200, JSON.stringify({ match }), { type: "application/json" });
     }
     if (kind === "league") {
       const league = leagueBySlug(slug);

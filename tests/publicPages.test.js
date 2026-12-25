@@ -286,3 +286,18 @@ test("the fonts drawn into images are shipped with the function", () => {
   const fonts = fs.readdirSync(includeFiles.replace("/**", ""));
   assert.equal(fonts.filter((f) => f.endsWith(".ttf")).length, 2);
 });
+
+test("the front page gets one real upcoming match: the next day's clearest favourite, without its pick", async () => {
+  const later = row({ fixture_id: 903, kickoff_at: "2027-01-22T18:00:00Z", prob_1: 90, prob_x: 6, prob_2: 4 });
+  const rows = [played({ fixture_id: 899 }), row({ fixture_id: 901, prob_1: 40, prob_x: 30, prob_2: 30 }), row(), later, row({ fixture_id: 904, league_id: 40, prob_1: 95 })];
+  const page = await get({ kind: "featured", lang: "ro" }, rows);
+  assert.equal(page.code, 200);
+  assert.match(page.headers["Content-Type"], /application\/json/);
+  const { match: m } = JSON.parse(page.body);
+  assert.deepEqual([m.id, m.home, m.path, m.dayPath], [900, "Universitatea Craiova", "/meci/universitatea-craiova-otelul-900", "/meciuri/2027-01-20"]);
+  assert.deepEqual(m.ours, { home: 55.4, draw: 25.3, away: 19.3 });
+  assert.ok(!page.body.includes("SECRETPICK"));
+  assert.ok(page.log.every((s) => !s.includes("recommended_")));
+  assert.deepEqual(JSON.parse((await get({ kind: "featured" }, [played()])).body), { match: null });
+  assert.equal((await get({ kind: "featured" }, [], { error: { message: "down" } })).code, 503);
+});

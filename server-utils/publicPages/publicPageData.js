@@ -173,3 +173,24 @@ export async function loadDay(supabase, day, now) {
     next: parseDay(shiftDay(day, 1), now)
   };
 }
+
+const FEATURED_DAYS = 7;
+
+/** The clearest favourite of the next day that has matches, for the front page. */
+export async function loadFeatured(supabase, now) {
+  const rows = rowsOrThrow(
+    await supabase
+      .from("predictions_history")
+      .select(MATCH_SELECT)
+      .in("league_id", PUBLIC_LEAGUES.map((l) => l.id))
+      .gte("kickoff_at", new Date(now).toISOString())
+      .lt("kickoff_at", new Date(now + FEATURED_DAYS * DAY_MS).toISOString())
+      .order("kickoff_at", { ascending: true })
+      .order("fixture_id", { ascending: true })
+      .limit(ROW_CAP)
+  );
+  const upcoming = rows.map((r) => shapeMatch(r, now)).filter((m) => m?.state === "upcoming");
+  if (!upcoming.length) return null;
+  const day = upcoming.map((m) => dayOf(m.kickoffAt)).sort()[0];
+  return upcoming.filter((m) => dayOf(m.kickoffAt) === day).reduce((a, b) => (b.ours[b.favourite] > a.ours[a.favourite] ? b : a));
+}
