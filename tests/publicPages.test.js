@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
-import { fixtureIdFromSlug, matchPath, shapeMatch, slugify } from "../server-utils/publicPages/publicPageData.js";
+import { LANGS, PUBLIC_LEAGUES, ROUTES, dayOf, fixtureIdFromSlug, matchPath, parseDay, shapeMatch, slugify } from "../server-utils/publicPages/publicPageData.js";
 import { CANONICAL_ORIGIN, TOKENS, wholePercents } from "../server-utils/publicPages/publicPageHtml.js";
+import { TEXT } from "../server-utils/publicPages/publicPageText.js";
 import { handlePublicPage } from "../server-utils/publicPages/publicPages.js";
 
 const NOW = Date.parse("2027-01-20T12:00:00Z");
@@ -31,6 +32,7 @@ function fakeDb(rows, { error = null, log = [] } = {}) {
         select(s) { log.push(s); cols = s.split(",").map((c) => c.trim().split(":")[0]); return q; },
         eq(c, v) { filters.push((r) => r[c] === v); return q; },
         neq(c, v) { filters.push((r) => r[c] !== v); return q; },
+        in(c, list) { filters.push((r) => list.includes(r[c])); return q; },
         gte(c, v) { filters.push((r) => Date.parse(r[c]) >= Date.parse(v)); return q; },
         lt(c, v) { filters.push((r) => Date.parse(r[c]) < Date.parse(v)); return q; },
         order() { return q; },
@@ -53,11 +55,11 @@ async function get(query, rows, options) {
   await handlePublicPage({ method: "GET", query }, res, { supabase: db, now: NOW });
   return { ...res, log: db.log };
 }
-const match = (rows, slug = "universitatea-craiova-otelul-900", o) => get({ kind: "match", slug }, rows, o);
+const match = (rows, slug = "universitatea-craiova-otelul-900", o, lang) => get({ kind: "match", slug, lang }, rows, o);
 
 test("slugs drop diacritics, and only the trailing number identifies the match", () => {
   assert.equal(slugify("Oţelul Galaţi / Știința"), "otelul-galati-stiinta");
-  assert.equal(matchPath({ home: "Universitatea Craiova", away: "Oţelul", id: 900 }), "/meci/universitatea-craiova-otelul-900");
+  assert.equal(matchPath({ home: "Universitatea Craiova", away: "Oţelul", id: 900 }, "ro"), "/meci/universitatea-craiova-otelul-900");
   assert.equal(fixtureIdFromSlug("u-21-b-900"), 900);
   for (const bad of ["", "abc", "a-1b", "a-0", "x".repeat(50), "1;drop"]) assert.equal(fixtureIdFromSlug(bad), null);
 });
@@ -95,7 +97,7 @@ test("a match decided after 90 minutes is not graded on 1X2", () => {
 
 test("never publishes: other leagues, rows saved after kickoff, abandoned fixtures, unknown ids", async () => {
   for (const r of [
-    row({ league_id: 39 }), row({ saved_at: "2027-01-20T18:05:00Z" }), row({ prob_x: null }),
+    row({ league_id: 40 }), row({ saved_at: "2027-01-20T18:05:00Z" }), row({ prob_x: null }),
     row({ kickoff_at: "2027-01-10T18:00:00Z", saved_at: "2027-01-09T08:00:00Z" })
   ]) assert.equal((await match([r])).code, 404);
   const missing = await match([], "x-y-901");
@@ -113,7 +115,7 @@ test("one address per match: other wordings redirect to it", async () => {
 test("database text cannot break out of the HTML or the JSON-LD", async () => {
   const evil = '</script><img src=x onerror=alert(1)>"';
   const r = row({ home_team: evil });
-  const page = await match([r], matchPath({ home: evil, away: r.away_team, id: 900 }).slice("/meci/".length));
+  const page = await match([r], matchPath({ home: evil, away: r.away_team, id: 900 }, "ro").slice("/meci/".length));
   assert.equal(page.code, 200);
   assert.ok(!page.body.includes("<img src=x"));
   assert.equal(page.body.match(/<\/script>/g).length, 1);
@@ -140,9 +142,12 @@ test("league page lists upcoming and played matches; unknown leagues are 404", a
 });
 
 test("sitemap lists canonical addresses only", async () => {
-  const page = await get({ kind: "sitemap" }, [row(), row({ fixture_id: 5, league_id: 39 })]);
+  const page = await get({ kind: "sitemap" }, [row(), row({ fixture_id: 5, league_id: 40 })]);
   assert.match(page.headers["Content-Type"], /application\/xml/);
   assert.ok(page.body.includes(`<loc>${CANONICAL_ORIGIN}/meci/universitatea-craiova-otelul-900</loc>`));
+  assert.ok(page.body.includes(`<loc>${CANONICAL_ORIGIN}/en/match/universitatea-craiova-otelul-900</loc>`));
+  assert.ok(page.body.includes(`<loc>${CANONICAL_ORIGIN}/meciuri/2027-01-20</loc>`));
+  for (const l of PUBLIC_LEAGUES) assert.ok(page.body.includes(`/en/league/${l.slug}</loc>`));
   assert.ok(!page.body.includes("-5</loc>"));
 });
 
@@ -168,5 +173,70 @@ test("copies that must agree: design tokens, robots.txt, rewrite order", () => {
   for (const [name, value] of Object.entries(TOKENS)) assert.ok(root.includes(`${name}: ${value};`), name);
   assert.ok(fs.readFileSync("public/robots.txt", "utf8").includes(`Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`));
   const sources = JSON.parse(fs.readFileSync("vercel.json", "utf8")).rewrites.map((r) => r.source);
-  for (const s of ["/meci/:slug", "/liga/:slug", "/sitemap.xml"]) assert.ok(sources.indexOf(s) >= 0 && sources.indexOf(s) < sources.length - 1);
+  const served = LANGS.flatMap((l) => [...Object.values(ROUTES[l]).map((p) => `${p}:slug`), ROUTES[l].day.slice(0, -1)]);
+  for (const s of [...served, "/sitemap.xml"]) assert.ok(sources.indexOf(s) >= 0 && sources.indexOf(s) < sources.length - 1);
+});
+
+test("each language has its own address, and both versions point at each other", async () => {
+  const slug = "universitatea-craiova-otelul-900";
+  for (const lang of LANGS) {
+    const page = await match([row()], slug, undefined, lang);
+    assert.equal(page.code, 200);
+    assert.ok(page.body.includes(`<html lang="${lang}">`));
+    assert.ok(page.body.includes(`<link rel="canonical" href="${CANONICAL_ORIGIN}${ROUTES[lang].match}${slug}">`));
+    for (const l of LANGS) assert.ok(page.body.includes(`hreflang="${l}" href="${CANONICAL_ORIGIN}${ROUTES[l].match}${slug}">`));
+  }
+  assert.equal((await match([row()], "any-900", undefined, "en")).headers.Location, `/en/match/${slug}`);
+});
+
+test("English pages carry no Romanian copy, state UTC, and keep an open pick private", async () => {
+  const pages = [
+    await match([row()], undefined, undefined, "en"),
+    await match([played()], undefined, undefined, "en"),
+    await get({ kind: "league", slug: "superliga", lang: "en" }, [row(), played({ fixture_id: 899 })]),
+    await get({ kind: "day", slug: "2027-01-20", lang: "en" }, [row()]),
+    await get({ kind: "day", slug: "2027-01-22", lang: "en" }, [row()]),
+    await get({ kind: "match", slug: "x-1", lang: "en" }, [])
+  ];
+  for (const { body } of pages) {
+    assert.ok(!/[ăâîșț]/i.test(body.replace(/Română/g, "")), body.match(/.{0,40}[ăâîșț].{0,20}/i)?.[0]);
+    assert.ok(!body.includes("SECRETPICK") && !/undefined|NaN/.test(body));
+  }
+  assert.match(pages[0].body, /18:00 UTC/);
+  assert.match(pages[1].body, /over 7\.5 corners<\/strong> at odds of <span class="num">1\.83/);
+});
+
+test("both languages define the same texts", () => {
+  const shape = (v) => (v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, shape(v[k])])) : typeof v);
+  assert.deepEqual(shape(TEXT.en), shape(TEXT.ro));
+});
+
+test("a day page lists that Romanian calendar day only, across leagues", async () => {
+  const rows = [
+    row({ kickoff_at: "2027-01-19T22:30:00Z", saved_at: "2027-01-19T08:00:00Z", home_team: "Dupa Miezul Noptii" }),
+    row({ fixture_id: 901, league_id: 39, home_team: "Leeds" }),
+    row({ fixture_id: 902, kickoff_at: "2027-01-20T22:30:00Z", home_team: "Maine" }),
+    row({ fixture_id: 903, league_id: 40, home_team: "Alta Liga" })
+  ];
+  const page = await get({ kind: "day", slug: "2027-01-20" }, rows);
+  assert.equal(page.code, 200);
+  assert.match(page.body, /Dupa Miezul Noptii/);
+  assert.match(page.body, /Leeds/);
+  assert.ok(!page.body.includes("Maine") && !page.body.includes("Alta Liga"));
+  assert.ok(page.log.every((s) => !s.includes("recommended_")));
+  assert.match(page.body, /href="\/meciuri\/2027-01-19"/);
+  assert.match(page.body, /content="index, follow"/);
+});
+
+test("days: empty ones are not indexed, impossible ones do not exist, today is a short-lived redirect", async () => {
+  const empty = await get({ kind: "day", slug: "2027-01-21" }, []);
+  assert.equal(empty.code, 200);
+  assert.match(empty.body, /content="noindex"/);
+  for (const slug of ["2027-02-30", "2027-1-2", "2020-01-01", "2030-01-01", "azi", ""]) assert.equal((await get({ kind: "day", slug }, [])).code, 404, slug);
+  assert.equal(parseDay("2027-01-20", NOW), "2027-01-20");
+  assert.equal(dayOf("2027-01-20T22:30:00Z"), "2027-01-21");
+  const today = await get({ kind: "today", lang: "en" }, []);
+  assert.equal(today.code, 302);
+  assert.equal(today.headers.Location, "/en/matches/2027-01-20");
+  assert.match(today.headers["Cache-Control"], /s-maxage=60$/);
 });

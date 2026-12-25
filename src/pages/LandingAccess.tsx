@@ -366,8 +366,8 @@ export default function LandingAccess() {
               {t("landing.trackRecord")}
             </Link>
             {/* A server-rendered page outside the router, so a real navigation. */}
-            <a href="/liga/superliga" className="text-xs font-semibold text-[var(--fp-accent-text)] hover:underline">
-              SuperLiga
+            <a href={locale === "en" ? "/en/matches" : "/meciuri"} className="text-xs font-semibold text-[var(--fp-accent-text)] hover:underline">
+              {t("landing.dailyMatches")}
             </a>
             <Link to="/privacy" className="text-xs font-semibold text-[var(--fp-accent-text)] hover:underline">
               {t("landing.privacy")}
