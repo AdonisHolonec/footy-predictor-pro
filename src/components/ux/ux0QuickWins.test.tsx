@@ -32,9 +32,6 @@ vi.mock("../../hooks/useKickoffWeather", () => ({
 /** Home pulls two self-contained sub-products that fetch; neither is under test here. */
 vi.mock("./GlobalSpecialBetSection", () => ({ default: () => null }));
 vi.mock("./RecentPerformanceCard", () => ({ default: () => null }));
-vi.mock("./FeaturedPredictionCard", () => ({
-  default: ({ match }: { match: PredictionRow }) => <div data-testid="featured">{match.teams.home}</div>
-}));
 
 afterEach(() => {
   cleanup();
@@ -60,8 +57,7 @@ function renderHome(overrides: Record<string, unknown> = {}) {
   render(
     <HomeSection
       matches={matches}
-      counts={{ total: matches.length, value: 0, highConfidence: 4 }}
-      analysisMatch={matches[0]}
+      counts={{ total: matches.length }}
       liveCount={0}
       accessTier="ultra"
       marketValidationsByFixtureId={new Map()}
@@ -79,35 +75,6 @@ function renderHome(overrides: Record<string, unknown> = {}) {
   );
   return matches;
 }
-
-/** Text nodes mentioning a team outside the (mocked) featured slot. */
-function outsideFeatured(pattern: RegExp): HTMLElement[] {
-  return screen.queryAllByText(pattern).filter((el) => el.closest("[data-testid='featured']") == null);
-}
-
-describe("UX-0 · Home: featured pick is not repeated in Top picks", () => {
-  it("drops the featured fixture from Top picks and still fills three slots from the rest", () => {
-    renderHome();
-    expect(screen.getByTestId("featured").textContent).toBe("Arsenal");
-    expect(outsideFeatured(/^Arsenal$/)).toHaveLength(0);
-    for (const team of ["Chelsea", "Leeds", "Wolves"]) {
-      expect(outsideFeatured(new RegExp(`^${team}$`)).length).toBeGreaterThan(0);
-    }
-  });
-
-  it("does not fabricate placeholders when fewer than three other picks exist", () => {
-    const matches = [row(1, "Arsenal", 88), row(2, "Chelsea", 81)];
-    renderHome({ matches, analysisMatch: matches[0], counts: { total: 2, value: 0, highConfidence: 2 } });
-    expect(outsideFeatured(/^Chelsea$/).length).toBeGreaterThan(0);
-    expect(outsideFeatured(/^Arsenal$/)).toHaveLength(0);
-  });
-
-  it("applies no exclusion when there is no featured match", () => {
-    renderHome({ analysisMatch: null });
-    expect(screen.queryByTestId("featured")).toBeNull();
-    expect(outsideFeatured(/^Arsenal$/).length).toBeGreaterThan(0);
-  });
-});
 
 describe("UX-0 · Home: header date follows the browsed date, not the wall clock", () => {
   it("formats the selected date (a Tuesday) rather than today", () => {

@@ -67,6 +67,8 @@ export function useWorkspaceModel() {
   // dialog. It opens from the shell's "Selectează ligi" trigger — never on
   // arrival, and never again because the window was resized.
   const { isLeaguesOpen, setIsLeaguesOpen } = useLeaguePanelState({ initialOpen: false });
+  /** Today shows the week strip on demand; Matches always has it. */
+  const [dayStripOpen, setDayStripOpen] = useState(false);
   const [status, setStatus] = useState("");
   const [selectedMatch, setSelectedMatch] = useState<PredictionRow | null>(null);
   // Full league catalog: one cached load per session, only once a user is signed in
@@ -230,8 +232,7 @@ export function useWorkspaceModel() {
     homePreds,
     homeCounts,
     homeLiveCount,
-    notificationItems,
-    analysisMatch
+    notificationItems
   } = useDerivedPredictions({
     preds,
     history,
@@ -636,7 +637,8 @@ export function useWorkspaceModel() {
     homeCounts,
     homeLiveCount,
     notificationItems,
-    analysisMatch,
+    dayStripOpen,
+    setDayStripOpen,
     isWinRatePulsing,
     animatedWins,
     animatedLosses,

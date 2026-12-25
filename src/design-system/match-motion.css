@@ -26,6 +26,11 @@
   animation: fp-bump var(--fp-dur-scene) var(--fp-ease-out);
 }
 
+/* A scene further down or to the side waits until it is on screen (useSeen). */
+.fp-scene[data-seen="false"] * {
+  animation-play-state: paused;
+}
+
 @keyframes fp-zone-open {
   from { flex-grow: 33.3; }
 }

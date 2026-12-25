@@ -1,7 +1,6 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import PriceVerdict from "../components/PriceVerdict";
-import FeaturedPredictionCard from "../components/ux/FeaturedPredictionCard";
 import { LocaleProvider } from "../context/LocaleContext";
 import type { PredictionRow } from "../types";
 import { comparePrice } from "./priceComparison";
@@ -52,11 +51,5 @@ describe("price verdict surfaces", () => {
     rerender(<LocaleProvider><PriceVerdict price={{ status: "no_edge", minOdd: 1.39, odd: 1.29 }} /></LocaleProvider>);
     expect(container.innerHTML).not.toMatch(/fp-value|fp-success|fp-danger/);
     expect(container.textContent).toContain("1.39");
-  });
-
-  it("the featured card compares the pick's own price, never the value bet's EV", () => {
-    render(<LocaleProvider><FeaturedPredictionCard match={row({}, { valueBet: { detected: true, type: "2", ev: 39 } })} onOpenAnalysis={() => {}} /></LocaleProvider>);
-    expect(screen.getByTestId("price-verdict").getAttribute("data-price")).toBe("edge");
-    expect(document.body.textContent).not.toMatch(/39/);
   });
 });

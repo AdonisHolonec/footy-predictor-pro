@@ -241,7 +241,6 @@ describe("Predict promo — the explicit press", () => {
 
 describe("Predict promo — the wiring that ships", () => {
   const dashboard = readWorkspaceSource();
-  const home = src("components/ux/HomeSection.tsx");
   const shell = src("components/ux/ConsumerShell.tsx");
 
   it("the trigger is the explicit press: inside the Predict action's run, before the request", () => {
@@ -273,10 +272,5 @@ describe("Predict promo — the wiring that ships", () => {
     for (const code of [readWorkspaceSource(), src("components/ux/PredictPromoDialog.tsx"), src("components/ux/HomeSection.tsx")]) {
       expect(code).not.toMatch(/className="[^"]*\bfixed\b[^"]*\bbottom-/);
     }
-  });
-
-  it("the day's Featured recommendation is back on Today and not inside the promo", () => {
-    expect(home).toMatch(/<FeaturedPredictionCard/);
-    expect(src("components/ux/PredictPromoDialog.tsx")).not.toMatch(/FeaturedPredictionCard/);
   });
 });

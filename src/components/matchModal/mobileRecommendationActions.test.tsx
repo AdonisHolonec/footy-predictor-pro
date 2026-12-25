@@ -30,7 +30,6 @@ const R = ro as unknown as Leaves;
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const either = (ns: string, key: string) => new RegExp(`^(${esc(E[ns][key])}|${esc(R[ns][key])})$`);
 
-vi.mock("../ux/FeaturedPredictionCard", () => ({ default: () => null }));
 vi.mock("../PredictionLaboratory", () => ({ default: () => null }));
 vi.mock("../MonteCarloPanel", () => ({ default: () => null }));
 

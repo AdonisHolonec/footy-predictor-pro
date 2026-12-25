@@ -24,9 +24,6 @@ const either = (ns: string, key: string) => new RegExp(`(${esc(E[ns][key])}|${es
 
 vi.mock("./GlobalSpecialBetSection", () => ({ default: () => null }));
 vi.mock("./RecentPerformanceCard", () => ({ default: () => null }));
-vi.mock("./FeaturedPredictionCard", () => ({
-  default: ({ match }: { match: PredictionRow }) => <div data-testid="featured">{match.teams.home}</div>
-}));
 
 afterEach(cleanup);
 
@@ -316,8 +313,7 @@ function renderHome(overrides: Record<string, unknown> = {}) {
   render(
     <HomeSection
       matches={matches}
-      counts={{ total: 4, value: 0, highConfidence: 3 }}
-      analysisMatch={matches[0]}
+      counts={{ total: 4 }}
       liveCount={1}
       accessTier="ultra"
       marketValidationsByFixtureId={new Map()}
@@ -336,20 +332,10 @@ function renderHome(overrides: Record<string, unknown> = {}) {
 }
 
 describe("Home · list-first composition", () => {
-  it("[20] renders rows in lists and never repeats the featured match", () => {
+  it("[20] in-play rows stay in the ticker; the rest are listed by league", () => {
     renderHome();
-    expect(screen.getAllByRole("list").length).toBeGreaterThanOrEqual(2);
-    const rows = document.querySelectorAll("li[data-match-row]");
-    expect(rows).toHaveLength(3); // 1 live + 2 upcoming (Arsenal is featured)
-    expect([...rows].some((r) => /Arsenal/.test(r.textContent || ""))).toBe(false);
-    expect(screen.getByTestId("featured").textContent).toBe("Arsenal");
-  });
-
-  it("live and upcoming rows share the component and grammar", () => {
-    renderHome();
-    const live = document.querySelector("li[data-match-row='live'] button")!;
-    const upcoming = document.querySelector("li[data-match-row='upcoming'] button")!;
-    expect(live.className).toBe(upcoming.className);
+    expect(document.querySelectorAll("li[data-match-row]")).toHaveLength(1);
+    expect(document.querySelectorAll("li[data-chance-row]")).toHaveLength(3);
   });
 });
 

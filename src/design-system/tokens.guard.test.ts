@@ -61,6 +61,8 @@ const THEMED_SURFACE_TOKENS = [
   "--fp-on-value",
   "--fp-on-live",
   "--fp-draw",
+  "--fp-highlight",
+  "--fp-on-highlight",
   "--fp-on-draw",
   "--fp-chip-active",
   "--fp-chip-free",

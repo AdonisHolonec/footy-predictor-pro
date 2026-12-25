@@ -57,12 +57,8 @@ describe("PredictPromoDialog", () => {
 
   it("carries no prediction content — no featured card, no pick, no analysis hand-off", () => {
     mount();
-    const text = screen.getByRole("dialog").textContent || "";
-    for (const key of ["featuredKicker", "featuredWhyConfident", "featuredOpenAnalysis"]) {
-      expect(text).not.toMatch(new RegExp(`${esc(E.dash[key])}|${esc(R.dash[key])}`));
-    }
     const source = src("PredictPromoDialog.tsx");
-    expect(source).not.toMatch(/FeaturedPredictionCard|analysisMatch|PredictionRow|recommended\b|onOpenAnalysis/);
+    expect(source).not.toMatch(/DeckCard|PredictionRow|recommended\b|onOpenAnalysis/);
   });
 
   it("the primary action invokes the referral action, and only that", () => {

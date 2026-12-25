@@ -3,7 +3,6 @@ import type { MatchesSubFilterPref, UiPrefsV3 } from "../../hooks/useUiPrefs";
 import type { HistoryEntry, PredictionRow } from "../../types";
 import { deriveNotifications } from "../../utils/deriveNotifications";
 import { isFixtureInPlay } from "../../utils/appUtils";
-import { isHighConfidenceRow, isValueRow } from "../../utils/predictionSignals";
 import { rankByMarketProbability, type MarketFilter } from "../../utils/marketProbabilityFilter";
 import { hasDerivateMarkets, isFinalStatus, matchesPreferredMarkets } from "./helpers";
 
@@ -133,9 +132,7 @@ export function useDerivedPredictions({
   const homePreds = homeBasePreds;
   const homeCounts = useMemo(
     () => ({
-      total: homeBasePreds.length,
-      value: homeBasePreds.filter(isValueRow).length,
-      highConfidence: homeBasePreds.filter(isHighConfidenceRow).length
+      total: homeBasePreds.length
     }),
     [homeBasePreds]
   );
@@ -150,20 +147,6 @@ export function useDerivedPredictions({
       }),
     [preds, history, prefs.watchlistFixtureIds, prefs.notifyLiveSwing]
   );
-  const analysisMatch = useMemo(() => {
-    const playable = preds.filter((p) => !p.insufficientData);
-    // The featured "verdict of the day" is a pre-kickoff call — in-play rows
-    // already own the Home "Live now" section, so prefer upcoming ones and only
-    // fall back to any playable row when everything is live.
-    const upcoming = playable.filter((p) => !isFixtureInPlay(p.status));
-    const pool = upcoming.length ? upcoming : playable;
-    return (
-      [...pool].sort(
-        (a, b) => Number(b.recommended?.confidence || 0) - Number(a.recommended?.confidence || 0)
-      )[0] || preds[0] || null
-    );
-  }, [preds]);
-
   return {
     predIdSet,
     pendingAmongDisplayedPreds,
@@ -173,7 +156,6 @@ export function useDerivedPredictions({
     homePreds,
     homeCounts,
     homeLiveCount,
-    notificationItems,
-    analysisMatch
+    notificationItems
   };
 }

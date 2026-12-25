@@ -19,22 +19,12 @@ import type { HistoryEntry, PredictionRow } from "../../types";
  * "FT", its final score and its outcome exactly as it does in Results.
  */
 
-vi.mock("../../components/ux/FeaturedPredictionCard", () => ({ default: () => null }));
 
 type Leaves = Record<string, Record<string, string>>;
 const E = en as unknown as Leaves;
 const R = ro as unknown as Leaves;
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const either = (ns: string, key: string) => new RegExp(`(${esc(E[ns][key])}|${esc(R[ns][key])})`);
-/**
- * Both "matches analyzed" messages BEGIN with the `{n}` placeholder, so their
- * heads are empty and an empty alternation matches every string. What tells
- * them apart is the wording around the count, so match on the message with its
- * placeholders removed instead.
- */
-const literal = (s: string) => s.replace(/\{[^}]*\}/g, "").trim();
-const eitherText = (ns: string, key: string) =>
-  new RegExp(`(${esc(literal(E[ns][key]))}|${esc(literal(R[ns][key]))})`);
 
 const TODAY = localCalendarDateKey();
 
@@ -202,8 +192,7 @@ describe("past day · rendering (Results semantics)", () => {
       <LocaleProvider>
         <HomeSection
           matches={rows}
-          counts={{ total: rows.length, value: 0, highConfidence: 0 }}
-          analysisMatch={null}
+          counts={{ total: rows.length }}
           liveCount={0}
           accessTier="free"
           marketValidationsByFixtureId={new Map()}
@@ -233,8 +222,8 @@ describe("past day · rendering (Results semantics)", () => {
   it("does not describe a past day as 'today' in its context line", () => {
     renderHome(YESTERDAY, [entry(1, YESTERDAY)]);
     const line = screen.getByTestId("today-context").textContent || "";
-    expect(line).not.toMatch(eitherText("dash", "matchesAnalyzedToday"));
-    expect(line).toMatch(eitherText("dash", "matchesAnalyzed"));
+    expect(line).not.toMatch(either("nav", "today"));
+    expect(line).toMatch(/1 (meci|match)/);
   });
 });
 

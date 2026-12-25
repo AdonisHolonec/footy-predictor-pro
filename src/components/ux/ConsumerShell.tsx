@@ -13,6 +13,8 @@ type Props = {
   forecastableDates?: readonly string[];
   /** Forwarded to DaySelector — a plan-locked future day was activated. */
   onLockedDay?: (iso: string) => void;
+  /** False hides the day strip on a day-scoped view; Today opens it from its own calendar button. */
+  dayStripOpen?: boolean;
   onNavigate: (view: AppNavView) => void;
   date: string;
   onDateChange: (date: string) => void;
@@ -81,6 +83,7 @@ export default function ConsumerShell({
   activeNav,
   forecastableDates,
   onLockedDay,
+  dayStripOpen = true,
   onNavigate,
   date,
   onDateChange,
@@ -295,7 +298,7 @@ export default function ConsumerShell({
         Gated on `activeNav`, the shell's existing page identity, so there is no
         second route parser and DaySelector itself stays reusable.
       */}
-      {DAY_SCOPED_VIEWS.has(activeNav) ? (
+      {dayStripOpen && DAY_SCOPED_VIEWS.has(activeNav) ? (
         <DaySelector
           value={date}
           onChange={onDateChange}

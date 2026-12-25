@@ -28,6 +28,8 @@
      fills + near-black, because the dark accents are luminous.
      Every pair below clears 4.5:1, the threshold for small bold labels. */
   --fp-on-live: #ffffff;
+  --fp-highlight: #ffd84d;
+  --fp-on-highlight: #2a1458;
   --fp-on-accent: #ffffff;
   --fp-on-value: #ffffff;
   /*
@@ -204,6 +206,8 @@ html.theme-light {
      fills + near-black, because the dark accents are luminous.
      Every pair below clears 4.5:1, the threshold for small bold labels. */
   --fp-on-live: #ffffff;
+  --fp-highlight: #ffd84d;
+  --fp-on-highlight: #2a1458;
   --fp-on-accent: #ffffff;
   --fp-on-value: #ffffff;
   /*
@@ -299,6 +303,8 @@ html.theme-dark {
   /* See the on-fill note in :root. The dark accent is luminous, so the ink
      inverts to near-black rather than the fill darkening. */
   --fp-on-live: #1b0e3b;
+  --fp-highlight: #ffd84d;
+  --fp-on-highlight: #2a1458;
   --fp-on-accent: #1b0e3b;
   --fp-on-value: #1b0e3b;
   /*
@@ -388,6 +394,8 @@ html.theme-contrast {
 
   /* See the on-fill note in :root. */
   --fp-on-live: #000000;
+  --fp-highlight: #ffd84d;
+  --fp-on-highlight: #000000;
   --fp-on-accent: #000000;
   --fp-on-value: #ffffff;
   /*

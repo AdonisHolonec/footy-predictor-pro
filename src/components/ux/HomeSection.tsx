@@ -5,33 +5,30 @@ import { predictSurfaceProps, type PredictAction } from "./predictState";
 import type { UpgradeTier } from "../../design-system/UpgradePrompt";
 import Button from "../../design-system/Button";
 import EmptyState from "../../design-system/EmptyState";
-import FeaturedPredictionCard from "./FeaturedPredictionCard";
+import ChanceRow from "../match/ChanceRow";
+import DeckCard from "../match/DeckCard";
+import IconButton from "../../design-system/IconButton";
+import PriceNewsStrip from "./PriceNewsStrip";
 import MatchList from "./MatchList";
 import MatchListRow from "./MatchListRow";
 import SinceLastVisitStrip from "./SinceLastVisitStrip";
 import type { SinceVisitSummary } from "../../utils/lastVisit";
 import TodayResultsSummary from "./TodayResultsSummary";
 import { isFixtureInPlay, localCalendarDateKey } from "../../utils/appUtils";
-import { confidenceOf, expectedValueOf, isHighConfidenceRow, isValueRow } from "../../utils/predictionSignals";
+import { finishedToday, priceNews, todayDeck, upcomingByLeague } from "../../utils/todayDeck";
 
 type AccessTier = UpgradeTier | "free" | string;
 
-/** Today is list-first: enough rows to scan without becoming the Matches list. */
-const HOME_LIST_ROWS = 8;
 /** The live ticker shows this many in-play rows; the rest are one tap away in Matches › Live. */
 const HOME_LIVE_ROWS = 3;
 
-/** Sizes of the sets the Matches filters select — still computed upstream, reported on the Matches entry. */
 export type HomeCounts = {
   total: number;
-  value: number;
-  highConfidence: number;
 };
 
 type Props = {
   matches: PredictionRow[];
   counts: HomeCounts;
-  analysisMatch: PredictionRow | null;
   liveCount: number;
   accessTier: AccessTier;
   marketValidationsByFixtureId: Map<number, CardMarketValidations>;
@@ -54,32 +51,38 @@ type Props = {
   /** ISO `YYYY-MM-DD` the feed is browsed for — drives the context line. */
   selectedDate: string;
   /** "Since your last visit": null on a first visit, after dismissal, or when nothing finished. */
+  /** The week strip under the bar, opened from the calendar button. */
+  dayStripOpen?: boolean;
+  onToggleDayStrip?: () => void;
   sinceLastVisit?: { since: string; nowMs: number; summary: SinceVisitSummary; onDismiss: () => void } | null;
 };
 
+function CalendarIcon() {
+  return (
+    <svg className="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <rect x="2.5" y="4" width="15" height="13" rx="3" />
+      <path d="M2.5 8h15M6.5 2v4M13.5 2v4" />
+    </svg>
+  );
+}
+
 /**
- * Today (UX-B) answers one question: "what should I look at first today?"
+ * Today (direction D) answers "who has the better chance today?"
  *
- *   1. context line — the browsed date and how many fixtures were analysed
- *   2. Featured — the strongest recommendation
- *   3. Live now — a compact ticker of in-play rows, only when something is live
- *   4. Your active ticket — only while one is open (ticketSlot)
- *   5. Top picks — the remaining list, never repeating the featured fixture
- *   6. Your results — one line, win rate over settled predictions
+ *   1. title: the day and how many matches, with the calendar beside it
+ *   2. cards to flick through: good prices first, then the clearest favourites
+ *   3. what the day's prices say, in one strip
+ *   4. live now, then the open ticket, only when there is one
+ *   5. the day by league: shirts and a split bar; may repeat a card on purpose,
+ *      so a match is always where its league is; finished ones follow with
+ *      their score and the result of the pick
+ *   6. your results, one line
  *
- * Each block carries at most ONE "see all" link to the tab that owns it. The
- * old entry-card grid (Matches · Results · Performance · Tickets) is gone: it
- * repeated the tab bar, so the screen showed two menus that led to the same
- * four places (navigation step 1, 2026-12-20).
- *
- * Gone from this surface on purpose: the randomised greeting H1, the filter
- * chips that wrote persistent preferences shared with Matches, the full
- * performance card and the full ticket product. Each now has one home.
+ * The recommended pick, its confidence and the reasons live in the match itself.
  */
 export default function HomeSection({
   matches,
   counts,
-  analysisMatch,
   liveCount,
   marketValidationsByFixtureId,
   isWatched,
@@ -92,24 +95,18 @@ export default function HomeSection({
   predictAction,
   trackerStats,
   selectedDate,
+  dayStripOpen = false,
+  onToggleDayStrip,
   sinceLastVisit = null
 }: Props) {
   const { t, locale } = useLocale();
 
   const liveMatches = useMemo(() => matches.filter((m) => isFixtureInPlay(m.status)), [matches]);
-  const topPicks = useMemo(() => {
-    // The Featured card already shows `analysisMatch` — the top-confidence
-    // upcoming row, i.e. exactly the row that would sort first here. Drop it so
-    // one fixture never renders twice on the same screen; in-play rows belong to
-    // the ticker above. No placeholders when fewer rows exist.
-    const featuredId = analysisMatch?.id ?? null;
-    const upcoming = matches.filter((m) => !isFixtureInPlay(m.status) && m.id !== featuredId);
-    const eligible = upcoming.filter((m) => isHighConfidenceRow(m) || isValueRow(m));
-    const pool = eligible.length ? eligible : upcoming;
-    return [...pool]
-      .sort((a, b) => confidenceOf(b) - confidenceOf(a) || expectedValueOf(b) - expectedValueOf(a))
-      .slice(0, HOME_LIST_ROWS);
-  }, [matches, analysisMatch]);
+  const deck = useMemo(() => todayDeck(matches), [matches]);
+  const news = useMemo(() => priceNews(matches), [matches]);
+  const leagues = useMemo(() => upcomingByLeague(matches), [matches]);
+  const finished = useMemo(() => finishedToday(matches), [matches]);
+  const isToday = selectedDate === localCalendarDateKey();
 
   // The browsed date, not the wall clock: the list below follows `selectedDate`,
   // so the line above it must too. Parsed at local midnight so a "YYYY-MM-DD"
@@ -138,15 +135,24 @@ export default function HomeSection({
 
   return (
     <section className="space-y-5">
-      {/* 1 · context line — not a heading; the page title is the destination itself. */}
-      <p className="text-xs text-[var(--fp-text-muted)] sm:text-sm" data-testid="today-context">
-        <span className="font-semibold text-[var(--fp-text)]">{dateLabel}</span>
-        <span aria-hidden> · </span>
-        {/* The browsed day, not the wall clock — a past day is never described as "today". */}
-        {t(selectedDate === localCalendarDateKey() ? "dash.matchesAnalyzedToday" : "dash.matchesAnalyzed", {
-          n: counts.total
-        })}
-      </p>
+      <header className="flex items-center justify-between gap-3" data-testid="today-context">
+        <h1 className="font-display text-[2rem] font-extrabold leading-none tracking-tight text-[var(--fp-text)] first-letter:uppercase">
+          {isToday ? t("nav.today") : dateLabel}
+          {counts.total > 0 && `, ${t(counts.total === 1 ? "dash.matchCountOne" : "dash.matchCount", { n: counts.total })}`}
+        </h1>
+        {onToggleDayStrip && (
+          <IconButton
+            shape="round"
+            onClick={onToggleDayStrip}
+            aria-expanded={dayStripOpen}
+            aria-label={t("shell.chooseDay")}
+            title={t("shell.chooseDay")}
+            className="shrink-0 bg-[var(--fp-bg-muted)] text-[var(--fp-text)]"
+          >
+            <CalendarIcon />
+          </IconButton>
+        )}
+      </header>
 
       {sinceLastVisit && (
         <SinceLastVisitStrip
@@ -180,12 +186,21 @@ export default function HomeSection({
       {!matches.length ? ticketSlot : null}
       {matches.length ? (
         <>
-          {/* 2 · the strongest recommendation */}
-          {analysisMatch && (
-            <FeaturedPredictionCard match={analysisMatch} onOpenAnalysis={() => onOpenMatch(analysisMatch)} />
+          {deck.length > 0 && (
+            <ul
+              aria-label={t("dash.deckLabel")}
+              data-testid="today-deck"
+              className="scrollbar-none -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+            >
+              {deck.map((row) => (
+                <DeckCard key={row.id} match={row} onOpen={() => onOpenMatch(row)} />
+              ))}
+            </ul>
           )}
 
-          {/* 3 · live ticker — compact rows, only while something is in play */}
+          {news && <PriceNewsStrip news={news} onOpen={onOpenMatch} />}
+
+          {/* live ticker: compact rows, only while something is in play */}
           {liveMatches.length > 0 && (
             <div className="space-y-2" data-testid="today-live">
               <div className="flex items-center justify-between gap-2">
@@ -201,27 +216,39 @@ export default function HomeSection({
             </div>
           )}
 
-          {/* 4 · the open ticket, when there is one */}
           {ticketSlot}
 
-          {/* 5 · the remaining list */}
-          {topPicks.length > 0 && (
-            <div className="space-y-2" data-testid="today-picks">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-[length:var(--fp-section)] font-semibold text-[var(--fp-text)]">
-                  {t("dash.topPicksTitle")}
-                </h2>
-                <Button variant="ghost" size="sm" onClick={onGoMatches}>
-                  {t("dash.showAll")} · {counts.total}
-                </Button>
+          {leagues.map((group, i) => (
+            <div key={group.rows[0].id} className="space-y-1" data-testid="today-league">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="min-w-0 truncate font-display text-[length:var(--fp-section)] font-bold text-[var(--fp-text)]">{group.league}</h2>
+                {i === 0 && (
+                  <button
+                    type="button"
+                    onClick={onGoMatches}
+                    className="min-h-[var(--fp-touch)] shrink-0 text-sm font-semibold text-[var(--fp-accent-text)] underline underline-offset-4"
+                  >
+                    {t("dash.allMatches")}
+                  </button>
+                )}
               </div>
-              <MatchList label={t("dash.topPicksTitle")}>{topPicks.map(renderRow)}</MatchList>
+              <ul>
+                {group.rows.map((row) => (
+                  <ChanceRow key={row.id} match={row} onOpen={() => onOpenMatch(row)} />
+                ))}
+              </ul>
+            </div>
+          ))}
+          {finished.length > 0 && (
+            <div className="space-y-2" data-testid="today-finished">
+              <h2 className="font-display text-[length:var(--fp-section)] font-bold text-[var(--fp-text)]">{t("dash.finishedTitle")}</h2>
+              <MatchList label={t("dash.finishedTitle")}>{finished.map(renderRow)}</MatchList>
             </div>
           )}
         </>
       ) : null}
 
-      {/* 6 · results — one line, one link; nothing before the first settled pick */}
+      {/* results: one line, one link; nothing before the first settled pick */}
       <TodayResultsSummary winRate={trackerStats.winRate} settled={trackerStats.settled} onOpen={onGoHistory} />
     </section>
   );
