@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import AuthLinkNotice from "../components/AuthLinkNotice";
 import PricingCampaignBanner, { PlanCampaignPrice } from "../components/ux/PricingCampaignBanner";
 import { SUBSCRIPTIONS_TEMPORARILY_DISABLED } from "../constants/featureGates";
+import { CONTACT_EMAIL, contactLink } from "../constants/contact";
 import { PRICING_CAMPAIGN } from "../constants/pricingCampaign";
 import { useLocale } from "../context/LocaleContext";
 import Badge from "../design-system/Badge";
@@ -125,7 +126,7 @@ export default function LandingAccess() {
         <section id="pricing" className="scroll-mt-20 space-y-4" data-testid={SUBSCRIPTIONS_TEMPORARILY_DISABLED ? "landing-plans-closed" : undefined}>
           <header>
             <h2 className="font-display text-3xl font-extrabold tracking-tight">{t("landing.pricingTitle")}</h2>
-            <p className="mt-1 max-w-2xl text-lg leading-snug text-[var(--fp-text-muted)]">{t(SUBSCRIPTIONS_TEMPORARILY_DISABLED ? "landing.plansClosedBody" : "landing.pricingSub")}</p>
+            <p className="mt-1 max-w-2xl text-lg leading-snug text-[var(--fp-text-muted)]">{t(SUBSCRIPTIONS_TEMPORARILY_DISABLED ? "landing.plansClosedBody" : "landing.pricingSub", { email: CONTACT_EMAIL })}</p>
           </header>
 
           {PRICING_CAMPAIGN.active ? <PricingCampaignBanner /> : null}
@@ -149,7 +150,7 @@ export default function LandingAccess() {
                   key: "premium",
                   title: t("landing.premiumTitle"),
                   desc: t("landing.premiumDesc"),
-                  features: [1, 2, 3, 4, 5].map((n) => t(`landing.premiumM${n}`)),
+                  features: [1, 2, 3, 4].map((n) => t(`landing.premiumM${n}`)),
                   priceNode: <PlanCampaignPrice tier="premium" />,
                   cta: (
                     <Link
@@ -201,9 +202,9 @@ export default function LandingAccess() {
                 </ul>
                 <div className="mt-auto pt-3">
                   {plan.key !== "free" && SUBSCRIPTIONS_TEMPORARILY_DISABLED ? (
-                    <p className="flex min-h-[var(--fp-touch)] items-center text-base font-semibold text-[var(--fp-text-muted)]">
-                      {t("landing.planUnavailable")}
-                    </p>
+                    <a href={contactLink(t("landing.contactSubject", { plan: plan.title }))} className={`${linkSecondary} w-full`}>
+                      {t("landing.contactCta")}
+                    </a>
                   ) : (
                     plan.cta
                   )}
