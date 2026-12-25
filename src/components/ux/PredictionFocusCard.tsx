@@ -1,3 +1,4 @@
+import { clockTime } from "../../utils/clockTime";
 import { useState } from "react";
 import type { CardMarketValidations, PredictionRow } from "../../types";
 import { isFixtureInPlay } from "../../utils/appUtils";
@@ -171,7 +172,7 @@ export default function PredictionFocusCard({
   onUpgradeRequired,
   onReport
 }: Props) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { weather } = useKickoffWeather(row.venue, row.kickoff);
   const [showDetails, setShowDetails] = useState(false);
 
@@ -192,7 +193,7 @@ export default function PredictionFocusCard({
   const hasValue = Boolean(row.valueBet?.detected) && Number.isFinite(ev) && ev > 0;
   const kickoff = new Date(row.kickoff);
   const time = Number.isFinite(kickoff.getTime())
-    ? kickoff.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    ? clockTime(kickoff, locale)
     : "—";
 
   const homeRank = row.teamContext?.home?.rank;

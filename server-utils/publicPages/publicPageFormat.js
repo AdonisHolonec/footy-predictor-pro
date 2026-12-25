@@ -36,5 +36,12 @@ export const TOKENS = {
   "--fp-text": "#2a1458",
   "--fp-text-muted": "#5a5370",
   "--fp-success": "#157a4a",
-  "--fp-danger": "#9d174d"
+  "--fp-danger": "#9d174d",
+  "--fp-navy": "#2a1458",
+  "--fp-draw": "#e4dbfb",
+  "--fp-on-draw": "#2a1458",
+  "--fp-dur-slow": "320ms",
+  "--fp-dur-scene": "640ms",
+  "--fp-ease-out": "cubic-bezier(0.33, 1, 0.68, 1)",
+  "--fp-ease-emphasized": "cubic-bezier(0.22, 1, 0.36, 1)"
 };

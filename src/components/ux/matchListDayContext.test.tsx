@@ -57,7 +57,7 @@ function renderRow(r: PredictionRow, locale?: "ro" | "en") {
   return { li, slot, button: li.querySelector("button")! };
 }
 
-const time = (d: Date) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const time = (d: Date) => d.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
 const t = (key: string) => {
   const [ns, k] = key.split(".");
   return E[ns][k];

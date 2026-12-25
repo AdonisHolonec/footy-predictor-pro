@@ -1,3 +1,4 @@
+import { clockTime } from "../../utils/clockTime";
 import type { PredictionRow } from "../../types";
 import { useLocale } from "../../context/LocaleContext";
 import { readChances } from "../../utils/matchChances";
@@ -7,7 +8,7 @@ import { useSeen } from "./useSeen";
 
 /** One match to flick to: the pitch, who plays, and the chance in one plain sentence. */
 export default function DeckCard({ match, onOpen }: { match: PredictionRow; onOpen: () => void }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { ref, seen } = useSeen<HTMLLIElement>();
   const chances = readChances(match.probs);
   if (!chances) return null;
@@ -17,7 +18,7 @@ export default function DeckCard({ match, onOpen }: { match: PredictionRow; onOp
     words.kind === "side"
       ? t(words.wins === 1 ? "dash.chanceOne" : "dash.chanceMany", { team: match.teams[words.side], a: words.wins, b: words.of })
       : t(words.kind === "draw" ? "dash.chanceDraw" : "dash.chanceLevel");
-  const time = new Date(match.kickoff).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const time = clockTime(match.kickoff, locale);
 
   return (
     <li ref={ref} data-seen={seen} className="fp-scene w-[84%] max-w-[20.5rem] shrink-0 snap-center">

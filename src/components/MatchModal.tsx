@@ -1,5 +1,6 @@
 
 
+import { clockTime } from "../utils/clockTime";
 import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "../services/productEvents";
 
@@ -217,7 +218,7 @@ export default function MatchModal({
   const started = isInPlay || hasFinalScore || hasLiveScore || kickoffDate.getTime() <= Date.now();
   const chances = started ? null : readChances(match.probs);
   const liveMinute = formatLiveMinute(match.score?.minute, match.score?.extra);
-  const kickoffTime = new Date(match.kickoff).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const kickoffTime = clockTime(match.kickoff, locale);
   // In play with no score yet: "vs", never the kickoff time — the match has started.
   const centreLabel =
     hasNumericScore && (hasFinalScore || hasLiveScore)

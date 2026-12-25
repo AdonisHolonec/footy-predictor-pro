@@ -1,3 +1,4 @@
+import { clockTime } from "../utils/clockTime";
 import { lazy, Suspense, useState } from "react";
 import { useLocale } from "../context/LocaleContext";
 import { translateConfidenceCategory, translateInsufficientReason } from "../i18n/labels";
@@ -257,7 +258,7 @@ export default function MatchCard({
         <div className="shrink-0 font-mono text-[10px] tabular-nums text-[var(--fp-text-muted)]">
           {kickoffDate.toLocaleDateString([], { day: "2-digit", month: "2-digit" })}
           <span className="mx-1 text-[var(--fp-text-faint)]">·</span>
-          {new Date(row.kickoff).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+          {clockTime(row.kickoff, locale)}
         </div>
       </div>
 

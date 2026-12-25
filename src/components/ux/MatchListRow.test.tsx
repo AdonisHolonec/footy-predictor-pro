@@ -55,7 +55,7 @@ function renderRow(r: PredictionRow, props: Record<string, unknown> = {}) {
   return { container, li, slot, onOpen, onToggleWatch };
 }
 
-const kickoffText = new Date("2026-08-25T17:30:00.000Z").toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const kickoffText = new Date("2026-08-25T17:30:00.000Z").toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
 
 describe("MatchListRow · pre-match", () => {
   it("[1][11] renders kickoff and 'vs' in the time and centre slots", () => {

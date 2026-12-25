@@ -11,6 +11,7 @@ import {
 } from "./publicPagePaths.js";
 import { TEXT } from "./publicPageText.js";
 import { IMAGE_SIZE, TOKENS, esc, scoreText, wholePercents } from "./publicPageFormat.js";
+import { VISUALS_CSS, matchLine, pitch } from "./publicPageVisuals.js";
 
 const BRAND = "Footy Predictor";
 const TONE = { win: "win", half_win: "win", loss: "loss", half_loss: "loss", push: "" };
@@ -29,16 +30,22 @@ body{margin:0;background:var(--fp-bg);color:var(--fp-text);font:400 1rem/1.55 ${
 .wrap{max-width:44rem;margin:0 auto;padding:0 16px}
 a{color:var(--fp-accent-text);text-underline-offset:3px}
 :focus-visible{outline:2px solid var(--fp-accent);outline-offset:3px;border-radius:4px}
-.top{background:var(--fp-bg-card);border-bottom:1px solid var(--fp-border)}
+.top{background:var(--fp-navy)}
+.top a{color:#fff}
+.top :focus-visible{outline-color:#fff}
 .top .wrap,.foot nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px}
 .top .wrap{justify-content:space-between}
 .top a,.foot nav a,.crumb a{display:inline-flex;align-items:center;min-height:44px}
-.brand{color:var(--fp-text);font-weight:800;text-decoration:none;letter-spacing:-.01em}
+.brand{font-weight:800;text-decoration:none;letter-spacing:-.01em}
 .top nav{display:flex;flex-wrap:wrap;gap:0 16px;font-size:.9375rem}
 .days{display:flex;justify-content:space-between;gap:16px}
 .days a{display:inline-flex;align-items:center;min-height:44px}
 .crumb{color:var(--fp-text-muted);font-size:.875rem;margin-top:8px}
 h1{font-size:clamp(1.75rem,6vw,2.5rem);line-height:1.1;letter-spacing:-.015em;margin:4px 0 8px;text-wrap:balance}
+.pair{margin-top:16px}
+section .pitch{height:17rem;margin-bottom:20px}
+section .pitch .shirt{max-width:7rem}
+@media(min-width:40rem){section .pitch{margin:0 0 20px}}
 h2{font-size:1.125rem;line-height:1.3;margin:0 0 12px}
 p{margin:0 0 12px}
 .muted{color:var(--fp-text-muted)}
@@ -58,29 +65,24 @@ thead th{font-size:.8125rem;color:var(--fp-text-muted);padding:0 0 4px}
 .odds .r{width:5.25rem}
 .bar{padding:6px 0 0!important}
 .track{position:relative;height:10px;border-radius:5px;background:var(--fp-bg-muted)}
-.fill{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--fp-text-muted)}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--fp-accent)}
 .mark{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--fp-text);border-radius:2px;box-shadow:0 0 0 1.5px var(--fp-bg-card)}
 .key{display:flex;flex-wrap:wrap;gap:4px 20px;margin:16px 0 12px;font-size:.8125rem;color:var(--fp-text-muted)}
 .key span::before{content:"";display:inline-block;margin-right:8px;vertical-align:-1px}
-.key .k1::before{width:18px;height:10px;border-radius:5px;background:var(--fp-text-muted)}
+.key .k1::before{width:18px;height:10px;border-radius:5px;background:var(--fp-accent)}
 .key .k2::before{width:3px;height:16px;border-radius:2px;background:var(--fp-text);vertical-align:-3px}
 .win{color:var(--fp-success);font-weight:700}
 .loss{color:var(--fp-danger);font-weight:700}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:10px;background:var(--fp-accent-text);color:#fff;font-weight:700;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--fp-accent-text);color:#fff;font-weight:700;text-decoration:none}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:16px;margin:0 0 16px}
 .facts dt{font-size:.8125rem;color:var(--fp-text-muted)}
 .facts dd{margin:0;font-size:1.5rem;font-weight:600}
 .form{display:grid;grid-template-columns:1fr auto;gap:12px 16px;margin:0}
 .form dt{font-weight:500}
 .form dd{margin:0;letter-spacing:.35em;margin-right:-.35em}
-.list{list-style:none;margin:0;padding:0}
-.list li+li{border-top:1px solid var(--fp-border)}
-.list a{display:grid;grid-template-columns:1fr auto;gap:0 16px;padding:12px 0;color:inherit;text-decoration:none}
-.list a:hover .t{text-decoration:underline}
-.list .t{font-weight:600;overflow-wrap:anywhere}
 .foot{border-top:1px solid var(--fp-border);margin-top:32px;padding:16px 0 32px;font-size:.875rem;color:var(--fp-text-muted)}
 .age{display:inline-block;border:1px solid var(--fp-border-strong);border-radius:999px;padding:1px 10px;margin-right:8px;color:var(--fp-text);font-weight:700}
-`;
+${VISUALS_CSS}`;
 
 /** The bare day address always leads to today. */
 const todayPath = (lang) => ROUTES[lang].day.slice(0, -1);
@@ -118,7 +120,7 @@ ${addresses}
 <meta property="og:image:height" content="${IMAGE_SIZE.height}">
 <meta property="og:image:alt" content="${esc(imageAlt)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="${TOKENS["--fp-bg"]}">
+<meta name="theme-color" content="${TOKENS["--fp-navy"]}">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>${CSS}</style>
@@ -157,7 +159,7 @@ function probabilitySection(t, m) {
     )
     .join("\n");
   return `<section><h2>${m.state === "upcoming" ? t.match.headingBefore : t.match.headingAfter}</h2>
-<table class="odds"><thead><tr><th scope="col">${t.match.result}</th><th scope="col" class="r">${t.match.us}</th><th scope="col" class="r">${t.match.market}</th></tr></thead><tbody>
+${m.state === "final" ? pitch(t, m) : ""}<table class="odds"><thead><tr><th scope="col">${t.match.result}</th><th scope="col" class="r">${t.match.us}</th><th scope="col" class="r">${t.match.market}</th></tr></thead><tbody>
 ${rows}
 </tbody></table>
 <div class="key" aria-hidden="true"><span class="k1">${t.match.keyUs}</span>${market ? `<span class="k2">${t.match.keyMarket}</span>` : ""}</div>
@@ -225,20 +227,23 @@ export function renderMatch(m, lang) {
       awayTeam: { "@type": "SportsTeam", name: m.away }
     },
     body: `<p class="crumb"><a href="${leaguePath(m.league, lang)}">${esc(m.league.name[lang])}</a> · <a href="${dayPath(dayOf(m.kickoffAt), lang)}">${esc(day)}</a></p>
-<h1>${esc(m.home)}&nbsp;– ${esc(m.away)}</h1>
+${m.state === "final" ? "" : pitch(t, m)}<h1 class="pair">${esc(m.home)}&nbsp;– ${esc(m.away)}</h1>
 ${m.state === "final" ? `<p class="score num">${scoreText(m.score)}</p>` : ""}<p class="muted">${when}</p>
 ${outcomeSection(t, m)}${probabilitySection(t, m)}${cta}${formSection(t, m)}`
   });
 }
 
-function matchList(t, matches, when) {
+/** @param {{ dated?: boolean }} options dated: the list spans several days, so each match states its own. */
+function matchList(t, matches, { dated = false } = {}) {
   const item = (m) => {
-    const p = wholePercents(m.ours);
-    const verdict =
-      m.state !== "final" ? `<span class="muted">${t.percentHint}</span>`
-        : m.favouriteWon == null ? ""
-          : m.favouriteWon ? `<span class="win">${t.confirmed}</span>` : `<span class="loss">${t.notConfirmed}</span>`;
-    return `<li><a href="${matchPath(m, t.lang)}"><span class="t">${esc(m.home)} – ${esc(m.away)}</span><span class="num r">${m.state === "final" ? scoreText(m.score) : `${p.home}/${p.draw}/${p.away}`}</span><span class="small muted">${esc(when(m.kickoffAt))}</span><span class="small r">${verdict}</span></a></li>`;
+    const final = m.state === "final";
+    const verdict = !final || m.favouriteWon == null ? null
+      : m.favouriteWon ? { text: t.confirmed, tone: "win" } : { text: t.notConfirmed, tone: "loss" };
+    return matchLine(t, m, matchPath(m, t.lang), {
+      score: final ? scoreText(m.score) : "",
+      when: (dated ? t.date.short : t.date.time)(m.kickoffAt),
+      verdict
+    });
   };
   return `<ul class="list">${matches.map(item).join("")}</ul>`;
 }
@@ -263,8 +268,8 @@ export function renderLeague({ league, upcoming, results, record, gaps }, lang) 
     body: `<p class="crumb">${esc(league.country[lang])}</p>
 <h1>${esc(name)}</h1>
 <p class="muted">${t.league.intro}</p>
-<section><h2>${t.league.upcoming}</h2>${upcoming.length ? `<p class="small muted">${t.day.intro}</p>${matchList(t, upcoming, t.date.short)}` : `<p class="muted">${t.league.none(UPCOMING_DAYS)}</p>`}</section>
-${results.length ? `<section><h2>${t.league.results}</h2><p class="small muted">${t.league.legend}</p>${matchList(t, results, t.date.short)}</section>` : ""}${recordSection(t, record, gaps)}`
+<section><h2>${t.league.upcoming}</h2>${upcoming.length ? `<p class="small muted">${t.day.intro} ${t.barHint}</p>${matchList(t, upcoming, { dated: true })}` : `<p class="muted">${t.league.none(UPCOMING_DAYS)}</p>`}</section>
+${results.length ? `<section><h2>${t.league.results}</h2><p class="small muted">${t.league.legend}</p>${matchList(t, results, { dated: true })}</section>` : ""}${recordSection(t, record, gaps)}`
   });
 }
 
@@ -280,9 +285,9 @@ export function renderDay({ day, total, leagues, previous, next }, lang) {
     index: total > 0,
     body: `<h1 style="margin-top:24px">${esc(t.day.heading(date))}</h1>
 <nav class="days">${link(previous, t.day.previous)}${link(next, t.day.next)}</nav>
-${total ? `<p class="muted">${t.day.intro}${leagues.some((g) => g.matches.some((m) => m.favouriteWon != null)) ? ` ${t.league.legend}` : ""}</p>` : `<section><p>${t.day.none}</p></section>`}
+${total ? `<p class="muted">${t.day.intro} ${t.barHint}${leagues.some((g) => g.matches.some((m) => m.favouriteWon != null)) ? ` ${t.league.legend}` : ""}</p>` : `<section><p>${t.day.none}</p></section>`}
 ${leagues
-  .map(({ league, matches }) => `<section><h2><a href="${leaguePath(league, lang)}">${esc(league.name[lang])}</a></h2>${matchList(t, matches, t.date.time)}</section>`)
+  .map(({ league, matches }) => `<section><h2><a href="${leaguePath(league, lang)}">${esc(league.name[lang])}</a></h2>${matchList(t, matches)}</section>`)
   .join("\n")}`
   });
 }
