@@ -35,7 +35,7 @@ export default function MatchPitch({ match, size = "card" }: Props) {
       role="img"
       aria-label={SIDES.map((s) => `${name[s]} ${shown[s]}%`).join(", ")}
       data-slot="match-pitch"
-      className={`flex w-full overflow-hidden ${hero ? "h-64" : "h-52"}`}
+      className={`flex w-full overflow-hidden ${hero ? "h-[21rem]" : "h-52"}`}
     >
       {SIDES.map((side) => {
         const zone = side === "draw" ? { field: "var(--fp-draw)", ink: "var(--fp-on-draw)" } : fields[side];
@@ -43,7 +43,7 @@ export default function MatchPitch({ match, size = "card" }: Props) {
           <div
             key={side}
             data-side={side}
-            className="fp-zone flex min-w-[3.25rem] flex-col items-center justify-between overflow-hidden px-1 pb-3 pt-3.5"
+            className={`fp-zone flex min-w-[3.25rem] flex-col items-center justify-between overflow-hidden px-1 pb-3 ${hero ? "pt-[4.25rem]" : "pt-3.5"}`}
             style={{ "--share": shown[side], background: zone.field, color: zone.ink } as CSSProperties}
           >
             <span

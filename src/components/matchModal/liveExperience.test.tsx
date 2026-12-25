@@ -248,10 +248,10 @@ const layer = (name: string) => document.querySelector(`[data-layer="${name}"]`)
 const disclosure = (ns: string, key: string) => screen.getByRole("button", { name: startsWith(ns, key) });
 
 describe("UX-D · Match Detail › Live layer", () => {
-  it("[10][11] opens with the Live layer right after xG and the summary visible: minute, momentum direction, recent events", () => {
+  it("[10][11] opens with the Live layer first and the summary visible: minute, momentum direction, recent events", () => {
     renderDetail(LIVE[0]);
     const order = [...document.querySelectorAll("[data-layer]")].map((e) => e.getAttribute("data-layer"));
-    expect(order.slice(0, 4)).toEqual(["header", "decision", "xg", "live"]);
+    expect(order.slice(0, 3)).toEqual(["header", "live", "decision"]);
     const summary = layer("live")!.querySelector("[data-slot='live-summary']")!;
     expect(summary.textContent).toMatch(/67'/);
     expect(summary.querySelector("[data-slot='live-dominant']")?.textContent).toBe("Rayo");
@@ -334,10 +334,10 @@ describe("UX-D · Match Detail › Live layer", () => {
     }
   });
 
-  it("[24][25][26] one sticky band, no nested scroll, side panel on desktop — unchanged by the live stack", () => {
+  it("[24][25][26] only header and actions stick, no nested scroll, side panel on desktop — unchanged by the live stack", () => {
     renderDetail(LIVE[0]);
     const panel = document.querySelector("[role='dialog']")!;
-    expect([...panel.querySelectorAll("[class*='sticky']")]).toHaveLength(1);
+    expect([...panel.querySelectorAll("[class*='sticky']")].map((e) => e.getAttribute("data-layer"))).toEqual(["header", "actions"]);
     expect([...panel.querySelectorAll("[class*='overflow-y-auto']")].filter((el) => el !== panel)).toHaveLength(0);
     expect(panel.className).toMatch(/lg:w-\[42vw\]/);
   });

@@ -1,9 +1,9 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import PriceVerdict from "../components/PriceVerdict";
+import PickCard from "../components/matchModal/PickCard";
 import { LocaleProvider } from "../context/LocaleContext";
 import type { PredictionRow } from "../types";
-import { comparePrice } from "./priceComparison";
+import { comparePrice, type PriceComparison } from "./priceComparison";
 
 const row = (recommended: Record<string, unknown> = {}, rest: Record<string, unknown> = {}) =>
   ({
@@ -45,11 +45,22 @@ describe("comparePrice", () => {
 });
 
 describe("price verdict surfaces", () => {
+  const card = (price: PriceComparison | null, extra = {}) =>
+    render(<LocaleProvider><PickCard pickLabel="Peste 1.5" familyKey="GOALS" odd={1.25} confidencePct={67} confidenceCategory={null} price={price} {...extra} /></LocaleProvider>);
+
   it("value amber marks an edge only; no win/loss ink on either side", () => {
-    const { container, rerender } = render(<LocaleProvider><PriceVerdict price={{ status: "edge", minOdd: 1.29, odd: 1.42 }} /></LocaleProvider>);
-    expect(container.innerHTML).toMatch(/fp-value/);
-    rerender(<LocaleProvider><PriceVerdict price={{ status: "no_edge", minOdd: 1.39, odd: 1.29 }} /></LocaleProvider>);
+    expect(card({ status: "edge", minOdd: 1.29, odd: 1.42 }).container.innerHTML).toMatch(/fp-value/);
+    cleanup();
+    const { container } = card({ status: "no_edge", minOdd: 1.51, odd: 1.25 });
     expect(container.innerHTML).not.toMatch(/fp-value|fp-success|fp-danger/);
-    expect(container.textContent).toContain("1.39");
+    expect(container.textContent).toContain("Probabil, dar plătit prea puțin. Ar merita de la 1.51.");
+  });
+
+  it("calls it likely only when it is, and never offers odds after kickoff", () => {
+    expect(card({ status: "no_edge", minOdd: 2.5, odd: 1.25 }, { confidencePct: 40 }).container.textContent).not.toContain("Probabil");
+    cleanup();
+    const { container } = card(null, { started: true });
+    expect(container.textContent).toContain("cota la start");
+    expect(container.textContent).not.toContain("cota acum");
   });
 });
