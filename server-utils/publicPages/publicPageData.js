@@ -1,5 +1,5 @@
 /**
- * Reads and shapes the public match and league pages.
+ * Reads and shapes the public match, league and day pages.
  *
  * What may be public: 1X2 probabilities before the match; the recommended pick
  * only once it is settled. The pick columns are read for settled rows alone, so
@@ -15,7 +15,20 @@ import {
 } from "../publicRecommendedRecord.js";
 
 /** Leagues with public pages. Adding one here is the whole rollout for it. */
-export const PUBLIC_LEAGUES = [{ id: 283, slug: "superliga", name: "SuperLiga", country: "România" }];
+export const PUBLIC_LEAGUES = [
+  { id: 283, slug: "superliga", name: { ro: "SuperLiga", en: "Romanian SuperLiga" }, country: { ro: "România", en: "Romania" } },
+  { id: 39, slug: "premier-league", name: { ro: "Premier League", en: "Premier League" }, country: { ro: "Anglia", en: "England" } },
+  { id: 140, slug: "la-liga", name: { ro: "La Liga", en: "La Liga" }, country: { ro: "Spania", en: "Spain" } },
+  { id: 135, slug: "serie-a", name: { ro: "Serie A", en: "Serie A" }, country: { ro: "Italia", en: "Italy" } },
+  { id: 78, slug: "bundesliga", name: { ro: "Bundesliga", en: "Bundesliga" }, country: { ro: "Germania", en: "Germany" } }
+];
+
+/** vercel.json carries the same prefixes; a test keeps them in step. */
+export const ROUTES = {
+  ro: { match: "/meci/", league: "/liga/", day: "/meciuri/" },
+  en: { match: "/en/match/", league: "/en/league/", day: "/en/matches/" }
+};
+export const LANGS = Object.keys(ROUTES);
 
 export const UPCOMING_DAYS = 14;
 export const RECORD_DAYS = 180;
@@ -45,8 +58,10 @@ export function slugify(text) {
     .replace(/^-+|-+$/g, "");
 }
 
-export const matchPath = (m) => `/meci/${[slugify(m.home), slugify(m.away), m.id].filter(Boolean).join("-")}`;
-export const leaguePath = (league) => `/liga/${league.slug}`;
+export const matchPath = (m, lang) =>
+  ROUTES[lang].match + [slugify(m.home), slugify(m.away), m.id].filter(Boolean).join("-");
+export const leaguePath = (league, lang) => ROUTES[lang].league + league.slug;
+export const dayPath = (day, lang) => ROUTES[lang].day + day;
 
 /** The trailing number is the identity; the words before it are decoration. */
 export function fixtureIdFromSlug(slug) {
@@ -154,5 +169,45 @@ export async function loadLeague(supabase, league, now) {
     record,
     // Ordinary breaks between rounds are not an outage worth a line on this page.
     gaps: record.gaps.filter((g) => g.days >= GAP_DISCLOSURE_DAYS * 3)
+  };
+}
+
+/**
+ * A page's day is the calendar day in Romania, in both languages, so that the
+ * Romanian and English versions of an address always list the same matches.
+ */
+const DAY_KEY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit", day: "2-digit" });
+export const dayOf = (time) => DAY_KEY.format(new Date(time));
+export const shiftDay = (day, by) => new Date(Date.parse(`${day}T12:00:00Z`) + by * DAY_MS).toISOString().slice(0, 10);
+
+/** Only real dates inside the window that has data; anything else has no page. */
+export function parseDay(text, now) {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(`${text}T12:00:00Z`)) ? text : null;
+  if (!day || shiftDay(day, 0) !== day) return null;
+  const today = dayOf(now);
+  return day >= shiftDay(today, -RECORD_DAYS) && day <= shiftDay(today, UPCOMING_DAYS) ? day : null;
+}
+
+export async function loadDay(supabase, day, now) {
+  const noon = Date.parse(`${day}T12:00:00Z`);
+  // A day wider than any time zone needs; dayOf() then keeps the exact ones.
+  const rows = rowsOrThrow(
+    await supabase
+      .from("predictions_history")
+      .select(MATCH_SELECT)
+      .in("league_id", PUBLIC_LEAGUES.map((l) => l.id))
+      .gte("kickoff_at", new Date(noon - DAY_MS).toISOString())
+      .lt("kickoff_at", new Date(noon + DAY_MS).toISOString())
+      .order("kickoff_at", { ascending: true })
+      .order("fixture_id", { ascending: true })
+      .limit(ROW_CAP)
+  );
+  const matches = rows.map((r) => shapeMatch(r, now)).filter((m) => m && dayOf(m.kickoffAt) === day);
+  return {
+    day,
+    total: matches.length,
+    leagues: PUBLIC_LEAGUES.map((league) => ({ league, matches: matches.filter((m) => m.league === league) })).filter((g) => g.matches.length),
+    previous: parseDay(shiftDay(day, -1), now),
+    next: parseDay(shiftDay(day, 1), now)
   };
 }

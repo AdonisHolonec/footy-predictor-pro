@@ -618,6 +618,7 @@ export const ro: Dict = {
     sessionActive: "Sesiune activă · {email}",
     sessionGuest: "Nu ești autentificat.",
     footerNav: "Subsol",
+    dailyMatches: "Meciurile zilei",
     trackRecord: "Istoric performanță",
     privacy: "Confidențialitate"
   },

@@ -927,7 +927,7 @@ export default async function handler(req, res) {
     }
     return handlePublicTrack(req, res);
   }
-  // Public HTML pages (/meci, /liga, /sitemap.xml). The CDN answers repeat visits, so the
+  // Public HTML pages (server-utils/publicPages). The CDN answers repeat visits, so the
   // limit only bounds uncached reads and stays above a crawler's normal pace.
   if (view === "public-page") {
     const rl = await checkAnonymousRateLimit(req, { namespace: "public-page", maxPerHour: 600 });

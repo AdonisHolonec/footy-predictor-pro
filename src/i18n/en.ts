@@ -618,6 +618,7 @@ export const en: Dict = {
     sessionActive: "Active session · {email}",
     sessionGuest: "You’re not signed in.",
     footerNav: "Footer",
+    dailyMatches: "Matches by day",
     trackRecord: "Track record",
     privacy: "Privacy"
   },
