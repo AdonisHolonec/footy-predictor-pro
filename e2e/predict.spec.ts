@@ -22,14 +22,14 @@ test.describe("predict flow", () => {
 
     // The warm cron pre-heats the visible day, so a healthy run is served from
     // cache and burns no upstream quota. A free-tier account may also hit its
-    // daily cap — an explicit limit message is a PASS (the wired path worked);
+    // daily cap, or be past its free days — an explicit message is a PASS (the wired path worked);
     // a blank screen is the failure.
     if (response.ok()) {
       await expect(
         page.getByText(/vs|încredere|cotă|nicio predicție|niciun meci|lipsă meciuri/i).first()
       ).toBeVisible({ timeout: 30_000 });
     } else {
-      await expect(page.getByText(/limit|cotă|încearcă|upgrade/i).first()).toBeVisible({
+      await expect(page.getByText(/limit|cotă|încearcă|perioada gratuită s-a încheiat/i).first()).toBeVisible({
         timeout: 15_000
       });
     }

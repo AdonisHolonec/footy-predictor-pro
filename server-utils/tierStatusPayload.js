@@ -26,6 +26,9 @@
  * "is this subscription still live" is a date comparison against server time,
  * and a client that does its own date maths is a client that can disagree with
  * the server. It stays PAID-ONLY: a bonus never makes a user look subscribed.
+ *
+ * `freeExpired`: the free days are over and nothing else grants access. The status
+ * still answers 200, so the account can say so; Predict and Warm are what refuse.
  */
 
 /**
@@ -48,7 +51,8 @@ export function buildTierStatusPayload({ tierInfo, effectiveTier, predictCount, 
     ultraTrialRemainingMs: tierInfo.ultraTrialRemainingMs,
     predictCountToday: predictCount,
     predictLimit: quotaExempt || !Number.isFinite(dailyLimit) ? null : dailyLimit,
-    quotaExempt
+    quotaExempt,
+    freeExpired: !quotaExempt && Boolean(tierInfo.freeExpired)
   };
 }
 

@@ -1,5 +1,7 @@
 // api/warm.js — prefetch fixtures/standings/teamstats/odds into KV for predict reuse
 import {
+  FREE_EXPIRED_BODY,
+  FREE_EXPIRED_STATUS,
   resolveEffectiveTierFromProfile,
   tierDailyActionLimit,
   USER_TIERS
@@ -86,15 +88,18 @@ async function handlerImpl(req, res) {
 
     if (!(await isWarmPredictQuotaExempt(usageCtx.userId, usageCtx.userEmail))) {
       let effectiveTier;
+      let freeExpired = false;
       try {
         const sb = getSupabaseAdmin();
         const { tierInfo } = await loadEntitlement(usageCtx.userId, { supabase: sb });
         // Same fallback as before: an absent profile resolves through the empty
         // object, which the tier rule reads as free.
         effectiveTier = (tierInfo || resolveEffectiveTierFromProfile({})).effectiveTier;
+        freeExpired = Boolean(tierInfo?.freeExpired);
       } catch {
         effectiveTier = USER_TIERS.FREE;
       }
+      if (freeExpired) return res.status(FREE_EXPIRED_STATUS).json(FREE_EXPIRED_BODY);
       const actionMax = tierDailyActionLimit(effectiveTier);
       const actionInc = await commitWarmPredictIncrement(
         usageCtx.userId,

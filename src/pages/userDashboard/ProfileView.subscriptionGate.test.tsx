@@ -53,6 +53,7 @@ async function renderProfile(over: Record<string, unknown> = {}) {
     user: { id: "u1", email: "ana@example.test" },
     userTier: "free",
     isSubscriptionExpired: false,
+    freeExpired: false,
     trialRemainingTime: { premiumMs: 0, ultraMs: 0 },
     tierQuotaExempt: false,
     predictCountToday: 1,
@@ -93,10 +94,10 @@ afterEach(() => {
 });
 
 describe("the gated card", () => {
-  it("keeps the section and says plainly that subscriptions are closed", async () => {
+  it("keeps the section and says how to get a paid plan", async () => {
     await renderProfile();
     expect(card().textContent).toMatch(/abonament/i);
-    expect(screen.getByTestId("subscription-gate").textContent).toMatch(/nu sunt deschise/i);
+    expect(screen.getByTestId("subscription-gate").textContent).toMatch(/activăm planul.*holonec@yahoo\.ro/i);
     // Never framed as a payment failure.
     expect(card().textContent).not.toMatch(/eroare|stripe|expirat/i);
   });
@@ -109,6 +110,12 @@ describe("the gated card", () => {
     expect(card().textContent).not.toMatch(/€|lei|abonează/i);
     expect(startCheckout).not.toHaveBeenCalled();
     expect(openBillingPortal).not.toHaveBeenCalled();
+  });
+
+  it("tells an account whose free days are over", async () => {
+    await renderProfile({ freeExpired: true });
+    expect(card().textContent).toMatch(/perioada gratuită s-a încheiat/i);
+    expect(card().querySelector("a")!.getAttribute("href")).toMatch(/^mailto:holonec@yahoo\.ro\?subject=/);
   });
 
   it("still tells an account that its subscription expired", async () => {
@@ -214,7 +221,7 @@ describe("localisation", () => {
     window.localStorage.setItem("footy:locale", "en");
     await renderProfile();
     const gateEl = screen.getByTestId("subscription-gate");
-    expect(gateEl.textContent).toMatch(/not open right now/i);
+    expect(gateEl.textContent).toMatch(/activate your plan/i);
     expect(gateEl.textContent).toMatch(/send a message/i);
     // A missing key would render its dotted path.
     expect(gateEl.textContent).not.toContain("account.subscriptionUnavailable");
