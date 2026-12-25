@@ -45,6 +45,32 @@ export const STAGE_ID = "Stage01DataCollection";
 export const STAGE_DESCRIPTION =
   "Auth, tier policy, DB-only guards, fixtures/odds prefetch, calibration + stacker load.";
 
+/** Request-scoped model state every fixture stage reads. Sets context fields only. */
+export async function loadModelAssets(context) {
+  context.out = [];
+  context.liveRollingCache = new Map();
+  context.statsBudgetRef = { remaining: LIVE_ROLLING_MAX_UNCACHED_STATS_CALLS };
+
+  const engineWeights = getPredictionWeights();
+  context.engineWeights = engineWeights;
+  context.poissonCorrelation = Number.isFinite(Number(engineWeights.poissonCorrelation))
+    ? Number(engineWeights.poissonCorrelation)
+    : 0;
+  context.shrinkageK = Math.max(1, Number(process.env.PREDICT_SHRINKAGE_K) || 6);
+  context.activeModelId = await getActiveModelId().catch(() => "E");
+  context.riskContext = await loadRiskContext();
+
+  const [calibrationMaps, stackerWeightsMap] = await Promise.all([
+    loadCalibrationMaps(MODEL_VERSION).catch(() => ({})),
+    loadStackerWeights(MODEL_VERSION).catch(() => new Map()),
+    refreshAutoCalibrationOverlays(MODEL_VERSION).catch(() => ({})),
+    refreshLeagueProfileOverlays(MODEL_VERSION).catch(() => new Map())
+  ]);
+  context.calibrationMaps = calibrationMaps;
+  context.stackerWeightsMap = stackerWeightsMap;
+  return context;
+}
+
 /**
  * @param {object} context
  */
@@ -326,28 +352,7 @@ export async function run(context) {
   context.reservedTierUsage = reservedTierUsage;
   context.effectiveLimit = effectiveLimit;
 
-  // Request-scoped model assets + upstream data (was top of try-block).
-  context.out = [];
-  context.liveRollingCache = new Map();
-  context.statsBudgetRef = { remaining: LIVE_ROLLING_MAX_UNCACHED_STATS_CALLS };
-
-  const engineWeights = getPredictionWeights();
-  context.engineWeights = engineWeights;
-  context.poissonCorrelation = Number.isFinite(Number(engineWeights.poissonCorrelation))
-    ? Number(engineWeights.poissonCorrelation)
-    : 0;
-  context.shrinkageK = Math.max(1, Number(process.env.PREDICT_SHRINKAGE_K) || 6);
-  context.activeModelId = await getActiveModelId().catch(() => "E");
-  context.riskContext = await loadRiskContext();
-
-  const [calibrationMaps, stackerWeightsMap] = await Promise.all([
-    loadCalibrationMaps(MODEL_VERSION).catch(() => ({})),
-    loadStackerWeights(MODEL_VERSION).catch(() => new Map()),
-    refreshAutoCalibrationOverlays(MODEL_VERSION).catch(() => ({})),
-    refreshLeagueProfileOverlays(MODEL_VERSION).catch(() => new Map())
-  ]);
-  context.calibrationMaps = calibrationMaps;
-  context.stackerWeightsMap = stackerWeightsMap;
+  await loadModelAssets(context);
 
   const dayReq = await getWithCache("/fixtures", { date }, 21600);
   if (!dayReq.ok) {

@@ -91,7 +91,8 @@ export async function run(context) {
         season,
         fixtureDate: fx.fixture?.date,
         oddsData: oddsByFixtureId.get(Number(fixtureId)),
-        fx
+        fx,
+        supplied: context.suppliedInputsByFixtureId?.get(Number(fixtureId))
       });
       const earlyRollingHome = homeIdStr ? marketRollingMap.get(Number(homeIdStr)) : null;
       const earlyRollingAway = awayIdStr ? marketRollingMap.get(Number(awayIdStr)) : null;
