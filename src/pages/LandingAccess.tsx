@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import AuthLinkNotice from "../components/AuthLinkNotice";
 import PricingCampaignBanner, { PlanCampaignPrice } from "../components/ux/PricingCampaignBanner";
-import { BRAND_IMAGES, LANDING_PREVIEW_LOGOS } from "../constants/brandAssets";
 import { SUBSCRIPTIONS_TEMPORARILY_DISABLED } from "../constants/featureGates";
 import { PRICING_CAMPAIGN } from "../constants/pricingCampaign";
 import { useLocale } from "../context/LocaleContext";
@@ -9,28 +8,29 @@ import Badge from "../design-system/Badge";
 import Card from "../design-system/Card";
 import { useAuth } from "../hooks/useAuth";
 import { usePublicRecommendedRecord } from "../hooks/usePublicRecommendedRecord";
-import { fmtPct, fmtSignedPct, roiTone } from "../utils/trackRecordFormat";
-
-const RECORD_TONE = {
-  neutral: "text-[var(--fp-text)]",
-  success: "text-[var(--fp-success)]",
-  danger: "text-[var(--fp-danger)]"
-} as const;
+import { fmtPct } from "../utils/trackRecordFormat";
+import { relativeDayLabel, relativeDayOffset } from "../utils/relativeDay";
+import { useFeaturedMatch } from "../hooks/useFeaturedMatch";
+import MatchPitch from "../components/match/MatchPitch";
+import type { PredictionRow } from "../types";
 
 export default function LandingAccess() {
   const { t, locale, setLocale } = useLocale();
   const { user, loading } = useAuth();
   const record = usePublicRecommendedRecord();
+  const featured = useFeaturedMatch(locale);
+  const kickoff = featured ? new Date(featured.kickoffAt) : null;
+  /** Server-rendered pages outside the router, so these are real navigations. */
+  const dayPage = locale === "en" ? "/en/matches" : "/meciuri";
+  // The button opens the day of the match shown: today may have none.
+  const isToday = !kickoff || relativeDayOffset(kickoff) === 0;
 
   const workspace = "/workspace";
   const login = "/login";
   const signup = "/login?mode=signup";
 
-  const langBtn = (code: "ro" | "en") =>
-    `min-w-9 px-2 text-[11px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] ${
-      locale === code ? "bg-[var(--fp-accent)] text-[var(--fp-on-accent)]" : "bg-[var(--fp-bg-card)] text-[var(--fp-text-muted)]"
-    }`;
-
+  const onDark =
+    "inline-flex min-h-[var(--fp-touch)] items-center text-white underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
   const linkPrimary =
     "inline-flex min-h-[var(--fp-touch)] items-center justify-center rounded-[var(--fp-radius-sm)] bg-[var(--fp-accent)] px-4 text-sm font-semibold text-[var(--fp-on-accent)] transition-colors hover:bg-[var(--fp-accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)]";
   const linkSecondary =
@@ -38,182 +38,88 @@ export default function LandingAccess() {
 
   return (
     <div className="min-h-screen bg-[var(--fp-bg)] text-[var(--fp-text)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--fp-border)] bg-fp-bg-card/95 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-3 sm:px-4">
-          <Link to="/" className="flex min-w-0 items-center gap-2.5">
-            <img
-              src={BRAND_IMAGES.logoPrimary}
-              alt=""
-              className="h-9 w-9 shrink-0 rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] object-contain p-0.5"
-            />
-            <div className="min-w-0">
-              <p className="truncate font-display text-sm font-semibold tracking-tight">{t("landing.brand")}</p>
-              <p className="truncate text-[11px] font-medium text-[var(--fp-text-muted)]">{t("landing.brandSub")}</p>
-            </div>
+      <div className="bg-[var(--fp-navy)] text-white">
+        <header className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-5">
+          <Link to="/" className="font-display text-xl font-extrabold tracking-tight">
+            {t("landing.brand")}
           </Link>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <div
-              className="inline-flex h-9 overflow-hidden rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)]"
-              role="group"
-              aria-label={t("shell.switchLang")}
+          <div className="flex items-center gap-5 text-base font-semibold">
+            <button
+              type="button"
+              onClick={() => setLocale(locale === "ro" ? "en" : "ro")}
+              aria-label={`${t("shell.switchLang")}: ${t(locale === "ro" ? "shell.langEn" : "shell.langRo")}`}
+              className={onDark}
             >
-              <button type="button" className={langBtn("ro")} onClick={() => setLocale("ro")}>
-                {t("shell.langRo")}
-              </button>
-              <button type="button" className={langBtn("en")} onClick={() => setLocale("en")}>
-                {t("shell.langEn")}
-              </button>
-            </div>
-            <Link to={user ? workspace : login} className={`${linkSecondary} !min-h-[var(--fp-touch)] px-3 text-xs`}>
+              {t(locale === "ro" ? "shell.langEn" : "shell.langRo")}
+            </button>
+            <Link to={user ? workspace : login} className={onDark}>
               {user ? t("landing.openApp") : t("landing.login")}
             </Link>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        {/*
-          `emailRedirectTo` is window.location.origin, so THIS is where a failed
-          confirmation lands — not /login. The notice renders nothing unless the
-          load-time fragment carried an error, so the marketing page is unchanged
-          for every other visitor.
-        */}
-        <AuthLinkNotice />
+        <section className="mx-auto max-w-5xl lg:grid lg:grid-cols-2 lg:items-center lg:gap-12 lg:px-5 lg:py-12">
+          {/* A real match, never an invented one. The thirds are the pitch before it opens. */}
+          <div className="overflow-hidden lg:order-2 lg:rounded-[var(--fp-radius-lg)]" data-testid="landing-pitch">
+            {featured ? (
+              <MatchPitch
+                size="poster"
+                match={{ teams: { home: featured.home, away: featured.away }, probs: { p1: featured.ours.home, pX: featured.ours.draw, p2: featured.ours.away } as PredictionRow["probs"] }}
+              />
+            ) : featured === undefined ? (
+              <div aria-hidden className="grid h-[24.5rem] grid-cols-3">
+                <span className="bg-white/10" />
+                <span className="bg-white/20" />
+                <span className="bg-white/10" />
+              </div>
+            ) : null}
+          </div>
 
-        {/* Hero */}
-        <section className="text-center sm:text-left">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--fp-accent-text)]">{t("landing.brand")}</p>
-          <h1 className="mt-2 font-display text-[length:var(--fp-hero)] font-semibold leading-tight tracking-tight">
-            {t("landing.headline")}
-          </h1>
-          <p className="mx-auto mt-2 max-w-xl text-sm font-medium leading-relaxed text-[var(--fp-text-muted)] sm:mx-0">
-            {t("landing.sub")}
-          </p>
-          <p className="mx-auto mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[var(--fp-success)] sm:mx-0">
-            <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[var(--fp-success)]" aria-hidden />
-            {t("landing.liveTag")}
-          </p>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-            {user ? (
-              <Link to={workspace} className={linkPrimary}>
-                {t("landing.ctaWorkspace")}
-              </Link>
-            ) : (
-              <Link to={signup} className={linkPrimary}>
-                {t("landing.ctaStart")}
+          <div className="space-y-4 px-5 pb-8 pt-6 lg:p-0">
+            {/*
+              `emailRedirectTo` is window.location.origin, so THIS is where a failed
+              confirmation lands, not /login. It renders nothing otherwise.
+            */}
+            <AuthLinkNotice />
+            <h1 className="text-balance font-display text-[2.625rem] font-extrabold leading-none tracking-tight lg:text-6xl">
+              {t("landing.headline")}
+            </h1>
+            <p className="text-lg leading-snug text-[#e0d5fa]">
+              {featured && kickoff
+                ? t("landing.heroMatch", {
+                    match: `${featured.home} – ${featured.away}`,
+                    day: (isToday ? t("nav.today") : relativeDayLabel(kickoff, t)).toLocaleLowerCase(locale),
+                    time: kickoff.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                  })
+                : t("landing.sub")}
+            </p>
+            <a
+              href={featured && !isToday ? featured.dayPath : dayPage}
+              className="flex min-h-14 items-center justify-center rounded-full bg-[var(--fp-highlight)] px-6 text-lg font-bold text-[var(--fp-on-highlight)] transition-opacity duration-fp ease-fp hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            >
+              {t(isToday ? "landing.ctaMatches" : "landing.ctaNextMatches")}
+            </a>
+            {!user && (
+              <Link to={signup} className={`${onDark} w-full justify-center font-semibold`}>
+                {t("landing.finalCta")}
               </Link>
             )}
-            <a href="#pricing" className={linkSecondary}>
-              {t("landing.ctaPlans")}
-            </a>
-          </div>
-        </section>
-
-        {/* Trust stat: the recommended pick only, next to the rate its odds required. */}
-        {record && record.settled > 0 && (
-          <Card padding="sm" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 sm:justify-start">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)]">
-              {t("landing.trustTitle")}
+            {record && record.settled > 0 && (
+              <p className="text-base leading-snug text-[#e0d5fa]" data-testid="landing-record">
+                {t("landing.honest")} {t("auth.recordLine", { won: fmtPct(record.hitRate), needed: fmtPct(record.breakEvenRate) })}{" "}
+                <Link to="/track-record" className="font-semibold text-white underline underline-offset-4">
+                  {t("landing.trackRecord")}
+                </Link>
+              </p>
+            )}
+            <p className="text-sm text-[#e0d5fa]">
+              <strong className="text-white">18+</strong> {t("landing.responsible")}
             </p>
-            <dl className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 sm:justify-start" data-testid="landing-record">
-              {[
-                { label: t("track.recSettled"), value: String(record.settled), tone: "neutral" as const },
-                { label: t("track.recWon"), value: fmtPct(record.hitRate), tone: "neutral" as const },
-                { label: t("track.recNeeded"), value: fmtPct(record.breakEvenRate), tone: "neutral" as const },
-                { label: t("track.recRoi"), value: fmtSignedPct(record.roi), tone: roiTone(record.roi) }
-              ].map((item) => (
-                <div key={item.label} className="flex flex-col-reverse text-center sm:text-left">
-                  <dt className="text-[11px] font-medium text-[var(--fp-text-muted)]">{item.label}</dt>
-                  <dd className={`font-display text-lg font-bold tabular-nums ${RECORD_TONE[item.tone]}`}>{item.value}</dd>
-                </div>
-              ))}
-            </dl>
-            <Link
-              to="/track-record"
-              className="text-[11px] font-semibold text-[var(--fp-accent-text)] hover:underline sm:ml-auto"
-            >
-              {t("landing.trackRecord")}
-            </Link>
-          </Card>
-        )}
-
-        {/* Preview + benefits */}
-        <section className="grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-          <Card padding="sm" className="border-fp-accent/25 shadow-fp">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)]">
-                {t("landing.previewEyebrow")}
-              </p>
-            </div>
-            <div className="mt-1 flex items-center gap-1.5">
-              <img
-                src={LANDING_PREVIEW_LOGOS.league}
-                alt=""
-                className="h-4 w-4 object-contain"
-                loading="lazy"
-                decoding="async"
-              />
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--fp-accent-text)]">
-                {t("landing.previewLeague")}
-              </p>
-            </div>
-            <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-              <div className="flex min-w-0 flex-col items-center gap-1">
-                <img
-                  src={LANDING_PREVIEW_LOGOS.home}
-                  alt=""
-                  className="h-11 w-11 object-contain sm:h-12 sm:w-12"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <p className="line-clamp-2 text-center text-sm font-semibold">{t("landing.previewHome")}</p>
-              </div>
-              <span className="text-[11px] font-bold uppercase text-[var(--fp-text-faint)]">{t("common.vs")}</span>
-              <div className="flex min-w-0 flex-col items-center gap-1">
-                <img
-                  src={LANDING_PREVIEW_LOGOS.away}
-                  alt=""
-                  className="h-11 w-11 object-contain sm:h-12 sm:w-12"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <p className="line-clamp-2 text-center text-sm font-semibold">{t("landing.previewAway")}</p>
-              </div>
-            </div>
-            <div className="mt-3 grid grid-cols-4 gap-1 border-t border-[var(--fp-border)] pt-2">
-              {[
-                { label: t("card.prediction"), value: t("landing.previewPick"), accent: true },
-                { label: t("card.confidence"), value: "79%" },
-                { label: t("card.odds"), value: "1.85" },
-                { label: t("card.value"), value: "+4.2%" }
-              ].map((m) => (
-                <div key={m.label} className="min-w-0 px-0.5 text-center">
-                  <p className="truncate text-[11px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)]">{m.label}</p>
-                  <p
-                    className={`mt-0.5 truncate font-display text-sm font-bold tabular-nums ${
-                      m.accent ? "text-[var(--fp-accent-text)]" : "text-[var(--fp-text)]"
-                    }`}
-                  >
-                    {m.value}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
-            {[t("landing.benefitMarkets"), t("landing.benefitValue"), t("landing.benefitHistory")].map((label) => (
-              <Card key={label} padding="sm" className="flex items-center gap-2">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--fp-radius-sm)] bg-[var(--fp-accent-muted)] text-sm font-bold text-[var(--fp-accent)]">
-                  ✓
-                </span>
-                <p className="text-sm font-semibold text-[var(--fp-text)]">{label}</p>
-              </Card>
-            ))}
           </div>
         </section>
+      </div>
 
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
         {/* Pricing */}
         <section id="pricing" className="scroll-mt-20 space-y-3">
           <header>
@@ -346,24 +252,6 @@ export default function LandingAccess() {
           </div>
         </section>
 
-        {/* Final CTA */}
-        <Card padding="sm" className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h3 className="font-display text-base font-semibold">{t("landing.finalTitle")}</h3>
-            <p className="mt-0.5 text-sm text-[var(--fp-text-muted)]">{t("landing.finalSub")}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to={user ? workspace : signup} className={`${linkPrimary} !min-h-[var(--fp-touch)] text-xs`}>
-              {user ? t("landing.openApp") : t("landing.finalCta")}
-            </Link>
-            {!user ? (
-              <Link to={login} className={`${linkSecondary} !min-h-[var(--fp-touch)] text-xs`}>
-                {t("landing.login")}
-              </Link>
-            ) : null}
-          </div>
-        </Card>
-
         <footer className="flex flex-col gap-3 border-t border-[var(--fp-border)] py-4 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
           <p className="text-xs text-[var(--fp-text-muted)]">
             {loading
@@ -376,8 +264,7 @@ export default function LandingAccess() {
             <Link to="/track-record" className="text-xs font-semibold text-[var(--fp-accent-text)] hover:underline">
               {t("landing.trackRecord")}
             </Link>
-            {/* A server-rendered page outside the router, so a real navigation. */}
-            <a href={locale === "en" ? "/en/matches" : "/meciuri"} className="text-xs font-semibold text-[var(--fp-accent-text)] hover:underline">
+            <a href={dayPage} className="text-xs font-semibold text-[var(--fp-accent-text)] hover:underline">
               {t("landing.dailyMatches")}
             </a>
             <Link to="/privacy" className="text-xs font-semibold text-[var(--fp-accent-text)] hover:underline">

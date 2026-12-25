@@ -8,9 +8,15 @@ import TeamShirt from "./TeamShirt";
 
 type Props = {
   match: Pick<PredictionRow, "teams" | "probs">;
-  /** `card`: a preview inside a card. `hero`: the top of the match, with names. */
-  size?: "card" | "hero";
+  /** `card`: inside a card. `hero`: top of the match, with names. `poster`: the front page. */
+  size?: keyof typeof SIZE;
 };
+
+const SIZE = {
+  card: { box: "h-52", pad: "pt-3.5", top: "text-7xl", number: "text-4xl", shirt: "max-w-[7.75rem]" },
+  hero: { box: "h-[21rem]", pad: "pt-[4.25rem]", top: "text-8xl", number: "text-5xl", shirt: "max-w-[8.75rem]" },
+  poster: { box: "h-[24.5rem]", pad: "pt-6", top: "text-9xl", number: "text-5xl", shirt: "max-w-[12.5rem]" }
+} as const;
 
 const SIDES = ["home", "draw", "away"] as const;
 
@@ -27,7 +33,7 @@ export default function MatchPitch({ match, size = "card" }: Props) {
   const { home, away } = match.teams;
   const fields = pitchFields(home, away);
   const top = SIDES.reduce((a, b) => (shown[b] > shown[a] ? b : a));
-  const hero = size === "hero";
+  const look = SIZE[size];
   const name = { home, draw: t("match.liveWinDraw"), away };
 
   return (
@@ -35,7 +41,7 @@ export default function MatchPitch({ match, size = "card" }: Props) {
       role="img"
       aria-label={SIDES.map((s) => `${name[s]} ${shown[s]}%`).join(", ")}
       data-slot="match-pitch"
-      className={`flex w-full overflow-hidden ${hero ? "h-[21rem]" : "h-52"}`}
+      className={`flex w-full overflow-hidden ${look.box}`}
     >
       {SIDES.map((side) => {
         const zone = side === "draw" ? { field: "var(--fp-draw)", ink: "var(--fp-on-draw)" } : fields[side];
@@ -43,12 +49,12 @@ export default function MatchPitch({ match, size = "card" }: Props) {
           <div
             key={side}
             data-side={side}
-            className={`fp-zone flex min-w-[3.25rem] flex-col items-center justify-between overflow-hidden px-1 pb-3 ${hero ? "pt-[4.25rem]" : "pt-3.5"}`}
+            className={`fp-zone flex min-w-[3.25rem] flex-col items-center justify-between overflow-hidden px-1 pb-3 ${look.pad}`}
             style={{ "--share": shown[side], background: zone.field, color: zone.ink } as CSSProperties}
           >
             <span
               className={`fp-zone-number font-display font-extrabold leading-[0.85] tracking-tight [font-stretch:75%] ${
-                side === top ? (hero ? "text-8xl" : "text-7xl") : hero ? "text-5xl" : "text-4xl"
+                side === top ? look.top : look.number
               }`}
             >
               {shown[side]}
@@ -58,10 +64,10 @@ export default function MatchPitch({ match, size = "card" }: Props) {
                 <TeamShirt
                   team={match.teams[side]}
                   sticker
-                  className={`fp-zone-shirt w-[92%] ${side === "home" ? "-rotate-6" : "rotate-6"} ${hero ? "max-w-[8.75rem]" : "max-w-[7.75rem]"}`}
+                  className={`fp-zone-shirt w-[92%] ${side === "home" ? "-rotate-6" : "rotate-6"} ${look.shirt}`}
                 />
               )}
-              {(hero || side === "draw") && (
+              {(size !== "card" || side === "draw") && (
                 <span className="line-clamp-2 max-w-full text-center text-sm font-bold leading-tight [overflow-wrap:anywhere]">{name[side]}</span>
               )}
             </span>

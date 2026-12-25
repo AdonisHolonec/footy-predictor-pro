@@ -8,8 +8,8 @@ test.use({ storageState: { cookies: [], origins: [] } });
 test("landing page renders the product, pricing and auth entry", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Predicții");
-  await expect(page.getByRole("link", { name: "Autentificare" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Vezi șansele");
+  await expect(page.getByRole("link", { name: "Intră în cont" }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Planuri" })).toBeVisible();
   // The three tiers the business sells.
   for (const tier of ["Free", "Premium", "Ultra"]) {
@@ -29,7 +29,7 @@ test("deep links serve the app, not a platform 404 (SPA fallback)", async ({ pag
 
 test("wrong password is rejected with visible feedback, not a silent nothing", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Autentificare" }).first().click();
+  await page.getByRole("link", { name: "Intră în cont" }).first().click();
   await page.getByRole("textbox", { name: "Email" }).fill("e2e-wrong@example.com");
   await page.getByRole("textbox", { name: "Parolă" }).fill("definitely-not-the-password");
   await page.getByRole("button", { name: "Autentificare", exact: true }).click();
