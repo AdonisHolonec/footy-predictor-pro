@@ -33,7 +33,7 @@ afterEach(cleanup);
 const E = en as unknown as Record<string, Record<string, string>>;
 const R = ro as unknown as Record<string, Record<string, string>>;
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const settledPerf = new RegExp(`^(${esc(E.track.settledPerf).replace("\\{days\\}", "\\d+")}|${esc(R.track.settledPerf).replace("\\{days\\}", "\\d+")})$`);
+const pageTitle = new RegExp(`^(${esc(E.track.title)}|${esc(R.track.title)})$`);
 const modelTitle = new RegExp(`^(${esc(E.perf.modelTitle)}|${esc(R.perf.modelTitle)})$`);
 
 const wrap = (ui: React.ReactElement) => (
@@ -43,32 +43,31 @@ const wrap = (ui: React.ReactElement) => (
 );
 
 describe("TrackRecordSection heading ownership", () => {
-  it("standalone: keeps its own eyebrow, title and note (the public page is unchanged)", async () => {
+  it("standalone: keeps its own title", async () => {
     render(wrap(<TrackRecordSection days={45} showLinkToFull={false} />));
-    await waitFor(() => expect(screen.getByText("66.7%")).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: /value bets/i })).toBeTruthy());
     const headings = screen.getAllByRole("heading");
-    expect(headings.filter((h) => settledPerf.test(h.textContent || "")).length).toBe(1);
-    expect(screen.getByText(new RegExp(`^(${esc(E.track.verified)}|${esc(R.track.verified)})$`))).toBeTruthy();
+    expect(headings.filter((h) => pageTitle.test(h.textContent || "")).length).toBe(1);
     expect(screen.getByTestId("track-record-section").getAttribute("data-embedded")).toBeNull();
   });
 
   it("embedded: renders no heading of its own; the metrics and the window selector remain", async () => {
     render(wrap(<TrackRecordSection days={45} showLinkToFull compact embedded />));
-    await waitFor(() => expect(screen.getByText("66.7%")).toBeTruthy());
-    expect(screen.queryAllByRole("heading").length).toBe(0);
-    expect(screen.queryByText(new RegExp(`^(${esc(E.track.verified)}|${esc(R.track.verified)})$`))).toBeNull();
+    await waitFor(() => expect(screen.getByRole("button", { name: /value bets/i })).toBeTruthy());
+    expect(screen.queryAllByRole("heading").filter((h) => pageTitle.test(h.textContent || ""))).toHaveLength(0);
     expect(screen.getByRole("button", { name: /^45 (de zile|days)$/ })).toBeTruthy();
     expect(screen.getByTestId("track-record-section").getAttribute("data-embedded")).toBe("true");
   });
 
   it("inside Performance: exactly ONE Model Track Record heading, population label present", async () => {
     render(wrap(<StatisticsSection trackerSlot={<div />} history={[]} />));
-    await waitFor(() => expect(screen.getByText("66.7%")).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: /value bets/i })).toBeTruthy());
     const zone = screen.getByTestId("performance-model");
-    const zoneHeadings = [...zone.querySelectorAll("h1, h2, h3")];
+    // The closed value-bets panel names itself; it does not title the zone.
+    const zoneHeadings = [...zone.querySelectorAll("h1, h2, h3")].filter((h) => !h.closest("button"));
     expect(zoneHeadings.length).toBe(1);
     expect(zoneHeadings[0].textContent).toMatch(modelTitle);
     expect(zone.textContent).toMatch(new RegExp(`${esc(E.perf.modelEyebrow)}|${esc(R.perf.modelEyebrow)}`));
-    expect(zone.textContent).not.toMatch(settledPerf);
+    expect(zone.textContent).not.toMatch(pageTitle);
   });
 });

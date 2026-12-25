@@ -108,3 +108,24 @@ test("both api/fixtures.js tierStatus sites go through the shared builder", () =
   assert.equal(uses.length, 2, "both call sites build the payload through the helper");
   assert.ok(!/tierStatus:\s*\{/.test(source), "no hand-rolled tierStatus literal may remain");
 });
+
+test("the free days end after ten, and only when nothing else grants access", () => {
+  const old = { role: "user", tier: "free", created_at: past(11 * DAY) };
+  assert.equal(payloadFor(old).freeExpired, true);
+  assert.equal(payloadFor({ ...old, created_at: past(9 * DAY) }).freeExpired, false);
+  assert.equal(payloadFor({ ...old, tier: "premium", subscription_expires_at: past(DAY) }).freeExpired, true, "a lapsed plan falls back to free");
+  assert.equal(payloadFor({ ...old, tier: "premium", subscription_expires_at: future(DAY) }).freeExpired, false);
+  assert.equal(payloadFor({ ...old, ultra_trial_activated_at: past(60_000) }).freeExpired, false);
+  assert.equal(payloadFor(old, future(DAY)).freeExpired, false, "an invitation bonus still opens the app");
+  assert.equal(payloadFor(old, null, { quotaExempt: true }).freeExpired, false);
+});
+
+test("Predict and Warm both refuse once the free days are over, before spending anything", () => {
+  const stage = readFileSync(new URL("../server-utils/pipeline/stages/Stage01DataCollection.js", import.meta.url), "utf8");
+  const warm = readFileSync(new URL("../api/warm.js", import.meta.url), "utf8");
+  for (const [name, source, spend] of [["predict", stage, "await getTierPredictCountToday("], ["warm", warm, "await commitWarmPredictIncrement("]]) {
+    const refusal = source.search(/if \([^)]*freeExpired\) return .*FREE_EXPIRED_BODY/);
+    assert.ok(refusal > 0, `${name} does not refuse`);
+    assert.ok(refusal < source.indexOf(spend), `${name} refuses too late`);
+  }
+});

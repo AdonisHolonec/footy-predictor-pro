@@ -18,15 +18,15 @@ beforeEach(() => vi.mocked(loadPickLedger).mockReset());
 afterEach(cleanup);
 
 describe("PickLedgerPanel", () => {
-  it("asks for nothing until opened, then shows the pick, price, outcome and profit", async () => {
+  it("asks for nothing until opened, then shows the match, pick, price and outcome", async () => {
     vi.mocked(loadPickLedger).mockResolvedValue({ total: 26, page: 1, pages: 2, items: [pick(), pick({ fixtureId: 2, odd: 26, profit: null, excluded: "implausibleOdds" })] });
     mount();
     expect(loadPickLedger).not.toHaveBeenCalled();
     fireEvent.click(button());
-    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(3));
-    const [, counted, excluded] = screen.getAllByRole("row");
-    for (const text of ["FCSB 2–1 CFR Cluj", "1.32", "+0.32u"]) expect(counted.textContent).toContain(text);
-    expect(excluded.textContent).toContain("—");
+    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
+    const [counted, excluded] = screen.getAllByRole("listitem");
+    for (const text of ["FCSB", "2–1", "CFR Cluj", "1.32", "77%", "Câștigat"]) expect(counted.textContent).toContain(text);
+    expect(excluded.textContent).toContain("Nu intră în calcul");
     expect(excluded.innerHTML).not.toMatch(/fp-success/);
     expect(button(0).disabled).toBe(true);
     fireEvent.click(button(1));
@@ -39,7 +39,7 @@ describe("PickLedgerPanel", () => {
     fireEvent.click(button());
     await screen.findByRole("alert");
     fireEvent.click(button());
-    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(1));
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });

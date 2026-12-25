@@ -18,6 +18,7 @@ export default function WorkspaceViews() {
   const {
     user,
     userTier,
+    entitlement,
     isSubscriptionExpired,
     trialRemainingTime,
     tierQuotaExempt,
@@ -239,6 +240,7 @@ export default function WorkspaceViews() {
         user={user}
         userTier={userTier}
         isSubscriptionExpired={isSubscriptionExpired}
+        freeExpired={entitlement?.freeExpired ?? false}
         trialRemainingTime={trialRemainingTime}
         tierQuotaExempt={tierQuotaExempt}
         predictCountToday={predictCountToday}

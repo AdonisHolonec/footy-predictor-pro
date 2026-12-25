@@ -13,6 +13,14 @@ test.describe("predict flow", () => {
     // so the journey establishes its own precondition instead of trusting it.
     await ensureLeagueSelected(page);
 
+    // Past its free days the account generates nothing, by design: the app says so and
+    // whom to write to, and no request leaves the page.
+    const freeOver = page.getByText(/perioada gratuită s-a încheiat/i).first();
+    if (await freeOver.isVisible().catch(() => false)) {
+      await expect(freeOver).toContainText("holonec@yahoo.ro");
+      return;
+    }
+
     const responsePromise = page.waitForResponse(
       (r) => r.url().includes("/api/predict") || r.url().includes("/api/warm"),
       { timeout: 60_000 }
@@ -29,7 +37,7 @@ test.describe("predict flow", () => {
         page.getByText(/vs|încredere|cotă|nicio predicție|niciun meci|lipsă meciuri/i).first()
       ).toBeVisible({ timeout: 30_000 });
     } else {
-      await expect(page.getByText(/limit|cotă|încearcă|upgrade/i).first()).toBeVisible({
+      await expect(page.getByText(/limit|cotă|încearcă/i).first()).toBeVisible({
         timeout: 15_000
       });
     }

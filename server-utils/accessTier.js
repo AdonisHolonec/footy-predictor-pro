@@ -124,11 +124,21 @@ export function resolveEffectiveTierFromProfile(profile, bonusUntil = null) {
     premiumTrialRemainingMs,
     ultraTrialRemainingMs,
     hasActiveBonus,
-    bonusUntil: bonusUntilDate ? bonusUntilDate.toISOString() : null
+    bonusUntil: bonusUntilDate ? bonusUntilDate.toISOString() : null,
+    // Over only when nothing else grants access: a plan, a trial and a bonus all come first.
+    freeExpired: effectiveTier === USER_TIERS.FREE && isFreeWindowExpired(profile?.created_at)
   };
 }
 
-export function isFreeWindowExpired(profileCreatedAtISO) {
+/** What Predict and Warm answer once the free days are over. The client says it in the reader's language. */
+export const FREE_EXPIRED_STATUS = 402;
+export const FREE_EXPIRED_BODY = Object.freeze({
+  ok: false,
+  reason: "free_expired",
+  error: "Perioada gratuită s-a încheiat. Pentru un abonament, contactează administratorul."
+});
+
+function isFreeWindowExpired(profileCreatedAtISO) {
   const created = parseDate(profileCreatedAtISO);
   if (!created) return false;
   const ageMs = Date.now() - created.getTime();

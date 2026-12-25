@@ -38,6 +38,8 @@ export type ClientEntitlement = {
   predictCountToday: number;
   predictLimit: number | null;
   quotaExempt: boolean;
+  /** The free days are over and nothing else grants access. */
+  freeExpired: boolean;
 };
 
 const TIERS: readonly UserTier[] = ["free", "premium", "ultra"];
@@ -75,7 +77,8 @@ export function parseTierStatus(raw: unknown): ClientEntitlement | null {
     ultraTrialRemainingMs: asMs(ts.ultraTrialRemainingMs),
     predictCountToday: Math.max(0, Number(ts.predictCountToday) || 0),
     predictLimit: ts.predictLimit == null ? null : Number(ts.predictLimit),
-    quotaExempt: Boolean(ts.quotaExempt)
+    quotaExempt: Boolean(ts.quotaExempt),
+    freeExpired: Boolean(ts.freeExpired)
   };
 }
 
