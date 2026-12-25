@@ -1,3 +1,4 @@
+import { clockTime } from "../../utils/clockTime";
 import { useState } from "react";
 import type { CardMarketValidations, PredictionRow } from "../../types";
 import { useLocale } from "../../context/LocaleContext";
@@ -114,7 +115,7 @@ export default function MatchListRow({
   onOpen,
   marketFocus = null
 }: Props) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
 
   const live = isFixtureInPlay(row.status);
   const finished = isFinalStatus(row.status);
@@ -125,7 +126,7 @@ export default function MatchListRow({
 
   const kickoff = new Date(row.kickoff);
   const kickoffLabel = Number.isFinite(kickoff.getTime())
-    ? kickoff.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    ? clockTime(kickoff, locale)
     : "—";
   const minuteLabel = live ? formatLiveMinute(row.score?.minute, row.score?.extra) : null;
   // The time slot: minute while in play, "FT" once final, kickoff otherwise.

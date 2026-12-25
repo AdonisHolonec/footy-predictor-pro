@@ -237,8 +237,8 @@ ${outcomeSection(t, m)}${probabilitySection(t, m)}${cta}${formSection(t, m)}`
 function matchList(t, matches, { dated = false } = {}) {
   const item = (m) => {
     const final = m.state === "final";
-    const verdict = !final || m.favouriteWon == null ? ""
-      : m.favouriteWon ? `<span class="win">${t.confirmed}</span>` : `<span class="loss">${t.notConfirmed}</span>`;
+    const verdict = !final || m.favouriteWon == null ? null
+      : m.favouriteWon ? { text: t.confirmed, tone: "win" } : { text: t.notConfirmed, tone: "loss" };
     return matchLine(t, m, matchPath(m, t.lang), {
       score: final ? scoreText(m.score) : "",
       when: (dated ? t.date.short : t.date.time)(m.kickoffAt),

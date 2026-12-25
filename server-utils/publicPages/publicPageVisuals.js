@@ -92,11 +92,10 @@ export function pitch(t, m) {
 
 /**
  * One match on one line: shirts, names, the chances as a split bar.
- * @param {{ score: string, when: string, verdict: string }} facts score is empty before the end; verdict is ready HTML.
+ * @param {{ score: string, when: string, verdict: { text: string, tone: "win" | "loss" } | null }} facts score is empty before the end.
  */
 export function matchLine(t, m, href, { score, when, verdict }) {
   const shown = wholePercents(m.ours);
-  const verdictText = verdict.replace(/<[^>]+>/g, "");
-  const label = [`${m.home} – ${m.away}`, score, when, spoken(t, m, shown), verdictText].filter(Boolean).join(", ");
-  return `<li><a href="${esc(href)}" aria-label="${esc(label)}">${shirt(m.home, `h-${m.id}`)}<span><span class="teams"><span>${esc(m.home)}</span><span>${esc(m.away)}</span></span><span class="split num">${zones(m, shown, () => "", (s) => shown[s])}</span><span class="under"><span class="num">${score && `<strong class="goals">${esc(score)}</strong>`}${esc(when)}</span>${verdict}</span></span>${shirt(m.away, `a-${m.id}`)}</a></li>`;
+  const label = [`${m.home} – ${m.away}`, score, when, spoken(t, m, shown), verdict?.text].filter(Boolean).join(", ");
+  return `<li><a href="${esc(href)}" aria-label="${esc(label)}">${shirt(m.home, `h-${m.id}`)}<span><span class="teams"><span>${esc(m.home)}</span><span>${esc(m.away)}</span></span><span class="split num">${zones(m, shown, () => "", (s) => shown[s])}</span><span class="under"><span class="num">${score && `<strong class="goals">${esc(score)}</strong>`}${esc(when)}</span>${verdict ? `<span class="${verdict.tone}">${esc(verdict.text)}</span>` : ""}</span></span>${shirt(m.away, `a-${m.id}`)}</a></li>`;
 }

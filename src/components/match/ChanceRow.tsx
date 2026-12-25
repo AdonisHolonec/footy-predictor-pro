@@ -1,3 +1,4 @@
+import { clockTime } from "../../utils/clockTime";
 import type { CSSProperties } from "react";
 import type { PredictionRow } from "../../types";
 import { useLocale } from "../../context/LocaleContext";
@@ -11,14 +12,14 @@ const SIDES = ["home", "draw", "away"] as const;
 
 /** One upcoming match on one line: both shirts and the three chances as a split bar. */
 export default function ChanceRow({ match, onOpen }: { match: PredictionRow; onOpen: () => void }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { ref, seen } = useSeen<HTMLLIElement>();
   const { home, away } = match.teams;
   const chances = readChances(match.probs);
   const shown = chances && wholePercents(chances);
   const fields = pitchFields(home, away);
   const name = { home, draw: t("match.liveWinDraw"), away };
-  const time = new Date(match.kickoff).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const time = clockTime(match.kickoff, locale);
   const label = [
     `${home} ${t("common.vs")} ${away}`,
     time,

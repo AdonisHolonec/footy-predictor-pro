@@ -1,3 +1,4 @@
+import { clockTime } from "../utils/clockTime";
 import { Link } from "react-router-dom";
 import AuthLinkNotice from "../components/AuthLinkNotice";
 import PricingCampaignBanner, { PlanCampaignPrice } from "../components/ux/PricingCampaignBanner";
@@ -89,7 +90,7 @@ export default function LandingAccess() {
                 ? t("landing.heroMatch", {
                     match: `${featured.home} – ${featured.away}`,
                     day: (isToday ? t("nav.today") : relativeDayLabel(kickoff, t)).toLocaleLowerCase(locale),
-                    time: kickoff.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                    time: clockTime(kickoff, locale)
                   })
                 : t("landing.sub")}
             </p>

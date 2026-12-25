@@ -83,7 +83,7 @@ function respond(url: string) {
 /**
  * The only legitimately unstable parts of the markup: useId values, and clock
  * times, which the app renders with the machine's timezone and default locale
- * (`toLocaleTimeString([])`) — 17:00 on a UTC+2 laptop, 03:00 PM on UTC CI.
+ * (`toLocaleTimeString("ro-RO")`) — 17:00 on a UTC+2 laptop, 03:00 PM on UTC CI.
  */
 function normalize(html: string): string {
   return html
