@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
-import { LANGS, PUBLIC_LEAGUES, ROUTES, dayOf, fixtureIdFromSlug, matchPath, parseDay, shapeMatch, slugify } from "../server-utils/publicPages/publicPageData.js";
-import { CANONICAL_ORIGIN, TOKENS, wholePercents } from "../server-utils/publicPages/publicPageHtml.js";
+import { dayOf, parseDay, shapeMatch } from "../server-utils/publicPages/publicPageData.js";
+import { IMAGE_SIZE, TOKENS, wholePercents } from "../server-utils/publicPages/publicPageFormat.js";
+import {
+  CANONICAL_ORIGIN, LANGS, PUBLIC_LEAGUES, ROUTES, fixtureIdFromSlug, leaguePath, matchImagePath, matchPath, slugify
+} from "../server-utils/publicPages/publicPagePaths.js";
 import { TEXT } from "../server-utils/publicPages/publicPageText.js";
 import { handlePublicPage } from "../server-utils/publicPages/publicPages.js";
 
@@ -174,7 +177,7 @@ test("copies that must agree: design tokens, robots.txt, rewrite order", () => {
   assert.ok(fs.readFileSync("public/robots.txt", "utf8").includes(`Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`));
   const sources = JSON.parse(fs.readFileSync("vercel.json", "utf8")).rewrites.map((r) => r.source);
   const served = LANGS.flatMap((l) => [...Object.values(ROUTES[l]).map((p) => `${p}:slug`), ROUTES[l].day.slice(0, -1)]);
-  for (const s of [...served, "/sitemap.xml"]) assert.ok(sources.indexOf(s) >= 0 && sources.indexOf(s) < sources.length - 1);
+  for (const s of [...served, "/og/:lang/:slug", "/sitemap.xml"]) assert.ok(sources.indexOf(s) >= 0 && sources.indexOf(s) < sources.length - 1);
 });
 
 test("each language has its own address, and both versions point at each other", async () => {
@@ -239,4 +242,47 @@ test("days: empty ones are not indexed, impossible ones do not exist, today is a
   assert.equal(today.code, 302);
   assert.equal(today.headers.Location, "/en/matches/2027-01-20");
   assert.match(today.headers["Cache-Control"], /s-maxage=60$/);
+});
+
+const pngSize = (b) => ({ width: b.readUInt32BE(16), height: b.readUInt32BE(20) });
+const image = (slug, rows = [], options, lang) => get({ kind: "image", slug, lang }, rows, options);
+
+test("the page's preview image exists, is a PNG of the declared size, and never reads an open pick", async () => {
+  for (const r of [row(), played(), row({ home_team: "A".repeat(200), odds_home: null })]) {
+    for (const lang of LANGS) {
+      const page = await image("900.png", [r], undefined, lang);
+      assert.equal(page.code, 200);
+      assert.equal(page.headers["Content-Type"], "image/png");
+      assert.equal(page.body.subarray(1, 4).toString(), "PNG");
+      assert.deepEqual(pngSize(page.body), IMAGE_SIZE);
+      if (r.validation === "pending") assert.ok(page.log.every((s) => !s.includes("recommended_")));
+    }
+  }
+});
+
+test("the image's address changes when the match is settled, so chat apps fetch the new one", async () => {
+  const address = (body) => /og:image" content="([^"]+)"/.exec(body)[1];
+  const before = address((await match([row()])).body);
+  const after = address((await match([row({ match_status: "FT", score_home: 1, score_away: 0, updated_at: "2027-01-20T20:00:00Z" })])).body);
+  assert.match(before, /\/og\/ro\/900\.png\?v=\w+$/);
+  assert.notEqual(before, after);
+  assert.equal(before, CANONICAL_ORIGIN + matchImagePath({ id: 900, updatedAt: row().updated_at }, "ro"));
+});
+
+test("the general image needs no database; other images follow the page's rules", async () => {
+  const down = { error: { message: "timeout" } };
+  assert.equal((await image("footy-predictor.png", [], down)).code, 200);
+  assert.equal((await image("900.png", [row()], down)).code, 503);
+  assert.equal((await image("900.png", [row({ saved_at: "2027-01-20T18:05:00Z" })])).code, 404);
+  for (const bad of ["900", "900.svg", ".png", "../x.png"]) assert.equal((await image(bad, [row()])).code, 404, bad);
+  const league = await get({ kind: "league", slug: "superliga" }, []);
+  assert.ok(league.body.includes(`${CANONICAL_ORIGIN}/og/ro/footy-predictor.png`));
+  assert.ok(fs.readFileSync("index.html", "utf8").includes(`${CANONICAL_ORIGIN}/og/ro/footy-predictor.png`));
+  assert.equal(leaguePath(PUBLIC_LEAGUES[0], "ro"), "/liga/superliga");
+});
+
+test("the fonts drawn into images are shipped with the function", () => {
+  const { includeFiles } = JSON.parse(fs.readFileSync("vercel.json", "utf8")).functions["api/backtest.js"];
+  const fonts = fs.readdirSync(includeFiles.replace("/**", ""));
+  assert.equal(fonts.filter((f) => f.endsWith(".ttf")).length, 2);
 });

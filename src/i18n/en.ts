@@ -257,6 +257,7 @@ export const en: Dict = {
     share: "Share",
     sharePrediction: "Share prediction",
     linkCopied: "Link copied",
+    textCopied: "Text copied",
     chipWin: "WIN",
     chipLose: "LOSE",
     chipFinal: "FINAL",

@@ -1,5 +1,8 @@
 {
   "functions": {
+    "api/backtest.js": {
+      "includeFiles": "server-utils/publicPages/fonts/**"
+    },
     "api/cron/warm-predict.js": {
       "maxDuration": 300
     },
@@ -23,6 +26,7 @@
     { "source": "/en/league/:slug", "destination": "/api/backtest?view=public-page&lang=en&kind=league&slug=:slug" },
     { "source": "/en/matches", "destination": "/api/backtest?view=public-page&lang=en&kind=today" },
     { "source": "/en/matches/:slug", "destination": "/api/backtest?view=public-page&lang=en&kind=day&slug=:slug" },
+    { "source": "/og/:lang/:slug", "destination": "/api/backtest?view=public-page&lang=:lang&kind=image&slug=:slug" },
     { "source": "/sitemap.xml", "destination": "/api/backtest?view=public-page&kind=sitemap" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],

@@ -5,51 +5,18 @@
  * Wording lives in publicPageText.js. Every value from the database goes through esc().
  */
 
+import { RECORD_DAYS, UPCOMING_DAYS, dayOf } from "./publicPageData.js";
 import {
-  LANGS, PUBLIC_LEAGUES, RECORD_DAYS, ROUTES, UPCOMING_DAYS, dayOf, dayPath, leaguePath, matchPath
-} from "./publicPageData.js";
+  CANONICAL_ORIGIN, LANGS, PUBLIC_LEAGUES, ROUTES, brandImagePath, dayPath, leaguePath, matchImagePath, matchPath
+} from "./publicPagePaths.js";
 import { TEXT } from "./publicPageText.js";
-
-/** The one address search engines should know. public/robots.txt repeats it (tested). */
-export const CANONICAL_ORIGIN = "https://footy-predictor-pro.vercel.app";
+import { IMAGE_SIZE, TOKENS, esc, scoreText, wholePercents } from "./publicPageFormat.js";
 
 const BRAND = "Footy Predictor";
 const TONE = { win: "win", half_win: "win", loss: "loss", half_loss: "loss", push: "" };
 
-export const esc = (v) =>
-  String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-
 const dec = (t, n, digits = 2) => Number(n).toFixed(digits).replace(".", t.decimal);
 const signed = (t, n, digits) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${dec(t, Math.abs(n), digits)}`;
-const scoreText = (s) => `${s.home}–${s.away}`;
-
-/** Whole percentages that still add up to 100 (largest remainder). */
-export function wholePercents(p) {
-  const keys = Object.keys(p);
-  const out = Object.fromEntries(keys.map((k) => [k, Math.floor(p[k])]));
-  const missing = 100 - keys.reduce((s, k) => s + out[k], 0);
-  keys
-    .slice()
-    .sort((a, b) => (p[b] % 1) - (p[a] % 1))
-    .slice(0, Math.max(0, missing))
-    .forEach((k) => (out[k] += 1));
-  return out;
-}
-
-/** Light-theme values from src/design-system/tokens.css; a test keeps the two in step. */
-export const TOKENS = {
-  "--fp-bg": "#f3f2f2",
-  "--fp-bg-card": "#ffffff",
-  "--fp-bg-muted": "#eae7e7",
-  "--fp-border": "rgba(32, 30, 29, 0.12)",
-  "--fp-border-strong": "rgba(32, 30, 29, 0.24)",
-  "--fp-accent": "#ec3013",
-  "--fp-accent-text": "#d22b11",
-  "--fp-text": "#201e1d",
-  "--fp-text-muted": "#605d5d",
-  "--fp-success": "#157a4a",
-  "--fp-danger": "#9d174d"
-};
 
 const CSS = `
 :root{${Object.entries(TOKENS).map(([k, v]) => `${k}:${v}`).join(";")}}
@@ -115,11 +82,10 @@ thead th{font-size:.8125rem;color:var(--fp-text-muted);padding:0 0 4px}
 const todayPath = (lang) => ROUTES[lang].day.slice(0, -1);
 
 /** @param {{ pathIn?: (lang: string) => string }} page pathIn gives this page's address per language; absent = no address of its own. */
-function layout(t, { title, description, pathIn, index, body, jsonLd }) {
+function layout(t, { title, description, pathIn, index, body, jsonLd, imagePath = brandImagePath(t.lang), imageAlt = BRAND }) {
   const lang = t.lang;
   const other = LANGS.find((l) => l !== lang);
   const url = (l) => esc(CANONICAL_ORIGIN + pathIn(l));
-  const image = `${CANONICAL_ORIGIN}/icons/icon-512.png`;
   // "<" is the only character that can end a script element early.
   const ld = jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>` : "";
   const addresses =
@@ -142,8 +108,12 @@ ${addresses}
 <meta property="og:locale" content="${t.ogLocale}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:image" content="${image}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${esc(CANONICAL_ORIGIN + imagePath)}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="${IMAGE_SIZE.width}">
+<meta property="og:image:height" content="${IMAGE_SIZE.height}">
+<meta property="og:image:alt" content="${esc(imageAlt)}">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="${TOKENS["--fp-bg"]}">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -235,9 +205,12 @@ export function renderMatch(m, lang) {
   const pathIn = (l) => matchPath(m, l);
   const [ctaHeading, ctaText, ctaButton] = t.match.cta;
   const cta = m.state === "upcoming" ? `<section><h2>${ctaHeading}</h2><p>${ctaText}</p><a class="btn" href="/workspace">${ctaButton}</a></section>` : "";
+  const description = t.match.description(m.league.name[lang], day, m, wholePercents(m.ours));
   return layout(t, {
     title: m.state === "final" ? t.match.titleAfter(pair, scoreText(m.score)) : t.match.titleBefore(pair, day),
-    description: t.match.description(m.league.name[lang], day, m, wholePercents(m.ours)),
+    description,
+    imagePath: matchImagePath(m, lang),
+    imageAlt: m.state === "final" ? `${pair} ${scoreText(m.score)}. ${description}` : `${pair}. ${description}`,
     pathIn,
     index: true,
     jsonLd: {
