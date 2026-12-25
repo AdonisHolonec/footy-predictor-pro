@@ -105,6 +105,11 @@ const ro = {
     previous: "Ziua anterioară",
     next: "Ziua următoare"
   },
+  image: {
+    before: "Ce șanse dăm fiecărei echipe",
+    after: "Ce estimam înainte de meci",
+    brand: ["Șansele pe care le dăm fiecărei echipe,", "comparate cu piața. Și ce am greșit."]
+  },
   notFound: ["Pagina nu există", "Nu avem o estimare publicată la această adresă."],
   unavailable: ["Revenim imediat", "Pagina nu poate fi încărcată acum. Încearcă din nou peste câteva minute."]
 };
@@ -187,6 +192,11 @@ const en = {
     none: "We have no published estimates for this day. They usually appear on the day of the match or the day before.",
     previous: "Previous day",
     next: "Next day"
+  },
+  image: {
+    before: "The chance we give each team",
+    after: "What we estimated before the match",
+    brand: ["The chance we give each team,", "beside the market's. And what we got wrong."]
   },
   notFound: ["Page not found", "We have no published estimate at this address."],
   unavailable: ["Back shortly", "This page cannot be loaded right now. Please try again in a few minutes."]

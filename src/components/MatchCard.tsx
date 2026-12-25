@@ -12,6 +12,7 @@ import ExplanationCard from "./ExplanationCard";
 import FeatureImportanceChart from "./FeatureImportanceChart";
 import { PredictionRow } from "../types";
 import { hasRunningScore, isFixtureInPlay } from "../utils/appUtils";
+import { matchShareUrl } from "../utils/matchShare";
 import { resolveCardMarketOutcome } from "../utils/cardMarketOutcome";
 import { formatRecommendedPick } from "../utils/formatRecommendation";
 import MarketFamilyIcon from "./icons/MarketFamilyIcon";
@@ -67,7 +68,7 @@ export default function MatchCard({
   onShare,
   onReport
 }: MatchCardProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [specialLegCount, setSpecialLegCount] = useState<2 | 3>(2);
   const homeColor = logoColors[row.logos?.home || ""] || hashColor(row.teams.home);
   const awayColor = logoColors[row.logos?.away || ""] || hashColor(row.teams.away);
@@ -187,13 +188,19 @@ export default function MatchCard({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              const text = `${row.teams.home} ${t("common.vs")} ${row.teams.away} · ${t("card.topPick")} ${recommendedLabel.label} · ${Math.round(Number(row.recommended?.confidence) || 0)}%`;
+              const text = [
+                `${row.teams.home} ${t("common.vs")} ${row.teams.away}`,
+                row.recommended?.pick && `${t("card.topPick")} ${recommendedLabel.label}`,
+                hasExactConfidence && `${confPct}%`
+              ].filter(Boolean).join(" · ");
+              const url = matchShareUrl(row, locale);
+              const copied = url ? `${text}\n${url}` : text;
               if (navigator.share) {
-                void navigator.share({ title: "Footy Predictor", text }).catch(() => undefined);
+                void navigator.share({ title: "Footy Predictor", text, ...(url && { url }) }).catch(() => undefined);
               } else if (navigator.clipboard?.writeText) {
-                void navigator.clipboard.writeText(text).then(() => onShare?.(t("card.linkCopied")));
+                void navigator.clipboard.writeText(copied).then(() => onShare?.(t(url ? "card.linkCopied" : "card.textCopied")));
               } else {
-                onShare?.(text);
+                onShare?.(copied);
               }
             }}
             className="flex h-11 min-w-11 items-center justify-center rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] text-[11px] text-[var(--fp-text-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]"

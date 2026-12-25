@@ -257,6 +257,7 @@ export const ro: Dict = {
     share: "Distribuie",
     sharePrediction: "Distribuie predicția",
     linkCopied: "Link copiat",
+    textCopied: "Text copiat",
     chipWin: "WIN",
     chipLose: "LOSE",
     chipFinal: "FINAL",
