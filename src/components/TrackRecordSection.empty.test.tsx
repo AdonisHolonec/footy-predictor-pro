@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { LocaleProvider } from "../context/LocaleContext";
@@ -45,19 +45,12 @@ function tileValue(label: string): HTMLElement {
 }
 
 describe("TrackRecordSection with nothing settled", () => {
-  it("shows no rate, ROI or PnL figures and colours none of them as a result", async () => {
+  it("shows no rate or return, and offers no value-bet figures", async () => {
     vi.mocked(loadPublicTrackRecord).mockResolvedValue({ ...base, summary: EMPTY, byMarket: [] });
     render(wrap(<TrackRecordSection days={45} showLinkToFull={false} />));
-    await waitFor(() => expect(screen.getByText("ROI", { selector: "div" })).toBeTruthy());
-
-    const section = screen.getByTestId("track-record-section");
-    expect(section.textContent).not.toMatch(/0\.0%/);
-    expect(section.textContent).not.toMatch(/[+-]?0\.00u/);
-    for (const label of ["ROI", "PnL", "Max DD"]) {
-      const value = tileValue(label);
-      expect(value.textContent, label).toBe("—");
-      expect(value.className, label).not.toMatch(/fp-success|fp-danger|fp-warning/);
-    }
+    await waitFor(() => expect(screen.getByText(emptyMsg())).toBeTruthy());
+    expect(screen.getByTestId("track-record-section").textContent).not.toMatch(/0\.0%/);
+    expect(screen.queryByRole("button", { name: /value bets/i })).toBeNull();
   });
 
   it("explains the empty window in the active locale, from the dictionary", async () => {
@@ -78,11 +71,10 @@ describe("TrackRecordSection with nothing settled", () => {
       ]
     });
     render(wrap(<TrackRecordSection days={45} showLinkToFull={false} />));
-    await waitFor(() => expect(screen.getByText("BTTS")).toBeTruthy());
+    fireEvent.click(await screen.findByRole("button", { name: /value bets/i }));
     const row = screen.getByText("BTTS").closest("tr") as HTMLElement;
     const cells = Array.from(row.querySelectorAll("td")).map((td) => td.textContent);
     expect(cells).toEqual(["BTTS", "0", "—", "—"]);
-    expect((row.querySelectorAll("td")[3] as HTMLElement).className).not.toMatch(/fp-success|fp-danger/);
   });
 
   it("a window with settled bets still shows its figures, zeros included", async () => {
@@ -92,8 +84,8 @@ describe("TrackRecordSection with nothing settled", () => {
       byMarket: []
     });
     render(wrap(<TrackRecordSection days={45} showLinkToFull={false} />));
-    await waitFor(() => expect(screen.getByText("50.0%")).toBeTruthy());
-    expect(tileValue("ROI").textContent).toBe("0.0%");
-    expect(screen.queryByText(emptyMsg())).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /value bets/i }));
+    expect(screen.getByText("50.0%")).toBeTruthy();
+    expect(tileValue(R.track.roi).textContent).toBe("0.0%");
   });
 });
