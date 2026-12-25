@@ -9,6 +9,7 @@ import { useWorkspaceDates } from "./useWorkspaceDates";
 import { USER_PREDICT_FLOW_MESSAGES } from "../../../constants/predictFlowMessages";
 import { useAuth } from "../../../hooks/useAuth";
 import { useLeaguePanelState } from "../../../hooks/useLeaguePanelState";
+import { CONTACT_EMAIL } from "../../../constants/contact";
 import { usePredictFlow } from "../../../hooks/usePredictFlow";
 import { useLiveFixtureScorePoll } from "../../../hooks/useLiveFixtureScorePoll";
 import { useMarketTotalsHydrate } from "../../../hooks/useMarketTotalsHydrate";
@@ -367,11 +368,17 @@ export function useWorkspaceModel() {
     ProfileView reads; the rule itself lives in predictState.ts so no caller has
     to restate it.
   */
+  // Free days over: nothing is left to generate, and every surface says whom to write to.
+  const freeExpired = entitlement?.freeExpired ?? false;
+  const blockedReason = freeExpired ? t("flow.freeExpired", { email: CONTACT_EMAIL }) : t("shell.predictQuotaSpent");
   const predictQuota = {
     quotaExempt: tierQuotaExempt,
-    limit: predictLimitToday,
-    used: predictCountToday
+    limit: freeExpired ? 0 : predictLimitToday,
+    used: freeExpired ? 0 : predictCountToday
   };
+  useEffect(() => {
+    if (freeExpired) setStatus(blockedReason);
+  }, [freeExpired, blockedReason, setStatus]);
   /*
     A day that is over can be BROWSED — it reads like Results — but not
     predicted: a run would spend quota and persist predictions for matches
@@ -395,12 +402,12 @@ export function useWorkspaceModel() {
   */
   const predictAction = buildPredictAction({
     state: predictState,
-    blockedBy: pastDaySelected ? "pastDay" : lockedDay ? "dayLocked" : "quota",
+    blockedBy: freeExpired ? "quota" : pastDaySelected ? "pastDay" : lockedDay ? "dayLocked" : "quota",
     labels: {
       label: t("shell.predict"),
       hint: t("shell.predictTip"),
       busy: t("shell.predictBusy"),
-      quotaSpent: t("shell.predictQuotaSpent"),
+      quotaSpent: blockedReason,
       pastDay: t("shell.predictPastDay"),
       dayLocked: t("shell.predictDayLocked")
     },
@@ -430,6 +437,10 @@ export function useWorkspaceModel() {
       status line is how a user who arrived from one of those learns why
       nothing happened.
     */
+    if (freeExpired) {
+      setStatus(blockedReason);
+      return;
+    }
     // A day that is over is never predicted, whichever surface asked (see pastDaySelected).
     if (pastDaySelected) {
       setStatus(t("shell.predictPastDay"));
@@ -455,7 +466,7 @@ export function useWorkspaceModel() {
       return;
     }
     if (isPredictBlocked(predictQuota)) {
-      setStatus(t("shell.predictQuotaSpent"));
+      setStatus(blockedReason);
       return;
     }
     /*

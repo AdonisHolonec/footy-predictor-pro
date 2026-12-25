@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import MatchModal from "../MatchModal";
@@ -29,7 +29,15 @@ const src = (rel: string) => readFileSync(join(SRC, rel), "utf8");
 vi.mock("../PredictionLaboratory", () => ({ default: () => <div data-testid="lab" /> }));
 vi.mock("../MonteCarloPanel", () => ({ default: () => <div data-testid="monte-carlo" /> }));
 
-afterEach(cleanup);
+// Noon, whatever the clock says: "10:05 today" is still ahead for anyone running this at night.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 7, 20, 12, 0));
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const HOUR = 3600_000;
 
@@ -85,7 +93,7 @@ function renderDetail(overrides: Record<string, unknown> = {}, props: Record<str
   return { onClose };
 }
 
-const FUTURE = { kickoff: new Date(Date.now() + 3 * HOUR).toISOString() };
+const FUTURE = { kickoff: new Date(2026, 7, 20, 15, 0).toISOString() };
 const openDetails = () => fireEvent.click(document.querySelector("[data-slot='details-toggle']")!);
 const layer = (name: string) => document.querySelector(`[data-layer="${name}"]`) as HTMLElement | null;
 const layers = () => [...document.querySelectorAll("[data-layer]")].map((el) => el.getAttribute("data-layer"));

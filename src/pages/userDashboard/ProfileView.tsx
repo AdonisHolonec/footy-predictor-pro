@@ -70,7 +70,7 @@ export default function ProfileView(props: ProfileViewProps) {
     onOpenFavourites
   } = props;
   const { t } = useLocale();
-  const showQuota = !tierQuotaExempt && predictLimitToday != null;
+  const showQuota = !tierQuotaExempt && !freeExpired && predictLimitToday != null;
   const trials = (["premium", "ultra"] as const).filter((tier) => tier !== userTier && userTier !== "ultra" && !trialUsed(user, tier));
   const running = (["premium", "ultra"] as const)
     .map((tier) => ({ tier, ms: tier === "premium" ? trialRemainingTime.premiumMs : trialRemainingTime.ultraMs }))
