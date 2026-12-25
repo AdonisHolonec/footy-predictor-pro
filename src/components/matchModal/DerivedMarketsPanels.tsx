@@ -20,7 +20,8 @@ type DerivedMarketsPanelsProps = {
   /** Account › Model internals. Off: λ / scale / sample lines stay out of the market rows. */
   showInternals?: boolean;
   xgData: XGData | null;
-  hasExactConfidence: boolean;
+  /** The plan does not include every market. */
+  locked: boolean;
   isPremiumLike: boolean;
   firstHalfPick: { pick: string; displayPick: string; probability: number; line: number; side: "over" | "under" } | null;
   firstHalfVerdict: boolean | null;
@@ -29,7 +30,7 @@ type DerivedMarketsPanelsProps = {
 
 export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
   const {
-    match, tr, tab, xgData, hasExactConfidence,
+    match, tr, tab, xgData, locked,
     isPremiumLike, firstHalfPick, firstHalfVerdict, htGoalsActual, showInternals = false
   } = props;
   return (
@@ -104,7 +105,7 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
               )}
             </CollapsiblePanel>
           )}
-          {!match.probs.firstHalf && !hasExactConfidence && (
+          {!match.probs.firstHalf && locked && (
             <CollapsiblePanel
               compact
               title={tr("match.htLockedTitle")}

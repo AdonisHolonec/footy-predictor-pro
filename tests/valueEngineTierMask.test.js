@@ -143,10 +143,10 @@ test("PREMIUM: Corners stay; Cards / Shots / SOT / first-half are removed", () =
   assert.deepEqual(ve.markets.map((m) => m.type), ["Over 9.5 Corners", "1", "Over 2.5", "BTTS No"]);
 });
 
-test("PREMIUM: exact EV, Kelly and edge are removed; the value signal stays", () => {
+test("PREMIUM: Kelly is removed, the rest stays as on FREE", () => {
   const ve = maskPredictionForTier(row(), USER_TIERS.PREMIUM).valueEngine;
   for (const m of allMarketViews(ve)) {
-    for (const key of ["expectedValue", "kellyPct", "edge", "fairOdds", "impliedProb", "explanation"]) {
+    for (const key of ["kellyPct", "explanation"]) {
       assert.equal(key in m, false, `${key} leaked on ${m.type}`);
     }
   }
@@ -155,11 +155,10 @@ test("PREMIUM: exact EV, Kelly and edge are removed; the value signal stays", ()
   assert.equal(ve.bestMarket.signal, "positive");
 });
 
-test("PREMIUM: stakePlan no longer carries the exact Kelly and EV it encodes", () => {
+test("PREMIUM: no stake: neither Kelly nor the plan that encodes it", () => {
   const vb = maskPredictionForTier(row(), USER_TIERS.PREMIUM).valueBet;
   assert.equal(vb.stakePlan, "");
-  assert.equal("ev" in vb, false);
-  assert.equal("kelly" in vb, false);
+  assert.equal(vb.kelly, 0);
 });
 
 test("ULTRA: valueEngine and valueBet are untouched", () => {

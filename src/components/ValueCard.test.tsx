@@ -43,7 +43,7 @@ const FREE: Engine = {
   markets: [{ ...ULTRA.markets![0], kellyPct: undefined }]
 };
 
-/** What a PREMIUM caller gets: the signal, no EV and no Kelly. */
+/** A row saved while PREMIUM received the signal without EV or Kelly. */
 const PREMIUM: Engine = {
   ...FREE,
   expectedValue: undefined,
