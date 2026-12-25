@@ -15,6 +15,9 @@
     { "source": "/api/feedback", "destination": "/api/alerts?view=feedback" },
     { "source": "/api/prediction-report", "destination": "/api/alerts?view=prediction-report" },
     { "source": "/api/referral", "destination": "/api/alerts?referral=1" },
+    { "source": "/meci/:slug", "destination": "/api/backtest?view=public-page&kind=match&slug=:slug" },
+    { "source": "/liga/:slug", "destination": "/api/backtest?view=public-page&kind=league&slug=:slug" },
+    { "source": "/sitemap.xml", "destination": "/api/backtest?view=public-page&kind=sitemap" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "headers": [
