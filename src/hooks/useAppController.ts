@@ -106,7 +106,7 @@ export function useAppController() {
     requireAuth,
     setStatus
   });
-  const calls = useCallsCounter({ day: leagues.day, setStatus });
+  const calls = useCallsCounter({ day: leagues.day, isAdmin: user?.role === "admin", setStatus });
   const predIds = useMemo(() => predictions.preds.map((p) => p.id), [predictions.preds]);
   const tracker = usePerformanceTracker(history, predIds);
 

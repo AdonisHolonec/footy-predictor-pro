@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { formatApiUsage } from "../../utils/apiUsage";
 import type { BacktestAnalyticsResponse, DashboardBundle } from "../../types";
 import type { UsageSnapshot } from "../../types/index";
 import { loadAnalytics } from "../../services/backtestService";
@@ -226,9 +227,9 @@ export default function EnterpriseDashboard({
         />
         <StatTile
           label="Calls Remaining"
-          value={String(callsRemaining)}
-          hint={`${usageCount} / ${usageLimit} · ${usagePct.toFixed(0)}%`}
-          tone={callsRemaining <= Math.max(5, usageLimit * 0.1) ? "danger" : callsRemaining <= usageLimit * 0.3 ? "warning" : "success"}
+          value={usageLimit > 0 ? String(callsRemaining) : "—"}
+          hint={usageLimit > 0 ? `${formatApiUsage(usageCount, usageLimit)} · ${usagePct.toFixed(0)}%` : undefined}
+          tone={usageLimit <= 0 ? "neutral" : callsRemaining <= Math.max(5, usageLimit * 0.1) ? "danger" : callsRemaining <= usageLimit * 0.3 ? "warning" : "success"}
         />
         <StatTile
           label="Cache Hit Ratio"
