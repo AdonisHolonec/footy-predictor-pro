@@ -61,7 +61,8 @@ export const VISUALS_CSS = `${MOTION_CSS}
 .split .fp-zone{min-width:1.75rem;padding-left:8px}
 .under{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:4px;font-size:.875rem;line-height:1.3;color:var(--fp-text-muted)}
 .goals{margin-right:8px;color:var(--fp-text);font-size:1.125rem;font-weight:800;white-space:nowrap}
-@media(max-width:22rem){.list a{grid-template-columns:1.5rem minmax(0,1fr) 1.5rem;gap:8px}.teams{font-size:.8125rem}}
+@media(max-width:24rem){.list a{grid-template-columns:1.5rem minmax(0,1fr) 1.5rem;gap:8px}.teams{font-size:.875rem}}
+@media(max-width:22rem){.teams{font-size:.8125rem}}
 `;
 
 function shirt(team, clip, { sticker = false, className = "" } = {}) {
