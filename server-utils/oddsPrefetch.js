@@ -81,11 +81,15 @@ export async function prefetchOddsByDate(dateISO, options = {}) {
 
 /**
  * Resolve odds for a fixture: prefer batch map, else fall back to per-fixture cached call.
+ *
+ * `fromBatch` tells callers a league page answered, which can omit markets the
+ * per-fixture endpoint has. A map flagged `perFixture` already holds that fuller
+ * response, so there is nothing more to ask for.
  */
 export async function getOddsForFixture(fixtureId, batchMap, ttlSeconds = 86400) {
   const id = Number(fixtureId);
   if (batchMap && batchMap.has(id)) {
-    return { ok: true, fromCache: true, fromBatch: true, data: batchMap.get(id) };
+    return { ok: true, fromCache: true, fromBatch: batchMap.perFixture !== true, data: batchMap.get(id) };
   }
   const req = await getWithCache("/odds", { fixture: id }, ttlSeconds);
   return { ...req, fromBatch: false };

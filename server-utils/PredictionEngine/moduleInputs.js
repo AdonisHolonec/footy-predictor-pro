@@ -80,12 +80,15 @@ async function buildH2H(homeTeamId, awayTeamId) {
 }
 
 /** InjuriesEngine ← per-fixture injury list shaped to { teamId }. */
-async function buildInjuries(fixtureId) {
+async function buildInjuries(fixtureId, suppliedRows) {
   if (!flag("PREDICT_ENRICH_INJURIES") || !fixtureId) return undefined;
   try {
-    const req = await getWithCache("/injuries", { fixture: fixtureId }, 3 * 60 * 60);
-    if (!req.ok) return undefined;
-    const rows = Array.isArray(req.data?.response) ? req.data.response : [];
+    let rows = suppliedRows;
+    if (!Array.isArray(rows)) {
+      const req = await getWithCache("/injuries", { fixture: fixtureId }, 3 * 60 * 60);
+      if (!req.ok) return undefined;
+      rows = Array.isArray(req.data?.response) ? req.data.response : [];
+    }
     const list = rows
       .map((r) => ({
         teamId: r?.team?.id != null ? String(r.team.id) : null,
@@ -102,12 +105,15 @@ async function buildInjuries(fixtureId) {
 }
 
 /** LineupEngine ← confirmed XI per side shaped to { confirmed, formation, missingKeyPlayers }. */
-async function buildLineups(fixtureId, homeTeamId, awayTeamId) {
+async function buildLineups(fixtureId, homeTeamId, awayTeamId, suppliedRows) {
   if (!flag("PREDICT_ENRICH_LINEUPS") || !fixtureId) return {};
   try {
-    const req = await getWithCache("/fixtures/lineups", { fixture: fixtureId }, 30 * 60);
-    if (!req.ok) return {};
-    const rows = Array.isArray(req.data?.response) ? req.data.response : [];
+    let rows = suppliedRows;
+    if (!Array.isArray(rows)) {
+      const req = await getWithCache("/fixtures/lineups", { fixture: fixtureId }, 30 * 60);
+      if (!req.ok) return {};
+      rows = Array.isArray(req.data?.response) ? req.data.response : [];
+    }
     const byTeam = new Map();
     for (const r of rows) {
       const tid = r?.team?.id != null ? String(r.team.id) : null;
@@ -187,15 +193,17 @@ function buildWeather(fx) {
  * @param {string} [p.fixtureDate]
  * @param {object} [p.oddsData]  prefetched odds payload for this fixture
  * @param {object} [p.fx]        raw fixture object (for weather)
+ * @param {{ injuries?: object[], lineups?: object[] }} [p.supplied]
+ *   raw provider rows the caller already holds; used instead of the cached read
  */
 export async function collectModuleInputs(p = {}) {
   if (!flag("PREDICT_ENRICH_ENABLED")) return {};
-  const { fixtureId, homeTeamId, awayTeamId, leagueId, season, oddsData, fx } = p;
+  const { fixtureId, homeTeamId, awayTeamId, leagueId, season, oddsData, fx, supplied } = p;
 
   const [h2hFixtures, injuries, lineups, homeRecent, awayRecent] = await Promise.all([
     buildH2H(homeTeamId, awayTeamId),
-    buildInjuries(fixtureId),
-    buildLineups(fixtureId, homeTeamId, awayTeamId),
+    buildInjuries(fixtureId, supplied?.injuries),
+    buildLineups(fixtureId, homeTeamId, awayTeamId, supplied?.lineups),
     buildTeamRecent(homeTeamId, leagueId, season),
     buildTeamRecent(awayTeamId, leagueId, season)
   ]);

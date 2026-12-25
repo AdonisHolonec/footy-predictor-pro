@@ -1,6 +1,8 @@
 import { isAuthorizedCronOrInternalRequest } from "../../server-utils/cronRequestAuth.js";
 import { getSupabaseAdmin, assertSupabaseConfigured } from "../../server-utils/supabaseAdmin.js";
-import { getWithCache } from "../../server-utils/fetcher.js";
+import { getApiUsage, getWithCache, kv } from "../../server-utils/fetcher.js";
+import { runLineupShadow } from "../../server-utils/lineupShadow/runLineupShadow.js";
+import { createShadowPredictor } from "../../server-utils/lineupShadow/shadowPredict.js";
 import { runBenchmarkSweep } from "../../server-utils/predictionBenchmark/runBenchmarkSweep.js";
 import { runMetaLearningRefresh } from "../../server-utils/metaLearning/runMetaLearningRefresh.js";
 import {
@@ -482,6 +484,27 @@ async function handlerImpl(req, res) {
       // Never throw past the cron boundary — log-and-continue, same convention as Stage10Persistence.js.
       logError("cron.prediction_benchmark_sweep_failed", { error: err?.message || String(err) });
       return res.status(200).json({ ok: false, mode, error: err?.message || "sweep_failed" });
+    }
+  }
+
+  // CH-015 lineup-time shadow refresh — off unless LINEUP_SHADOW_ENABLED=1. Writes only
+  // lineup_shadow_predictions, within its own call ceiling. Folded here rather than given
+  // its own endpoint for the Hobby serverless function limit.
+  if (mode === "lineup-shadow") {
+    try {
+      const result = await runLineupShadow({
+        supabase: getSupabaseAdmin(),
+        kv,
+        getWithCache,
+        getApiUsage,
+        createPredictor: createShadowPredictor
+      });
+      if (result.due) logInfo("cron.lineup_shadow", result);
+      return res.status(200).json({ mode, ...result });
+    } catch (err) {
+      // Never throw past the cron boundary — same convention as the benchmark sweep.
+      logError("cron.lineup_shadow_failed", { error: err?.message || String(err) });
+      return res.status(200).json({ ok: false, mode, error: err?.message || "lineup_shadow_failed" });
     }
   }
 

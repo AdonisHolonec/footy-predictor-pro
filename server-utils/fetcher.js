@@ -2,6 +2,7 @@ import { createClient } from "@vercel/kv";
 import { logError, logWarn } from "./observability/logger.js";
 import { bumpCacheStat, bumpCounter, cacheStatsKey, recordObservation } from "./observability/metricsStore.js";
 import { parseRateLimitHeaders, rateLimitTelemetryFields } from "./observability/rateLimitHeaders.js";
+import { takeUpstreamCall } from "./upstreamBudget.js";
 import { createUpstreamGate, isProviderRateLimited, readGateConfig } from "./upstreamGate.js";
 export { recordObservation };
 
@@ -415,6 +416,11 @@ export async function getDailyCacheStats(dateISO = getTodayISO()) {
   }
 }
 
+/**
+ * @param {{ shouldCache?: Function, fresh?: boolean }} [options]
+ *   `fresh` reads the provider directly and writes nothing back, so a background
+ *   observer can see the current value without changing what Predict will read.
+ */
 export async function getWithCache(endpoint, paramsObj, ttlSeconds, options = {}) {
   const primary = resolveUpstream();
   if (!primary.key) {
@@ -424,22 +430,27 @@ export async function getWithCache(endpoint, paramsObj, ttlSeconds, options = {}
   const cacheKey = buildCacheKey(endpoint, paramsObj);
   const fetchUrl = buildFetchUrl(primary.baseUrl, endpoint, paramsObj);
   const shouldCacheFn = typeof options?.shouldCache === "function" ? options.shouldCache : null;
+  const fresh = options?.fresh === true;
+  // A cached reader must never join a fresh fetch: its result would go unsaved.
+  const inflightKey = fresh ? `fresh:${cacheKey}` : cacheKey;
 
-  try {
-    const cacheStarted = Date.now();
-    const cached = await kv.get(cacheKey);
-    const cacheMs = Date.now() - cacheStarted;
-    if (cached) {
-      localCacheStats.hits += 1;
-      void bumpDailyCacheStats({ hit: true });
+  if (!fresh) {
+    try {
+      const cacheStarted = Date.now();
+      const cached = await kv.get(cacheKey);
+      const cacheMs = Date.now() - cacheStarted;
+      if (cached) {
+        localCacheStats.hits += 1;
+        void bumpDailyCacheStats({ hit: true });
+        void recordObservation("cache", { durationMs: cacheMs, ok: true });
+        return { ok: true, fromCache: true, data: cached, cacheKey, cacheMs };
+      }
       void recordObservation("cache", { durationMs: cacheMs, ok: true });
-      return { ok: true, fromCache: true, data: cached, cacheKey, cacheMs };
+    } catch (err) {
+      void recordObservation("cache", { durationMs: 0, ok: false, failureKind: "cache" });
+      logWarn("cache.read_failed", { endpoint, error: err?.message || "kv_read" });
+      // KV read failure → proceed to network
     }
-    void recordObservation("cache", { durationMs: cacheMs, ok: true });
-  } catch (err) {
-    void recordObservation("cache", { durationMs: 0, ok: false, failureKind: "cache" });
-    logWarn("cache.read_failed", { endpoint, error: err?.message || "kv_read" });
-    // KV read failure → proceed to network
   }
 
   // C10 global hard stop: serve cache only; never burn remaining upstream quota.
@@ -465,10 +476,19 @@ export async function getWithCache(endpoint, paramsObj, ttlSeconds, options = {}
     // fail-open on classifier/KV errors so predict can still run
   }
 
-  if (inflight.has(cacheKey)) {
+  if (inflight.has(inflightKey)) {
     localCacheStats.inflightJoins += 1;
     void bumpDailyCacheStats({ inflightJoin: true });
-    return inflight.get(cacheKey);
+    return inflight.get(inflightKey);
+  }
+
+  if (!takeUpstreamCall()) {
+    return {
+      ok: false,
+      error: "Bugetul de cereri al acestei rulări este epuizat; cererea nu a fost trimisă.",
+      reason: "scope_budget_exhausted",
+      fromCache: false
+    };
   }
 
   const promise = (async () => {
@@ -531,7 +551,7 @@ export async function getWithCache(endpoint, paramsObj, ttlSeconds, options = {}
             ...gateLogFields()
           });
         }
-        const retry = await gatedFetch(attempt.upstreamCfg);
+        const retry = takeUpstreamCall() ? await gatedFetch(attempt.upstreamCfg) : { refused: true, waitedMs: 0 };
         if (retry.refused) {
           logGateEventThrottled("api.limiter_refused", { endpoint, waitedMs: retry.waitedMs, duringRetry: true });
         } else {
@@ -550,7 +570,7 @@ export async function getWithCache(endpoint, paramsObj, ttlSeconds, options = {}
       const notSubscribed = messageRaw.includes("not subscribed") || errorsRaw.includes("not subscribed");
       if ((!attempt.res.ok || notSubscribed) && notSubscribed) {
         const fallback = resolveFallbackUpstream(primary.provider);
-        if (fallback?.key) {
+        if (fallback?.key && takeUpstreamCall()) {
           // S2: the one retry path this client has. Counting it makes "retry count"
           // observable; the retry behaviour itself is unchanged.
           void bumpCounter("api_upstream_fallback");
@@ -600,7 +620,7 @@ export async function getWithCache(endpoint, paramsObj, ttlSeconds, options = {}
       }
 
       const ttl = Math.max(30, Number(ttlSeconds) || 300);
-      const allowCache = shouldCacheFn ? Boolean(shouldCacheFn(json)) : true;
+      const allowCache = !fresh && (shouldCacheFn ? Boolean(shouldCacheFn(json)) : true);
       if (allowCache) {
         try {
           const writeStarted = Date.now();
@@ -630,11 +650,11 @@ export async function getWithCache(endpoint, paramsObj, ttlSeconds, options = {}
       logError("api.upstream_exception", { endpoint, error: err.message, durationMs: apiMs });
       return { ok: false, error: err.message, fromCache: false, apiMs };
     } finally {
-      inflight.delete(cacheKey);
+      inflight.delete(inflightKey);
     }
   })();
 
-  inflight.set(cacheKey, promise);
+  inflight.set(inflightKey, promise);
   return promise;
 }
 
