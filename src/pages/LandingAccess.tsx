@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import AuthLinkNotice from "../components/AuthLinkNotice";
 import PricingCampaignBanner, { PlanCampaignPrice } from "../components/ux/PricingCampaignBanner";
 import { BRAND_IMAGES, LANDING_PREVIEW_LOGOS } from "../constants/brandAssets";
+import { SUBSCRIPTIONS_TEMPORARILY_DISABLED } from "../constants/featureGates";
 import { PRICING_CAMPAIGN } from "../constants/pricingCampaign";
 import { useLocale } from "../context/LocaleContext";
 import Badge from "../design-system/Badge";
@@ -144,10 +145,6 @@ export default function LandingAccess() {
               <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)]">
                 {t("landing.previewEyebrow")}
               </p>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-[var(--fp-success)]">
-                <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[var(--fp-success)]" aria-hidden />
-                {t("landing.previewLive")} {t("landing.previewMinute")}
-              </span>
             </div>
             <div className="mt-1 flex items-center gap-1.5">
               <img
@@ -226,6 +223,12 @@ export default function LandingAccess() {
           </header>
 
           {PRICING_CAMPAIGN.active ? <PricingCampaignBanner /> : null}
+          {SUBSCRIPTIONS_TEMPORARILY_DISABLED ? (
+            <Card padding="sm" data-testid="landing-plans-closed">
+              <p className="text-sm font-semibold text-[var(--fp-text)]">{t("landing.plansClosedTitle")}</p>
+              <p className="mt-1 text-sm text-[var(--fp-text-muted)]">{t("landing.plansClosedBody")}</p>
+            </Card>
+          ) : null}
 
           <div className="grid gap-2 sm:grid-cols-3">
             {(
@@ -329,7 +332,15 @@ export default function LandingAccess() {
                     </li>
                   ))}
                 </ul>
-                <div className="mt-auto pt-3">{plan.cta}</div>
+                <div className="mt-auto pt-3">
+                  {plan.key !== "free" && SUBSCRIPTIONS_TEMPORARILY_DISABLED ? (
+                    <p className="flex min-h-[var(--fp-touch)] items-center text-sm font-semibold text-[var(--fp-text-muted)]">
+                      {t("landing.planUnavailable")}
+                    </p>
+                  ) : (
+                    plan.cta
+                  )}
+                </div>
               </Card>
             ))}
           </div>

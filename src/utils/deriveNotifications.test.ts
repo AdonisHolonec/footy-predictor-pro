@@ -16,6 +16,9 @@ function baseRow(over: Partial<PredictionRow> = {}): PredictionRow {
   } as PredictionRow;
 }
 
+/** 60% needs 1.67; the market offers 1.70. */
+const GOOD_PRICE = { pick: "Peste 2.5", family: "Over/Under", confidence: 60, odd: 1.7 } as PredictionRow["recommended"];
+
 const NOW = new Date("2026-07-21T17:00:00Z").getTime();
 
 describe("deriveNotifications", () => {
@@ -59,8 +62,8 @@ describe("deriveNotifications", () => {
     expect(result).toHaveLength(0);
   });
 
-  it("surfaces a detected value bet regardless of watchlist status", () => {
-    const row = baseRow({ id: 2, valueBet: { detected: true, ev: 7.5 } as PredictionRow["valueBet"] });
+  it("surfaces a pick whose odds beat our minimum, regardless of watchlist status", () => {
+    const row = baseRow({ id: 2, recommended: GOOD_PRICE });
     const result = deriveNotifications({
       predictions: [row],
       history: [],
@@ -68,7 +71,21 @@ describe("deriveNotifications", () => {
       now: NOW
     });
     expect(result).toHaveLength(1);
-    expect(result[0]).toMatchObject({ id: "value-2", kind: "value", ev: 7.5 });
+    expect(result[0]).toMatchObject({ id: "value-2", kind: "value", odd: 1.7, minOdd: 1.67 });
+  });
+
+  it("does not trust valueBet.detected: a price below our minimum raises nothing", () => {
+    const row = baseRow({
+      id: 3,
+      valueBet: { detected: true, ev: 12 } as PredictionRow["valueBet"],
+      recommended: { ...GOOD_PRICE, odd: 1.25 } as PredictionRow["recommended"]
+    });
+    expect(deriveNotifications({ predictions: [row], history: [], watchlistFixtureIds: [], now: NOW })).toEqual([]);
+  });
+
+  it("raises nothing for market families whose probabilities have not held up", () => {
+    const row = baseRow({ id: 4, recommended: { ...GOOD_PRICE, family: "Corners" } as PredictionRow["recommended"] });
+    expect(deriveNotifications({ predictions: [row], history: [], watchlistFixtureIds: [], now: NOW })).toEqual([]);
   });
 
   it("surfaces a live fixture with a shifting momentum trend above the confidence floor", () => {
@@ -172,7 +189,7 @@ describe("deriveNotifications", () => {
       lambdas: { home: 1.5, away: 1.1 },
       score: { home: 0, away: 1, minute: 70 }
     });
-    const valueRow = baseRow({ id: 16, valueBet: { detected: true, ev: 4 } as PredictionRow["valueBet"] });
+    const valueRow = baseRow({ id: 16, recommended: GOOD_PRICE });
     const result = deriveNotifications({
       predictions: [swingRow, valueRow],
       history: [],
@@ -231,7 +248,7 @@ describe("deriveNotifications", () => {
 
   it("orders groups as upcoming kickoffs, then value bets, then settled results", () => {
     const kickoffRow = baseRow({ id: 10, kickoff: "2026-07-21T18:00:00Z" });
-    const valueRow = baseRow({ id: 20, valueBet: { detected: true, ev: 3 } as PredictionRow["valueBet"] });
+    const valueRow = baseRow({ id: 20, recommended: GOOD_PRICE });
     const settledEntry: HistoryEntry = {
       ...baseRow({ id: 30 }),
       savedAt: "2026-07-21T16:30:00Z",

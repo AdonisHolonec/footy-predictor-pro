@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadBillingConfig } from "../../../services/billingService";
 import type { PredictionRow, User } from "../../../types";
+import { beatsMinimumPrice } from "../../../utils/priceComparison";
 
 type NotificationPrefsPatch = Partial<{
   safe: boolean;
@@ -64,7 +65,7 @@ export function useAccountActions({ user, session, preds, setStatus, updateNotif
 
   useEffect(() => {
     const safeCount = preds.filter((row) => !row.insufficientData && Number(row.recommended?.confidence) >= 70).length;
-    const valueCount = preds.filter((row) => row.valueBet?.detected).length;
+    const valueCount = preds.filter(beatsMinimumPrice).length;
     setAlertsPreview({ safe: safeCount, value: valueCount });
   }, [preds]);
 

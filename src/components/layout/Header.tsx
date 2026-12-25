@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import BrandArtboard from "../BrandArtboard";
-import { ModelPulseStrip, ModelPulseWave } from "../SignalLab";
+import { ModelPulseStrip } from "../SignalLab";
 import { BRAND_IMAGES } from "../../constants/brandAssets";
 import { inferSeason, localCalendarDateKey } from "../../utils/appUtils";
 import type { ModelPulse } from "../../types/index";
@@ -35,7 +35,6 @@ export default function Header({ date, modelPulse, children, childrenRight }: He
           <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[var(--fp-text-muted)]">
             Strat analitic editorial: modele calibrate, context xG și edge-uri de valoare — fără hype de cote.
           </p>
-          <ModelPulseWave status="OPTIMAL CALIBRATION" className="mt-4 max-w-3xl" />
           <div className="mt-2.5 flex flex-wrap gap-2">
             <ModelPulseStrip status={modelPulse.status} tone={modelPulse.tone} />
           </div>

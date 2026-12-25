@@ -27,6 +27,11 @@ function minimumOdd(probabilityPct: number): number {
   return Math.ceil(10000 / probabilityPct - 1e-9) / 100;
 }
 
+/** The offered odds clear our minimum, on a market whose probabilities have held up. */
+export function beatsMinimumPrice(row: PredictionRow): boolean {
+  return comparePrice(row)?.status === "edge";
+}
+
 export function comparePrice(row: PredictionRow): PriceComparison | null {
   // After kickoff the stored price is history, not an offer.
   if (isFixtureInPlay(row.status) || isFinalStatus(row.status)) return null;
