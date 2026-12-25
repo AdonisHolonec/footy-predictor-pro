@@ -1,6 +1,6 @@
 
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "../services/productEvents";
 
 import CollapsiblePanel from "../design-system/CollapsiblePanel";
@@ -12,7 +12,7 @@ import { translateInsufficientReason } from "../i18n/labels";
 
 import { outcomeTextClass, specialBetLiveAdjustmentBadge } from "../utils/specialBet";
 
-import MatchDecisionBlock from "./matchModal/MatchDecisionBlock";
+import PickCard from "./matchModal/PickCard";
 import TeamSnapshotCard from "./matchModal/TeamSnapshotCard";
 import LeagueStandingsTable from "./matchModal/LeagueStandingsTable";
 import { ProbBar } from "./matchModal/ProbBar";
@@ -20,7 +20,6 @@ import { useMatchModalModel } from "./matchModal/useMatchModalModel";
 import OverviewHero from "./matchModal/OverviewHero";
 import AnalysisPanels from "./matchModal/AnalysisPanels";
 import DerivedMarketsPanels from "./matchModal/DerivedMarketsPanels";
-import WhyThisPickPanel from "./matchModal/WhyThisPickPanel";
 import XgCard from "./matchModal/XgCard";
 import ChangeBump from "./match/ChangeBump";
 import MatchPitch from "./match/MatchPitch";
@@ -30,6 +29,9 @@ import LiveLayer from "./matchModal/LiveLayer";
 import { partsGate, type DetailPart } from "./matchModal/detailParts";
 import { formatLiveMinute } from "./matchCard/derivations";
 import { readChances } from "../utils/matchChances";
+import { matchFacts, matchHeadline } from "../utils/matchFacts";
+import { useLocale } from "../context/LocaleContext";
+import Button from "../design-system/Button";
 import { isFixtureInPlay } from "../utils/appUtils";
 
 export type MatchModalProps = {
@@ -74,8 +76,8 @@ export type MatchModalProps = {
  */
 export type { DetailPart };
 
-/** Stable id so the Why trigger's aria-controls always resolves to its region. */
-const WHY_PANEL_ID = "detail-why-panel";
+/** Stable id so the details button's aria-controls always resolves to its region. */
+const DETAILS_ID = "match-details";
 
 export default function MatchModal({
   match,
@@ -100,7 +102,7 @@ export default function MatchModal({
   }, [openedFixtureId, presentation]);
   const {
     awayColor, clamp100, closeBtnRef, confPct, confidenceCategory, correctScoreCandidates,
-    decisionBenchmark, decisionPrice, decisionRationale, dq, edgeScore,
+    decisionPrice, dq, edgeScore,
     effectiveAccessTier, ext, finalPickResult, firstHalfPick, firstHalfVerdict,
     hasExactConfidence, hasFinalScore, hasLiveScore, hasNumericScore, homeColor, htGoalsActual,
     isFocus, isFreeLike, isPremiumLike, kickoffDate, modalRef, recommendedLabel,
@@ -109,13 +111,18 @@ export default function MatchModal({
     specialCombinedTone, specialLegCount, standingsRows, tr, xgData
   } = model;
 
+  const { locale } = useLocale();
   /*
-    WHY THIS PICK is closed on open. The card must answer "what is the bet" at a
-    glance; the reasoning is one deliberate click away, the same depth-on-demand the
-    tiers inside it already use. Declared above the insufficientData early return so
-    hook order never depends on the data.
+    Everything past the verdict is one tap away and mounts only then. Declared above
+    the insufficientData early return so hook order never depends on the data.
   */
-  const [whyOpen, setWhyOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const detailsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!detailsOpen) return;
+    const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    detailsRef.current?.scrollIntoView?.({ block: "start", behavior: still ? "auto" : "smooth" });
+  }, [detailsOpen]);
 
   if (match.insufficientData) {
     const table = match.leagueStandings;
@@ -206,7 +213,9 @@ export default function MatchModal({
   }
 
   const isInPlay = isFixtureInPlay(match.status);
-  const showChances = !isInPlay && !hasFinalScore && !hasLiveScore && readChances(match.probs) != null;
+  // The clock counts too: a late status must not present pre-match chances and odds as current.
+  const started = isInPlay || hasFinalScore || hasLiveScore || kickoffDate.getTime() <= Date.now();
+  const chances = started ? null : readChances(match.probs);
   const liveMinute = formatLiveMinute(match.score?.minute, match.score?.extra);
   const kickoffTime = new Date(match.kickoff).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   // In play with no score yet: "vs", never the kickoff time — the match has started.
@@ -229,10 +238,7 @@ export default function MatchModal({
           ? `${tr("list.fullTimeShort")} · ${tr("history.loss")}`
           : tr("list.fullTimeShort")
       : kickoffDate.toLocaleDateString([], { day: "2-digit", month: "2-digit" });
-  const whyFactors = (match.explanation?.reasons ?? [])
-    .map((r) => (typeof r?.label === "string" ? r.label.trim() : ""))
-    .filter((label) => label && label !== decisionRationale)
-    .slice(0, 3);
+  const facts = matchFacts(match, tr, locale);
   const hasTicket = canShowSpecialBet && hasExactConfidence && specialBetLegs.length >= 2;
   const specialBetPreview =
     hasTicket && specialBetCombinedOdd
@@ -282,10 +288,15 @@ export default function MatchModal({
           : "fp-readable relative max-h-[min(92dvh,100%)] w-full max-w-lg overflow-y-auto rounded-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] shadow-fp-lg lg:max-w-5xl"
       }
     >
-        {/* 1 · HEADER — orientation only: who, score-or-kickoff, status. ≤ 64 px. */}
+        {/* 1 · HEADER: who, score or kickoff, status. Before the match the pitch below
+            says who plays, so only Close floats over it. */}
         <header
           data-layer="header"
-          className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-[var(--fp-border)] bg-fp-bg-card/95 px-3 backdrop-blur-md sm:h-16 sm:px-4"
+          className={`sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 px-3 sm:h-16 sm:px-4 ${
+            chances
+              ? "pointer-events-none -mb-14 justify-end sm:-mb-16 [&>*]:pointer-events-auto"
+              : "border-b border-[var(--fp-border)] bg-fp-bg-card/95 backdrop-blur-md"
+          }`}
         >
           <h2 id="match-modal-title" className="sr-only">
             {match.teams.home} {tr("common.vs")} {match.teams.away}
@@ -293,118 +304,67 @@ export default function MatchModal({
           <p id="match-modal-desc" className="sr-only">
             {statusLabel} · {centreLabel}
           </p>
-          <div className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-x-1.5">
-            <img src={match.logos?.home} alt="" className="h-6 w-6 shrink-0 object-contain" />
-            <span className="truncate text-[13px] font-semibold text-[var(--fp-text)] sm:text-sm" data-slot="home">
-              {match.teams.home}
-            </span>
-            <span className="flex flex-col items-center px-1 leading-none">
-              <span
-                data-slot="centre"
-                className={`font-mono text-sm font-bold tabular-nums sm:text-base ${
-                  isInPlay ? "text-[var(--fp-live)]" : "text-[var(--fp-text)]"
-                }`}
-              >
-                <ChangeBump value={centreLabel}>{centreLabel}</ChangeBump>
+          {!chances && (
+            <div className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-x-1.5">
+              <img src={match.logos?.home} alt="" className="h-6 w-6 shrink-0 object-contain" />
+              <span className="truncate text-[13px] font-semibold text-[var(--fp-text)] sm:text-sm" data-slot="home">
+                {match.teams.home}
               </span>
-              <span
-                data-slot="status"
-                className={`mt-0.5 flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tabular-nums ${
-                  isInPlay ? "text-[var(--fp-live)]" : "text-[var(--fp-text-muted)]"
-                }`}
-              >
-                {isInPlay && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--fp-live)] motion-safe:animate-pulse" />}
-                {statusLabel}
+              <span className="flex flex-col items-center px-1 leading-none">
+                <span
+                  data-slot="centre"
+                  className={`font-mono text-sm font-bold tabular-nums sm:text-base ${
+                    isInPlay ? "text-[var(--fp-live)]" : "text-[var(--fp-text)]"
+                  }`}
+                >
+                  <ChangeBump value={centreLabel}>{centreLabel}</ChangeBump>
+                </span>
+                <span
+                  data-slot="status"
+                  className={`mt-0.5 flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tabular-nums ${
+                    isInPlay ? "text-[var(--fp-live)]" : "text-[var(--fp-text-muted)]"
+                  }`}
+                >
+                  {isInPlay && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--fp-live)] motion-safe:animate-pulse" />}
+                  {statusLabel}
+                </span>
               </span>
-            </span>
-            <span className="truncate text-right text-[13px] font-semibold text-[var(--fp-text)] sm:text-sm" data-slot="away">
-              {match.teams.away}
-            </span>
-            <img src={match.logos?.away} alt="" className="h-6 w-6 shrink-0 object-contain" />
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {onReport && (
-              /* Narrow screens: the report flag sits in the recommendation card
-                 (UX-I); the header keeps only Close. From `sm` it stays here. */
-              <IconButton
-                shape="round"
-                onClick={onReport}
-                title={tr("predictionReport.cardAction")}
-                aria-label={tr("predictionReport.cardAction")}
-                className="hidden sm:inline-flex"
-                data-slot="header-report"
-              >
-                ⚑
-              </IconButton>
-            )}
-            <IconButton ref={closeBtnRef} shape="round" onClick={onClose} title={tr("match.close")} aria-label={tr("match.close")}>
-              ✕
-            </IconButton>
-          </div>
+              <span className="truncate text-right text-[13px] font-semibold text-[var(--fp-text)] sm:text-sm" data-slot="away">
+                {match.teams.away}
+              </span>
+              <img src={match.logos?.away} alt="" className="h-6 w-6 shrink-0 object-contain" />
+            </div>
+          )}
+          <IconButton
+            ref={closeBtnRef}
+            shape="round"
+            onClick={onClose}
+            title={tr("match.close")}
+            aria-label={tr("match.close")}
+            className={chances ? "bg-[var(--fp-bg-card)] shadow-fp-sm" : ""}
+          >
+            ✕
+          </IconButton>
         </header>
 
-        {/* Pre-match chances: once the match starts they are history, and LIVE takes over. */}
-        {showChances && (
-          <div data-layer="chances">
+        {/* 2 · CHANCES: before kickoff only. Once the match starts they are history. */}
+        {chances && (
+          <div data-layer="chances" className="relative">
             <MatchPitch match={match} size="hero" />
-            <div className="px-4 pt-4">
+            <span className="absolute left-3 top-3 rounded-full bg-[var(--fp-bg-card)] px-3 py-1.5 text-sm font-semibold tabular-nums text-[var(--fp-text)] shadow-fp-sm">
+              <span data-slot="status">{statusLabel}</span>, <span data-slot="centre">{centreLabel}</span>
+            </span>
+            <div className="space-y-4 px-4 pt-5">
+              <h3 className="font-display text-[1.75rem] font-extrabold leading-tight tracking-tight text-[var(--fp-text)]" data-slot="headline">
+                {matchHeadline(match, chances, tr)}
+              </h3>
               <TenMatches match={match} />
             </div>
           </div>
         )}
 
-        <div className="space-y-3 p-3 sm:space-y-4 sm:p-4">
-          {/* 2 · DECISION — recommendation, confidence, odds, value: stated here and
-              nowhere else. The rationale sentence moved to Why. */}
-          <div data-layer="decision">
-            <MatchDecisionBlock
-              pickLabel={recommendedLabel.label}
-              familyKey={recommendedLabel.familyKey}
-              odd={recommendedOdd}
-              confidencePct={hasExactConfidence ? confPct : null}
-              confidenceCategory={confidenceCategory}
-              price={decisionPrice}
-              dataQuality={dq}
-              rationale={null}
-              benchmark={decisionBenchmark}
-              actions={{ watched, onToggleWatch, onReport }}
-              /* WHY THIS PICK — the same three tiers, now owned by the card they
-                 explain rather than competing with it as a sibling block. */
-              why={{
-                label: tr("detail.whyTitle"),
-                panelId: WHY_PANEL_ID,
-                open: whyOpen,
-                onToggle: () => setWhyOpen((v) => !v),
-                content: (
-                  <WhyThisPickPanel tr={tr} summary={decisionRationale} factors={whyFactors}>
-                    <AnalysisPanels
-                      match={match} tr={tr} tab={partsGate(["explanation", "keyFactors", "whyPrediction", "confidence"])}
-                      homeColor={homeColor} awayColor={awayColor}
-                      xgData={xgData} hasFinalScore={hasFinalScore}
-                      recommendedLabel={recommendedLabel}
-                      firstHalfPick={firstHalfPick} firstHalfVerdict={firstHalfVerdict}
-                      correctScoreCandidates={correctScoreCandidates}
-                    />
-                  </WhyThisPickPanel>
-                )
-              }}
-            />
-          </div>
-
-          {/* 3 · xG — the model's shot-quality read, in the slot the explanation card
-              used to hold. The card is not new: it is the existing `xg` part of
-              AnalysisPanels (XGPerformanceBar + the two luck badges, fed by the same
-              `xgData`), which until now was only reachable through Advanced and so was
-              invisible to every default account. It renders HERE and nowhere else — the
-              Advanced gate below no longer lists `xg`, so exactly one exists. */}
-          <div data-layer="xg">
-            <XgCard match={match} tr={tr} xgData={xgData} />
-          </div>
-
-          {/* 4 · LIVE — only while the existing live-state semantics say so. Compact
-              strip by default; timeline and stats behind one disclosure. */}
-          {/* The two existing live predicates, unchanged: the strip follows hasLiveScore,
-              Momentum follows isFixtureInPlay (PR #139). The layer exists when either does. */}
+        <div className="flex-1 space-y-4 p-4">
+          {/* 3 · LIVE: the strip follows hasLiveScore, Momentum follows isFixtureInPlay. */}
           {(hasLiveScore || isInPlay) && (
             <LiveLayer
               match={match}
@@ -415,11 +375,40 @@ export default function MatchModal({
             />
           )}
 
-          {/* 5 · MARKETS — collapsed; families expand independently. The entitlement
+          {/* 4 · DECISION: the pick, its odds and whether they are worth it. */}
+          <div data-layer="decision">
+            <PickCard
+              pickLabel={recommendedLabel.label}
+              familyKey={recommendedLabel.familyKey}
+              odd={recommendedOdd}
+              confidencePct={hasExactConfidence ? confPct : null}
+              confidenceCategory={confidenceCategory}
+              price={decisionPrice}
+              started={started}
+            />
+          </div>
+
+          {/* 5 · FACTS: a few plain sentences, written from data in the reader's language. */}
+          {facts.length > 0 && (
+            <p data-layer="facts" className="text-base leading-relaxed text-[var(--fp-text)]">
+              {facts.join(" ")}
+            </p>
+          )}
+
+          {/* 6 · xG: only when there is an estimate. */}
+          <div data-layer="xg" className="empty:hidden">
+            <XgCard match={match} tr={tr} xgData={xgData} />
+          </div>
+
+          {/* 7 · DETAILS: markets, explanation, ticket, context, model. */}
+          {detailsOpen && (
+          <div id={DETAILS_ID} ref={detailsRef} role="region" aria-label={tr("detail.detailsTitle")} className="scroll-mt-16 space-y-3" data-layer="details">
+          {/* MARKETS — collapsed; families expand independently. The entitlement
               boundary is the section badge + one CTA, not a padlock per cell. */}
           <div data-layer="markets">
             <CollapsiblePanel
               compact
+              defaultOpen
               title={tr("detail.marketsTitle")}
               subtitle={tr("detail.marketsSub")}
               badge={
@@ -491,7 +480,23 @@ export default function MatchModal({
             </CollapsiblePanel>
           </div>
 
-          {/* 6 · SPECIAL BET — a secondary product: one collapsed row with a preview. */}
+          {/* The full explanation behind the pick, and how much data it rests on. */}
+          <div data-layer="why">
+            <CollapsiblePanel compact title={tr("detail.whyTitle")} subtitle={tr("detail.dataQuality", { n: Math.round(Math.max(0, Math.min(1, dq)) * 100) })}>
+              <div className="space-y-3">
+                <AnalysisPanels
+                  match={match} tr={tr} tab={partsGate(["explanation", "keyFactors", "whyPrediction", "confidence"])}
+                  homeColor={homeColor} awayColor={awayColor}
+                  xgData={xgData} hasFinalScore={hasFinalScore}
+                  recommendedLabel={recommendedLabel}
+                  firstHalfPick={firstHalfPick} firstHalfVerdict={firstHalfVerdict}
+                  correctScoreCandidates={correctScoreCandidates}
+                />
+              </div>
+            </CollapsiblePanel>
+          </div>
+
+          {/* SPECIAL BET — a secondary product: one collapsed row with a preview. */}
           <div data-layer="specialBet">
             <CollapsiblePanel compact title={tr("detail.ticketTitle")} subtitle={specialBetPreview}>
               <OverviewHero
@@ -516,7 +521,7 @@ export default function MatchModal({
             </CollapsiblePanel>
           </div>
 
-          {/* 7 · CONTEXT — collapsed: standings & form, and conditions only when present. */}
+          {/* CONTEXT — collapsed: standings & form, and conditions only when present. */}
           {(showStandingsBlock || hasConditions) && (
             <div data-layer="context">
               <CollapsiblePanel compact title={tr("detail.contextTitle")} subtitle={tr("detail.contextSub")}>
@@ -568,7 +573,7 @@ export default function MatchModal({
             </div>
           )}
 
-          {/* 8 · ADVANCED — model internals. Absent unless Account says otherwise. */}
+          {/* ADVANCED — model internals. Absent unless Account says otherwise. */}
           {showModelInternals && (
             <div data-layer="advanced">
               <CollapsiblePanel compact title={tr("detail.advancedTitle")} subtitle={tr("detail.advancedSub")}>
@@ -861,7 +866,35 @@ export default function MatchModal({
               </CollapsiblePanel>
             </div>
           )}
+          {onReport && (
+            <Button variant="ghost" className="w-full" onClick={onReport} data-slot="report">
+              {tr("predictionReport.cardAction")}
+            </Button>
+          )}
+          </div>
+          )}
         </div>
+
+        <footer
+          data-layer="actions"
+          className="sticky bottom-0 z-20 flex shrink-0 gap-2.5 border-t border-[var(--fp-border)] bg-[var(--fp-bg-card)] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3"
+        >
+          {onToggleWatch && !hasFinalScore && (
+            <Button className="min-h-[3.25rem] flex-1 rounded-full text-base" onClick={onToggleWatch} data-slot="follow">
+              <ChangeBump value={watched}>{watched ? `✓ ${tr("detail.following")}` : tr("detail.follow")}</ChangeBump>
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            className={`min-h-[3.25rem] rounded-full text-base ${onToggleWatch && !hasFinalScore ? "" : "flex-1"}`}
+            onClick={() => setDetailsOpen((open) => !open)}
+            aria-expanded={detailsOpen}
+            aria-controls={DETAILS_ID}
+            data-slot="details-toggle"
+          >
+            {tr(detailsOpen ? "detail.detailsClose" : "detail.detailsOpen")}
+          </Button>
+        </footer>
     </Overlay>
   );
 }

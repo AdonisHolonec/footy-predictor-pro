@@ -85,10 +85,9 @@ function renderDetail(overrides: Record<string, unknown> = {}, props: Record<str
   return { onClose };
 }
 
+const FUTURE = { kickoff: new Date(Date.now() + 3 * HOUR).toISOString() };
+const openDetails = () => fireEvent.click(document.querySelector("[data-slot='details-toggle']")!);
 const layer = (name: string) => document.querySelector(`[data-layer="${name}"]`) as HTMLElement | null;
-/** WHY lives inside the Decision card now: one quiet trigger, one region it controls. */
-const whyToggle = () => layer("decision")!.querySelector("[data-slot='decision-why-toggle']") as HTMLButtonElement;
-const whyPanel = () => document.querySelector("[data-slot='decision-why-panel']") as HTMLElement | null;
 const layers = () => [...document.querySelectorAll("[data-layer]")].map((el) => el.getAttribute("data-layer"));
 /** CollapsiblePanel names = title + subtitle, so match on the title as a prefix. */
 const startsWith = (ns: string, key: string) => new RegExp(`^(${esc(E[ns][key])}|${esc(R[ns][key])})`);
@@ -99,19 +98,21 @@ const visibleDisclosures = () =>
 const LIVE = { status: "2H", score: { home: 1, away: 0, minute: 67 } };
 
 describe("UX-C · order and defaults", () => {
-  it("[2] renders the layers in the approved order: header, the chances, then the decision", () => {
-    renderDetail();
+  it("[2] opens on the answer: chances, pick, facts, actions; the rest is one tap away", () => {
+    renderDetail(FUTURE);
+    expect(layers()).toEqual(["header", "chances", "decision", "facts", "xg", "actions"]);
+    openDetails();
     const order = layers();
-    expect(order.slice(0, 4)).toEqual(["header", "chances", "decision", "xg"]);
-    // WHY is no longer a layer of its own. It is the same three tiers, now a disclosure
-    // the Decision card owns, so the reason never competes with the pick it explains.
-    expect(order).not.toContain("why");
-    expect(layer("decision")!.querySelector("[data-slot='decision-why-toggle']")).toBeTruthy();
-    expect(order.indexOf("markets")).toBeGreaterThan(order.indexOf("xg"));
-    expect(order.indexOf("specialBet")).toBeGreaterThan(order.indexOf("markets"));
-    expect(order.indexOf("context")).toBeGreaterThan(order.indexOf("specialBet"));
-    expect(order).not.toContain("live");
-    expect(order).not.toContain("advanced");
+    expect(order.slice(5)).toEqual(["details", "markets", "why", "specialBet", "context", "actions"]);
+    const toggle = document.querySelector("[data-slot='details-toggle']")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(document.getElementById(toggle.getAttribute("aria-controls")!)).toBe(layer("details"));
+  });
+
+  it("drops the pre-match chances once kickoff has passed, even if the status is late", () => {
+    renderDetail({ status: "NS", kickoff: new Date(Date.now() - HOUR).toISOString() });
+    expect(layer("chances")).toBeNull();
+    expect(layer("decision")!.textContent).toMatch(new RegExp(`${R.price.before}|${E.price.before}`));
   });
 
   it("[1] header is compact: crests, names, score-or-kickoff, status — no referee, no pick, no odds", () => {
@@ -136,24 +137,12 @@ describe("UX-C · order and defaults", () => {
     expect(d.querySelectorAll("[title*='Risk'], [title*='Risc']")).toHaveLength(0);
   });
 
-  it("[6][7] Why: closed on open, inside the Decision card; expanded it shows the summary with factors and the deep explanation still collapsed", () => {
-    renderDetail();
-    const toggle = whyToggle();
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(document.querySelector("[data-slot='why-summary']")).toBeNull();
-
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    const w = whyPanel()!;
-    // The trigger must actually point at the region it reveals, not just look open.
-    expect(toggle.getAttribute("aria-controls")).toBe(w.id);
-    expect(w.querySelector("[data-slot='why-summary']")?.textContent).toBe("Both attacks average over 1.6 goals a game.");
-    expect(disclosure("detail", "whyFactors").getAttribute("aria-expanded")).toBe("false");
-    expect(disclosure("detail", "whyDeep").getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(disclosure("detail", "whyFactors"));
-    const items = [...w.querySelectorAll("[data-slot='why-factors'] li")].map((li) => li.textContent);
-    expect(items).toHaveLength(3);
-    expect(items).not.toContain("Both attacks average over 1.6 goals a game.");
+  it("[6][7] Facts are written from data in the reader's language, never the engine's English labels", () => {
+    renderDetail(FUTURE);
+    expect(layer("facts")!.textContent).toBe("Estimăm 2,7 goluri în total.");
+    expect(document.body.textContent).not.toMatch(/Both attacks average/);
+    openDetails();
+    expect(disclosure("detail", "whyTitle").getAttribute("aria-expanded")).toBe("false");
   });
 
   it("[6] xG is a card of its own in the default view, not a panel behind Advanced", () => {
@@ -170,19 +159,13 @@ describe("UX-C · order and defaults", () => {
     expect(document.querySelector("[data-slot='xg-card']")).toBeNull();
   });
 
-  it("[11][13][14] Markets, Special Bet and Context are collapsed by default", () => {
+  it("[11][12][13][14] details: Markets open with its families closed; the rest closed", () => {
     renderDetail();
-    for (const key of ["marketsTitle", "ticketTitle", "contextTitle"]) {
-      expect(disclosure("detail", key).getAttribute("aria-expanded")).toBe("false");
-    }
+    openDetails();
+    expect(disclosure("detail", "marketsTitle").getAttribute("aria-expanded")).toBe("true");
+    for (const key of ["whyTitle", "ticketTitle", "contextTitle"]) expect(disclosure("detail", key).getAttribute("aria-expanded")).toBe("false");
     expect(document.querySelector("table")).toBeNull();
-  });
-
-  it("[12] market families expand independently inside Markets", () => {
-    renderDetail();
-    fireEvent.click(disclosure("detail", "marketsTitle"));
-    const m = layer("markets")!;
-    const families = [...m.querySelectorAll("button[aria-expanded]")].slice(1);
+    const families = [...layer("markets")!.querySelectorAll("button[aria-expanded]")].slice(1);
     expect(families.length).toBeGreaterThanOrEqual(3);
     fireEvent.click(families[0]);
     expect(families[0].getAttribute("aria-expanded")).toBe("true");
@@ -191,11 +174,13 @@ describe("UX-C · order and defaults", () => {
 
   it("[15] Context shows the referee only when present, never an 'unavailable' row", () => {
     renderDetail();
+    openDetails();
     fireEvent.click(disclosure("detail", "contextTitle"));
     fireEvent.click(disclosure("detail", "conditionsTitle"));
     expect(layer("context")!.textContent).toMatch(/Michael Oliver/);
     cleanup();
     renderDetail({ referee: null, leagueStandings: undefined, teamContext: undefined });
+    openDetails();
     expect(layer("context")).toBeNull();
     expect(document.body.textContent).not.toMatch(/unavailable|nedisponibil|n\/a/i);
   });
@@ -207,13 +192,13 @@ describe("UX-C · Live layer", () => {
     expect(layer("live")).toBeNull();
   });
 
-  it("[9][10] is present in play, right after xG, compact by default, details behind one disclosure", () => {
+  it("[9][10] is present in play, right after the header, compact by default, details behind one disclosure", () => {
     renderDetail({
       ...LIVE,
       momentum: { homeMomentum: 60, awayMomentum: 40, dominantTeam: "home", trend: "up", confidence: 70, history: [] }
     });
     const order = layers();
-    expect(order.indexOf("live")).toBe(order.indexOf("xg") + 1);
+    expect(order.indexOf("live")).toBe(1);
     expect(screen.queryAllByTestId("momentum-root")).toHaveLength(0);
     // UX-D: Momentum, events and stats are separate disclosures; Momentum is the one holding the timeline.
     const details = disclosure("card", "momentum");
@@ -247,8 +232,9 @@ describe("UX-C · Advanced and engineering copy", () => {
 
   it("[17] Advanced appears, last and collapsed, when showModelInternals is on", () => {
     renderDetail({}, { showModelInternals: true });
+    openDetails();
     const order = layers();
-    expect(order[order.length - 1]).toBe("advanced");
+    expect(order[order.length - 2]).toBe("advanced");
     const adv = disclosure("detail", "advancedTitle");
     expect(adv.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(adv);
@@ -270,15 +256,11 @@ describe("UX-C · single source for each fact", () => {
     expect(text.match(/1\.80/g)?.length).toBe(1);
     expect(text.match(/72/g)?.length).toBe(1);
     expect(layer("header")!.textContent).not.toMatch(/2\.5/);
-    // Why is closed on open, so the default view cannot restate anything through it —
-    // and opened, it still never repeats the odds or the confidence stated above it.
-    expect(whyPanel()).toBeNull();
-    fireEvent.click(whyToggle());
-    expect(whyPanel()!.textContent).not.toMatch(/1\.80|72/);
   });
 
   it("[13] Special Bet: one collapsed row, the builder only on expand", () => {
     renderDetail();
+    openDetails();
     const row = disclosure("detail", "ticketTitle");
     expect(row.getAttribute("aria-expanded")).toBe("false");
     expect(layer("specialBet")!.querySelectorAll("button")).toHaveLength(1);
@@ -288,6 +270,7 @@ describe("UX-C · single source for each fact", () => {
 describe("UX-C · accessibility and layout", () => {
   it("[24] every disclosure is a button with aria-expanded, aria-controls and a label", () => {
     renderDetail(LIVE);
+    openDetails();
     const buttons = [...document.querySelectorAll("button[aria-expanded]")];
     expect(buttons.length).toBeGreaterThanOrEqual(4);
     for (const b of buttons) {
@@ -306,12 +289,11 @@ describe("UX-C · accessibility and layout", () => {
     expect(desc.textContent).toMatch(/1–0/);
   });
 
-  it("[22] mobile: one sticky band inside the sheet and no nested scroll container", () => {
+  it("[22] mobile: only the header and the actions stick and no nested scroll container", () => {
     renderDetail(LIVE);
     const panel = document.querySelector("[role='dialog']")!;
     const sticky = [...panel.querySelectorAll("[class*='sticky']")];
-    expect(sticky).toHaveLength(1);
-    expect(sticky[0].getAttribute("data-layer")).toBe("header");
+    expect(sticky.map((e) => e.getAttribute("data-layer"))).toEqual(["header", "actions"]);
     const nested = [...panel.querySelectorAll("[class*='overflow-y-auto']")].filter((el) => el !== panel);
     expect(nested).toHaveLength(0);
   });
@@ -324,7 +306,7 @@ describe("UX-C · accessibility and layout", () => {
   });
 
   it("[25] every new label exists in RO and EN and is translated", () => {
-    for (const key of ["whyTitle", "whyFactors", "whyDeep", "eventsTitle", "statsTitle", "marketsTitle", "ticketTitle", "contextTitle", "conditionsTitle", "advancedTitle"]) {
+    for (const key of ["whyTitle", "follow", "detailsOpen", "eventsTitle", "statsTitle", "marketsTitle", "ticketTitle", "contextTitle", "conditionsTitle", "advancedTitle"]) {
       expect(E.detail[key], key).toBeTypeOf("string");
       expect(R.detail[key], key).toBeTypeOf("string");
       if (key !== "contextTitle") expect(E.detail[key], key).not.toBe(R.detail[key]);

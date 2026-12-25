@@ -77,9 +77,10 @@ function mount(r: PredictionRow) {
 }
 
 const q = (sel: string) => document.querySelector(sel);
-const header = () => q('[data-layer="header"]');
-const centre = () => header()?.querySelector('[data-slot="centre"]') ?? null;
-const statusSlot = () => header()?.querySelector('[data-slot="status"]') ?? null;
+// Before kickoff the time sits on the pitch, not in the header.
+const slot = (name: string) => q(`[data-layer="header"] [data-slot="${name}"], [data-layer="chances"] [data-slot="${name}"]`);
+const centre = () => slot("centre");
+const statusSlot = () => slot("status");
 const obs = (r: PredictionRow, nowMs = Date.now()) => ({
   runningScore: hasRunningScore(r, nowMs),
   scorePrinted: /\d+–\d+/.test(centre()?.textContent || ""),

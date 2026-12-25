@@ -119,6 +119,7 @@ Values live in `src/design-system/tokens.css`, per theme. Light accent `#5b2be0`
 - **No official kit.** No crest, sponsor, maker or season design: those need a licence. A club without an entry gets a neutral shirt, never a guess.
 - `MatchPitch` (zones), `TenMatches` ("out of 10 matches like this one") and `TeamShirt` live in `src/components/match/`. All render nothing when a chance is missing.
 - Pre-match chances disappear at kickoff; the live layer takes over.
+- Match Detail opens on the answer: pitch, headline, ten matches, `PickCard`, a few facts, then Follow and All markets. Everything else mounts behind that second button. Facts (`src/utils/matchFacts.ts`) are written from data in the reader's language; the engine's own labels stay in the full explanation. Live comes first once the match starts.
 - Today: cards (`DeckCard`) put good prices first, then the clearest favourites; `PriceNewsStrip` says "none" only when prices could be checked; `ChanceRow` lists what is to come by league.
 
 ## Typography

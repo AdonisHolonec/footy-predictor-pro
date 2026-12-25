@@ -16,7 +16,6 @@ import { listSpecialBetCandidates, pickSpecialBetLegs, outcomeTextClass, special
 import { resolveCardMarketOutcome } from "../../utils/cardMarketOutcome";
 import { fetchWithAuth } from "../../utils/apiAuth";
 import { formatRecommendedPick } from "../../utils/formatRecommendation";
-import type { BenchmarkConsensus } from "./MatchDecisionBlock";
 import { deriveRecommendedOdd, isFinalStatus } from "./helpers";
 
 type UseMatchModalModelArgs = {
@@ -106,21 +105,6 @@ export function useMatchModalModel(args: UseMatchModalModelArgs) {
   const decisionPrice = comparePrice(match);
 
   /** First plain-language reason from the Explanation engine — never a formula. */
-  const decisionRationale = (() => {
-    const label = match.explanation?.reasons?.[0]?.label;
-    if (typeof label === "string" && label.trim()) return label.trim();
-    const sentence = match.explanation?.reasoning?.[0];
-    if (typeof sentence === "string" && sentence.trim()) return sentence.trim();
-    return null;
-  })();
-
-  /**
-   * Prediction Benchmark placeholder (api/backtest?view=benchmark-*). Intentionally
-   * null until the feature ships: the consensus row is omitted entirely when this is
-   * absent, so the block degrades gracefully rather than showing an empty slot.
-   */
-  const decisionBenchmark: BenchmarkConsensus | null = null;
-
   const pr = match.probs;
   const clamp100 = (n: number) => Math.max(0, Math.min(100, n));
   const ext = {
@@ -201,7 +185,7 @@ export function useMatchModalModel(args: UseMatchModalModelArgs) {
 
   return {
     awayColor, clamp100, closeBtnRef, confPct, confidenceCategory, correctScoreCandidates,
-    decisionBenchmark, decisionPrice, decisionRationale, detailTab, dq, edgeScore,
+    decisionPrice, detailTab, dq, edgeScore,
     effectiveAccessTier, ext, finalPickResult, firstHalfPick, firstHalfVerdict,
     hasExactConfidence, hasFinalScore, hasLiveScore, hasNumericScore, homeColor, htGoalsActual,
     isFocus, isFreeLike, isPremiumLike, kickoffDate, modalRef, recommendedLabel,

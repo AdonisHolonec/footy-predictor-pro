@@ -73,10 +73,12 @@ function renderDetail(overrides: Record<string, unknown> = {}, props: Record<str
       {...props}
     />
   );
+  // Markets (open by default there), ticket and context live behind the details button.
+  fireEvent.click(document.querySelector("[data-slot='details-toggle']")!);
 }
 const layer = (name: string) => document.querySelector(`[data-layer="${name}"]`) as HTMLElement | null;
 const open = (ns: string, key: string) => fireEvent.click(screen.getByRole("button", { name: startsWith(ns, key) }));
-const openMarkets = () => open("detail", "marketsTitle");
+const openMarkets = () => expect(screen.getByRole("button", { name: startsWith("detail", "marketsTitle") }).getAttribute("aria-expanded")).toBe("true");
 /** The Cards family disclosure inside Markets (title "Cartonașe" / "Cards"). */
 const cardsDisclosure = () =>
   [...layer("markets")!.querySelectorAll("button[aria-expanded]")].filter((b) =>
