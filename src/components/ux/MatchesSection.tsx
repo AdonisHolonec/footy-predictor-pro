@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import type { CardMarketValidations, PredictionRow } from "../../types";
 import { useLocale } from "../../context/LocaleContext";
 import { predictSurfaceProps, type PredictAction } from "./predictState";
@@ -10,6 +10,8 @@ import Skeleton from "../../design-system/Skeleton";
 import MatchList from "./MatchList";
 import MatchListRow, { type MarketFocus } from "./MatchListRow";
 import type { MatchesSubFilter } from "./appNav";
+import { isFixtureInPlay, localCalendarDateKey } from "../../utils/appUtils";
+import { groupByLeague } from "../../utils/todayDeck";
 import {
   MARKET_FAMILY,
   MARKET_FILTERS,
@@ -21,13 +23,13 @@ import {
 
 type AccessTier = UpgradeTier | "free" | string;
 
-/** Chip label and full market name, per option. "all" reuses the segment's own "Toate". */
-const MARKET_COPY: Record<MarketFilter, { label: string; name: string }> = {
-  all: { label: "dash.filterAll", name: "dash.filterAll" },
-  gg: { label: "dash.marketGg", name: "dash.marketGgName" },
-  o15ft: { label: "dash.marketO15Ft", name: "dash.marketO15FtName" },
-  o25ft: { label: "dash.marketO25Ft", name: "dash.marketO25FtName" },
-  o15fh: { label: "dash.marketO15Fh", name: "dash.marketO15FhName" }
+/** What the list is ordered by, per option. */
+const MARKET_NAME: Record<MarketFilter, string> = {
+  all: "dash.marketNone",
+  gg: "dash.marketGgName",
+  o15ft: "dash.marketO15FtName",
+  o25ft: "dash.marketO25FtName",
+  o15fh: "dash.marketO15FhName"
 };
 
 type Props = {
@@ -64,14 +66,12 @@ type Props = {
 };
 
 /**
- * Matches — the main scan surface (UX-B).
+ * Matches — every match of the day, in direction D.
  *
- * Primary control: All | Live | Favorites, a real segment of ONE list. Live is
- * a filter here, not a destination: choosing it narrows the rows and leaving it
- * restores exactly the segment the user had before — nothing resets on the way
- * in or out. "Top picks" (confidence-ranked) is the fourth, optional segment
- * value; search, leagues, the date range and Refresh act on this list, so
- * they live here.
+ * Kickoff order reads by league, with the matches in play first. A ranked view
+ * (top picks, or one market's chance) stays one list: its order is the point.
+ * On the page: which rows (All | Live | Favourites | Top picks) and search.
+ * Everything a first-time visitor does not need sits behind "Filters".
  */
 export default function MatchesSection({
   matches,
@@ -95,8 +95,9 @@ export default function MatchesSection({
   const { t } = useLocale();
   const mode = matchesFilter === "live" ? "live" : "all";
 
-  const marketLabel = t(MARKET_COPY[marketFilter].label);
-  const marketName = t(MARKET_COPY[marketFilter].name);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersId = useId();
+  const marketName = t(MARKET_NAME[marketFilter]);
   /*
     What each row shows while a market is selected. Built once per list/market
     change rather than per row per render, and keyed by fixture id so the row
@@ -110,7 +111,7 @@ export default function MatchesSection({
       const probability = marketProbability(row, marketFilter);
       if (probability === null) continue;
       focus.set(Number(row.id), {
-        label: marketLabel,
+        label: marketName,
         name: marketName,
         familyKey: MARKET_FAMILY[marketFilter],
         probability,
@@ -118,7 +119,7 @@ export default function MatchesSection({
       });
     }
     return focus;
-  }, [matches, marketFilter, marketLabel, marketName]);
+  }, [matches, marketFilter, marketName]);
   /*
     The list is empty BECAUSE of the market only when there were rows to rank.
     Otherwise the segment's own empty state is the true one (no live games, no
@@ -126,20 +127,31 @@ export default function MatchesSection({
   */
   const emptiedByMarket = isMarketKey(marketFilter) && marketBaseCount > 0 && !matches.length;
 
+  const ranked = isMarketKey(marketFilter) || matchesFilter === "picks";
+  const groups = useMemo(() => {
+    if (ranked) return [{ league: "", rows: matches }];
+    const inPlay = matches.filter((row) => isFixtureInPlay(row.status));
+    const rest = groupByLeague(matches.filter((row) => !isFixtureInPlay(row.status)));
+    return inPlay.length ? [{ league: t("dash.inPlayNow"), rows: inPlay }, ...rest] : rest;
+  }, [matches, ranked, t]);
+  const severalDays = useMemo(() => new Set(matches.map((row) => localCalendarDateKey(new Date(row.kickoff)))).size > 1, [matches]);
+  const hasFilters = Boolean(onSetMarketFilter || onOpenLeagues || onRefresh);
+
   return (
     <section className="space-y-4">
       <header>
-        <h1 className="font-display text-xl font-semibold tracking-tight text-[var(--fp-text)] sm:text-[length:var(--fp-hero)]">
+        <h1 className="font-display text-[length:var(--fp-hero)] font-extrabold leading-tight tracking-tight text-[var(--fp-text)]">
           {t("nav.matches")}
         </h1>
-        <p className="mt-0.5 text-xs text-[var(--fp-text-muted)] sm:text-sm">
-          {mode === "live" ? t("dash.liveSub") : t("dash.matchesSub")}
-        </p>
+        <p className="mt-1 text-base text-[var(--fp-text-muted)]">{t(mode === "live" ? "dash.liveSub" : "dash.matchesSub")}</p>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2" data-testid="matches-controls">
+      <div className="max-w-full overflow-x-auto scrollbar-none" data-testid="matches-controls">
         <SegmentedControl
           mode="toggle"
+          size="touch"
+          className="w-max !flex-nowrap"
+          optionClassName="px-3 text-sm"
           options={(
             [
               ["all", "dash.filterAll"],
@@ -157,37 +169,8 @@ export default function MatchesSection({
         />
       </div>
 
-      {onSetMarketFilter && (
-        /*
-          Its own container, not a fifth-to-ninth button inside matches-controls:
-          it answers a different question (rank by which market) from the segment
-          (which rows), and the two combine. It scrolls rather than wraps — a
-          wrapped second line would push the list down by a row as the labels
-          grow — and `max-w-full` keeps the scroller inside the page, so the
-          viewport itself never scrolls sideways. `scrollbar-none` is the repo's
-          cross-engine utility; the Firefox-only arbitrary value is not.
-        */
-        <div className="max-w-full overflow-x-auto scrollbar-none" data-testid="matches-market-filter">
-          <SegmentedControl
-            mode="toggle"
-            aria-label={t("dash.marketFilterLabel")}
-            className="w-max"
-            options={MARKET_FILTERS.map((id) => ({
-              value: id,
-              label: t(MARKET_COPY[id].label),
-              title:
-                id === "all"
-                  ? t("dash.filterTitle", { label: t(MARKET_COPY[id].label) })
-                  : t("dash.marketFilterTitle", { label: t(MARKET_COPY[id].name) })
-            }))}
-            value={marketFilter}
-            onChange={(id) => onSetMarketFilter(id)}
-          />
-        </div>
-      )}
-
-      {(onSearchChange || onOpenLeagues || onRefresh) && (
-        <div className="flex flex-wrap items-center gap-2" data-testid="matches-scope">
+      {(onSearchChange || hasFilters) && (
+        <div className="flex items-center gap-2" data-testid="matches-scope">
           {onSearchChange && (
             <>
               <label className="sr-only" htmlFor="matches-search">
@@ -200,40 +183,87 @@ export default function MatchesSection({
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={t("shell.searchTeams")}
-                className="h-9 min-w-[8rem] flex-[1_1_10rem] rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg)] px-2.5 text-sm font-medium text-[var(--fp-text)] placeholder:text-[var(--fp-text-faint)] sm:max-w-[16rem]"
+                className="h-11 min-w-0 flex-1 rounded-full border border-[var(--fp-border-strong)] bg-[var(--fp-bg-card)] px-4 text-base text-[var(--fp-text)] placeholder:text-[var(--fp-text-muted)] sm:max-w-[22rem]"
               />
             </>
           )}
-          {onOpenLeagues && (
-            <Button size="sm" variant="secondary" onClick={onOpenLeagues} className="touch-target" aria-label={t("shell.filterLeagues")}>
-              {t("shell.leagues")}
-            </Button>
-          )}
-          {onRefresh && (
+          {hasFilters && (
             <Button
-              size="sm"
-              variant="ghost"
-              loading={refreshBusy}
-              onClick={onRefresh}
-              className="touch-target ml-auto"
-              aria-label={t("shell.refreshPredictions")}
-              aria-busy={refreshBusy}
+              variant="secondary"
+              onClick={() => setFiltersOpen((open) => !open)}
+              className="h-11 shrink-0"
+              aria-expanded={filtersOpen}
+              aria-controls={filtersId}
             >
-              {t("shell.refresh")}
+              {t("dash.filters")}
             </Button>
           )}
         </div>
       )}
 
+      {hasFilters && filtersOpen && (
+        <div id={filtersId} className="space-y-4 rounded-[var(--fp-radius-lg)] bg-[var(--fp-bg-card)] p-4 shadow-fp-sm">
+          {onSetMarketFilter && (
+            <div className="space-y-2" data-testid="matches-market-filter">
+              <p className="text-base font-semibold text-[var(--fp-text)]">{t("dash.marketFilterLabel")}</p>
+              <SegmentedControl
+                mode="toggle"
+                frame="bare"
+                size="touch"
+                aria-label={t("dash.marketFilterLabel")}
+                className="flex-wrap !gap-2"
+                optionClassName="border border-[var(--fp-border-strong)] px-3 text-sm"
+                options={MARKET_FILTERS.map((id) => ({ value: id, label: t(MARKET_NAME[id]) }))}
+                value={marketFilter}
+                onChange={(id) => onSetMarketFilter(id)}
+              />
+            </div>
+          )}
+          {(onOpenLeagues || onRefresh) && (
+            <div className="flex flex-wrap gap-2">
+              {onOpenLeagues && (
+                <Button variant="secondary" onClick={onOpenLeagues} className="h-11" aria-label={t("shell.filterLeagues")}>
+                  {t("shell.leagues")}
+                </Button>
+              )}
+              {onRefresh && (
+                <Button
+                  variant="ghost"
+                  loading={refreshBusy}
+                  onClick={onRefresh}
+                  className="h-11"
+                  aria-label={t("shell.refreshPredictions")}
+                  aria-busy={refreshBusy}
+                >
+                  {t("shell.refresh")}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {isMarketKey(marketFilter) && (
+        /* With the panel closed, the order would otherwise have no visible reason. */
+        <p className="flex flex-wrap items-center gap-x-3 text-base text-[var(--fp-text)]" data-testid="matches-ranked-by">
+          {t("dash.marketFilterTitle", { label: marketName })}
+          <button
+            type="button"
+            onClick={() => onSetMarketFilter?.("all")}
+            className="min-h-11 font-semibold text-[var(--fp-accent)] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]"
+          >
+            {t("dash.marketReset")}
+          </button>
+        </p>
+      )}
+
       {!matches.length && loading ? (
         <div className="overflow-hidden rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)]" aria-hidden>
           {Array.from({ length: 6 }).map((_, idx) => (
-            <div key={idx} className="flex h-[72px] items-center gap-3 border-b border-[var(--fp-border)] px-3 last:border-b-0">
-              <Skeleton className="h-3 w-9" />
-              <Skeleton className="h-6 w-6 rounded-full" />
-              <Skeleton className="h-3 flex-1" />
-              <Skeleton className="h-6 w-6 rounded-full" />
-              <Skeleton className="hidden h-3 w-24 sm:block" />
+            <div key={idx} className="flex h-[92px] items-center gap-3 border-b border-[var(--fp-border)] px-3 last:border-b-0">
+              <Skeleton className="h-8 w-8" />
+              <Skeleton className="h-6 flex-1" />
+              <Skeleton className="h-8 w-8" />
             </div>
           ))}
         </div>
@@ -292,19 +322,27 @@ export default function MatchesSection({
           }
         />
       ) : (
-        <MatchList label={mode === "live" ? t("dash.filterLive") : t("nav.matches")}>
-          {matches.map((row) => (
-            <MatchListRow
-              key={row.id}
-              row={row}
-              marketValidations={marketValidationsByFixtureId.get(Number(row.id)) ?? row.cardMarketValidations ?? null}
-              watched={isWatched(Number(row.id))}
-              onToggleWatch={() => onToggleWatch(Number(row.id))}
-              onOpen={() => onOpenMatch(row)}
-              marketFocus={focusByFixtureId?.get(Number(row.id)) ?? null}
-            />
-          ))}
-        </MatchList>
+        groups.map((group) => (
+          <div key={group.league} className="space-y-2">
+            {group.league && (
+              <h2 className="font-display text-[length:var(--fp-section)] font-bold text-[var(--fp-text)]">{group.league}</h2>
+            )}
+            <MatchList label={group.league || t("nav.matches")}>
+              {group.rows.map((row) => (
+                <MatchListRow
+                  key={row.id}
+                  row={row}
+                  marketValidations={marketValidationsByFixtureId.get(Number(row.id)) ?? row.cardMarketValidations ?? null}
+                  watched={isWatched(Number(row.id))}
+                  onToggleWatch={() => onToggleWatch(Number(row.id))}
+                  onOpen={() => onOpenMatch(row)}
+                  marketFocus={focusByFixtureId?.get(Number(row.id)) ?? null}
+                  showDay={severalDays}
+                />
+              ))}
+            </MatchList>
+          </div>
+        ))
       )}
     </section>
   );

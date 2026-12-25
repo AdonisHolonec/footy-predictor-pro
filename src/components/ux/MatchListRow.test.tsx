@@ -11,7 +11,7 @@ import type { PredictionRow } from "../../types";
 
 /**
  * UX-A — the list row. LIST = scan + selection: one structure for pre-match,
- * live and settled; both crests on every row; the prediction is the only
+ * live and settled; both shirts on every row; the prediction is the only
  * accent; confidence and odds are read, not decorated; everything else lives
  * behind the row in Match Detail.
  */
@@ -58,17 +58,16 @@ function renderRow(r: PredictionRow, props: Record<string, unknown> = {}) {
 const kickoffText = new Date("2026-08-25T17:30:00.000Z").toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
 
 describe("MatchListRow · pre-match", () => {
-  it("[1][11] renders kickoff and 'vs' in the time and centre slots", () => {
+  it("[1][11] renders kickoff in the time slot and nothing between the names", () => {
     const { slot } = renderRow(row());
     expect(slot("time-value")?.textContent).toBe(kickoffText);
-    expect(slot("score")?.textContent).toMatch(either("common", "vs"));
-    expect(slot("score")?.textContent).not.toMatch(/\d/);
+    expect(slot("score")).toBeNull();
   });
 
-  it("in play with a null score prints 'vs' — never null–null (live-state audit, case B)", () => {
+  it("in play with a null score shows no score — never null–null (live-state audit, case B)", () => {
     const { slot } = renderRow(row({ status: "1H", score: { home: null, away: null, minute: 12 } }));
-    expect(slot("score")?.textContent).toMatch(either("common", "vs"));
-    expect(slot("score")?.textContent).not.toMatch(/null|\d/);
+    expect(slot("score")).toBeNull();
+    expect(slot("teams")?.textContent).not.toMatch(/null/);
     expect(slot("time")?.textContent).toMatch(/12/);
   });
 
@@ -77,13 +76,17 @@ describe("MatchListRow · pre-match", () => {
     expect(slot("score")?.textContent).toMatch(/0–0/);
   });
 
-  it("[4][5] shows both team badges from the existing logo source, same size", () => {
-    const { li } = renderRow(row());
-    const badges = li.querySelectorAll("[data-team-badge='image']");
-    expect(badges).toHaveLength(2);
-    expect((badges[0] as HTMLImageElement).src).toContain("arsenal");
-    expect((badges[1] as HTMLImageElement).src).toContain("chelsea");
-    expect(badges[0].className).toBe(badges[1].className);
+  it("[4][5] shows both clubs' shirts, and the chances as a split bar", () => {
+    const { li, slot } = renderRow(row());
+    expect([...li.querySelectorAll("[data-shirt]")].map((n) => n.getAttribute("data-shirt"))).toEqual(["Arsenal", "Chelsea"]);
+    expect([...slot("chances")!.children].map((n) => n.textContent)).toEqual(["50", "25", "25"]);
+    expect(li.querySelector("button")!.getAttribute("aria-label")).toMatch(/Arsenal 50%, (Egal|Draw) 25%, Chelsea 25%/);
+  });
+
+  it("draws no bar when a chance is missing, and none in play: those were the chances before kickoff", () => {
+    expect(renderRow(row({ probs: { p1: 50, pX: null, p2: 25 } })).slot("chances")).toBeNull();
+    cleanup();
+    expect(renderRow(row({ status: "2H", score: { home: 1, away: 0, minute: 67 } })).slot("chances")).toBeNull();
   });
 
   it("[6][7][8] shows prediction, confidence and odds", () => {
@@ -124,12 +127,6 @@ describe("MatchListRow · pre-match", () => {
     );
   });
 
-  it("[9] uses a compact chevron as the details affordance, not a sentence", () => {
-    const { slot } = renderRow(row());
-    expect(slot("details")?.textContent?.trim()).toBe("›");
-    expect(slot("details")?.getAttribute("aria-hidden")).toBe("true");
-  });
-
   it("prediction carries the accent and nothing else does", () => {
     const { slot, li } = renderRow(row());
     expect(slot("prediction")?.className).toMatch(/--fp-accent/);
@@ -160,13 +157,11 @@ describe("MatchListRow · live", () => {
     // today by definition and a finished one has no upcoming day. Everything
     // else must be structurally identical across states.
     // The minimum odds follow the same rule: after kickoff there is no offer to compare.
-    const DAY_SLOTS = new Set(["day", "day-separator", "min-odds"]);
+    const DAY_SLOTS = new Set(["day", "min-odds", "score", "chances"]);
     const slotsOf = (root: HTMLElement) =>
       [...root.querySelectorAll("[data-slot]")].map((el) => el.getAttribute("data-slot")).filter((s) => !DAY_SLOTS.has(s || ""));
     const preSlots = slotsOf(pre.li);
     const preClasses = (pre.li.querySelector("button") as HTMLElement).className;
-    const [preBadge] = pre.li.querySelectorAll("[data-team-badge]");
-    const preBadgeClass = preBadge.className;
     cleanup();
     const live = renderRow(liveRow);
     const liveSlots = slotsOf(live.li);
@@ -180,9 +175,6 @@ describe("MatchListRow · live", () => {
         .filter((el) => !["time", "score"].includes(el.getAttribute("data-slot") || "") && !DAY_SLOTS.has(el.getAttribute("data-slot") || ""))
         .map((el) => `${el.getAttribute("data-slot")}:${el.className}`);
     expect(classesOf(live.li)).toEqual(classesOf(pre.li));
-    // Badges keep the same size in play.
-    const [liveBadge] = live.li.querySelectorAll("[data-team-badge]");
-    expect(liveBadge.className).toBe(preBadgeClass);
   });
 
   it("marks live with the live token only, never red/green", () => {
@@ -214,15 +206,14 @@ describe("MatchListRow · fallbacks and settled", () => {
     expect(slot("odds")?.textContent).toBe(E.card.noBookOdd);
   });
 
-  it("[13] keeps the badge slot when a logo is missing or fails to load", () => {
-    const { li } = renderRow(row({ logos: { home: undefined, away: "https://img/chelsea.png" } }));
-    const fallbacks = li.querySelectorAll("[data-team-badge='fallback']");
-    expect(fallbacks).toHaveLength(1);
-    expect(fallbacks[0].textContent).toBe("A");
-    const img = li.querySelector("[data-team-badge='image']") as HTMLImageElement;
-    fireEvent.error(img);
-    expect(li.querySelectorAll("[data-team-badge='fallback']")).toHaveLength(2);
-    expect(li.querySelectorAll("[data-team-badge]")).toHaveLength(2);
+  it("[13] a club without a known shirt shows its crest, and the neutral shirt when that fails to load", () => {
+    const { li } = renderRow(row({ teams: { home: "Luton", away: "Chelsea" } }));
+    const crest = li.querySelector("[data-crest='Luton']") as HTMLImageElement;
+    expect(crest.src).toContain("arsenal");
+    expect(li.querySelectorAll("[data-crest]")).toHaveLength(1);
+    fireEvent.error(crest);
+    expect(li.querySelector("[data-crest]")).toBeNull();
+    expect(li.querySelector("[data-shirt='neutral']")).toBeTruthy();
   });
 
   it("[14] settled: FT in the time slot, score in the centre, outcome token, prediction no longer accented", () => {
@@ -278,28 +269,22 @@ describe("MatchListRow · interaction and accessibility", () => {
   });
 });
 
-describe("MatchListRow · layout grammar (390 / 430 / desktop)", () => {
-  // jsdom has no layout engine; the breakpoint contract is pinned through the
-  // grid grammar: two rows on mobile, one row of six columns from `sm`.
-  it("[17][18] mobile: time and chevron span two rows, decision wraps under the teams", () => {
+describe("MatchListRow · layout grammar", () => {
+  it("puts when and the pick on their own line, beside the teams from lg", () => {
     const { slot } = renderRow(row());
-    expect(slot("time")?.className).toMatch(/row-span-2/);
-    expect(slot("details")?.className).toMatch(/row-span-2/);
-    expect(slot("decision")?.className).toMatch(/col-start-2 row-start-2/);
+    expect(slot("facts")?.className).toMatch(/col-span-3/);
+    expect(slot("facts")?.className).toMatch(/lg:col-span-1/);
+    expect([...slot("facts")!.children].map((n) => n.getAttribute("data-slot"))).toEqual(["time", "prediction", "confidence", "odds"]);
   });
 
-  it("[19] desktop: the decision block dissolves into its own columns", () => {
-    const { slot, li } = renderRow(row());
-    expect(slot("decision")?.className).toMatch(/sm:contents/);
-    expect(li.querySelector("button")?.className).toMatch(/sm:grid-cols-\[/);
-    expect(slot("time")?.className).toMatch(/sm:row-span-1/);
+  it("never cuts a team name", () => {
+    const { slot } = renderRow(row({ teams: { home: "Sepsi OSK Sfantu Gheorghe", away: "Universitatea Craiova" } }));
+    for (const side of ["home", "away"]) expect(slot(side)!.className).not.toMatch(/truncate|nowrap/);
   });
 
-  it("sets no word below 11 px (10 px is reserved for the vs / initial glyphs)", () => {
+  it("sets no text below 14 px", () => {
     const src = readFileSync(join(__dirname, "MatchListRow.tsx"), "utf8");
-    const sizes = [...src.matchAll(/text-\[(\d+)px\]/g)].map((m) => Number(m[1]));
-    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(10);
-    expect(src).not.toMatch(/text-\[[0-9]px\]/);
+    expect(src).not.toMatch(/text-xs|text-\[\d+px\]/);
   });
 });
 
@@ -340,7 +325,7 @@ describe("Home · list-first composition", () => {
 });
 
 describe("Matches · list composition", () => {
-  it("renders every match as a row in one list, no cards, no table", () => {
+  it("renders every match as a row, in play first and then by league, no cards, no table", () => {
     render(
       <MatchesSection
         matches={[row({ id: 1 }), row({ id: 2, status: "2H", score: { home: 0, away: 2, minute: 80 } })]}
@@ -355,7 +340,8 @@ describe("Matches · list composition", () => {
         loading={false}
       />
     );
-    expect(screen.getAllByRole("list")).toHaveLength(1);
+    expect(screen.getAllByRole("list").map((l) => l.getAttribute("aria-label"))).toEqual([expect.stringMatching(either("dash", "inPlayNow")), "Premier League"]);
+    expect(document.querySelector("li[data-match-row]")!.getAttribute("data-match-row")).toBe("live");
     expect(document.querySelectorAll("li[data-match-row]")).toHaveLength(2);
     expect(document.querySelector("table")).toBeNull();
   });

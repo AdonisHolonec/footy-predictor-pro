@@ -1,7 +1,5 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import MatchListRow from "./MatchListRow";
 import { LocaleProvider } from "../../context/LocaleContext";
 import { en } from "../../i18n/en";
@@ -63,7 +61,7 @@ const t = (key: string) => {
   return E[ns][k];
 };
 /** The rendered row resolves its own locale (RO by default); accept either language's string. */
-const either = (key: string) => new RegExp(`^(${E.list[key]}|${R.list[key]})$`);
+const either = (key: string) => new RegExp(`^(${E.list[key]}|${R.list[key]}),$`);
 const DAY = { today: "dayToday", tomorrow: "dayTomorrow", after: "dayAfterTomorrow" } as const;
 
 beforeEach(() => {
@@ -106,23 +104,19 @@ describe("relativeDay — the date source", () => {
 });
 
 describe("MatchListRow — day context", () => {
-  it("1/2. the slot holds day, separator and time: stacked by default, inline from sm", () => {
+  it("1/2. the slot holds the day, then the time, on one line", () => {
     const { slot } = renderRow(row());
     const s = slot("time")!;
-    expect(s.className).toMatch(/\bflex-col\b/);
-    expect(s.className).toMatch(/\bsm:flex-row\b/);
-    expect(s.className).toMatch(/\bjustify-center\b/);
-    expect(s.className).toMatch(/\bsm:justify-start\b/);
+    expect([...s.children].map((c) => c.getAttribute("data-slot"))).toEqual(["day", "time-value"]);
     expect(slot("day")?.textContent).toMatch(either(DAY.today));
     expect(slot("time-value")?.textContent).toBe(time(at(0, 16, 30)));
-    // The "·" exists only on the inline layout.
-    const sep = slot("day-separator")!;
-    expect(sep.textContent).toBe("·");
-    expect(sep.className).toMatch(/\bhidden\b/);
-    expect(sep.className).toMatch(/\bsm:inline\b/);
-    expect(sep.getAttribute("aria-hidden")).toBe("true");
-    // Order: day, separator, time.
-    expect([...s.children].map((c) => c.getAttribute("data-slot"))).toEqual(["day", "day-separator", "time-value"]);
+    expect(s.className).toMatch(/\bwhitespace-nowrap\b/);
+  });
+
+  it("a list of one single day may leave the day to the page, but still speaks it", () => {
+    const { container } = render(<ul><MatchListRow row={row()} onOpen={() => {}} showDay={false} /></ul>);
+    expect(container.querySelector("[data-slot='day']")).toBeNull();
+    expect(container.querySelector("button")!.getAttribute("aria-label")).toMatch(new RegExp(`${E.list.dayToday}|${R.list.dayToday}`));
   });
 
   it("3/4/5/6/7. every row carries a label; same day → same label; +1 → tomorrow; +2 → day after; later → date", () => {
@@ -132,7 +126,7 @@ describe("MatchListRow — day context", () => {
       [at(1, 18, 0), either(DAY.tomorrow)],
       [at(1, 21, 45), either(DAY.tomorrow)],
       [at(2, 18, 15), either(DAY.after)],
-      [at(5, 18, 15), new RegExp(`^${at(5, 18, 15).toLocaleDateString([], { day: "numeric", month: "short" })}$`)]
+      [at(5, 18, 15), new RegExp(`^${at(5, 18, 15).toLocaleDateString([], { day: "numeric", month: "short" })},$`)]
     ];
     for (const [kickoff, expected] of cases) {
       cleanup();
@@ -156,7 +150,6 @@ describe("MatchListRow — day context", () => {
       cleanup();
       const { slot, li } = renderRow(row({ status, score: score ?? undefined }));
       expect(slot("day"), status).toBeNull();
-      expect(slot("day-separator"), status).toBeNull();
       expect(slot("time")!.textContent, status).not.toContain(time(at(0, 16, 30)));
       if (expected) expect(slot("time-value")!.textContent, status).toMatch(new RegExp(`^${expected}$|^(${E.list.fullTimeShort}|${R.list.fullTimeShort})$`));
       expect(li.getAttribute("data-match-row"), status).not.toBe("upcoming");
@@ -190,7 +183,7 @@ describe("MatchListRow — day context", () => {
     expect(ftName).toMatch(new RegExp(`(${E.list.fullTimeShort}|${R.list.fullTimeShort}) 2–1`));
     cleanup();
     const pre = renderRow(row({ kickoff: at(1, 18, 0).toISOString() }));
-    const day = pre.slot("day")!.textContent!;
+    const day = pre.slot("day")!.textContent!.replace(",", "");
     expect((pre.button.getAttribute("aria-label") || "").split(day).length - 1).toBe(1);
   });
 
@@ -205,8 +198,6 @@ describe("MatchListRow — day context", () => {
       // Same responsive geometry classes as pre-match (only the colour token differs by design).
       const geometry = (c: string) => c.split(/\s+/).filter((x) => !/fp-live|fp-text-muted/.test(x)).sort().join(" ");
       expect(geometry(s.className)).toBe(geometry(preClass));
-      expect(s.className).toMatch(/\brow-span-2\b/);
-      expect(s.className).toMatch(/\bsm:row-span-1\b/);
     }
   });
 
@@ -225,23 +216,9 @@ describe("MatchListRow — day context", () => {
     expect(homes).toEqual(["H0", "H1", "H2", "H3"]);
   });
 
-  it("9/10/11. no extra row or height: the slot spans the existing two mobile rows, one desktop row, nowrap", () => {
-    const { slot, button } = renderRow(row());
-    const s = slot("time")!;
-    expect(s.className).toMatch(/\brow-span-2\b/);
-    expect(s.className).toMatch(/\bsm:row-span-1\b/);
-    expect(s.className).toMatch(/\bwhitespace-nowrap\b/);
-    expect(s.className).toMatch(/\bleading-none\b/);
-    // Still a two-row mobile grid and a single-row desktop grid — no third row anywhere.
-    expect(button.className).not.toMatch(/row-span-3|grid-rows-3/);
-    // The day is not a separate block outside the time slot.
-    expect(button.querySelectorAll('[data-slot="day"]')).toHaveLength(1);
-    expect(slot("day")!.parentElement).toBe(s);
-  });
-
   it("15. RO and EN labels", () => {
     const ro = renderRow(row({ kickoff: at(1, 18, 0).toISOString() }), "ro");
-    expect(ro.slot("day")?.textContent).toMatch(new RegExp(`^(${R.list.dayTomorrow}|${E.list.dayTomorrow})$`));
+    expect(ro.slot("day")?.textContent).toMatch(new RegExp(`^(${R.list.dayTomorrow}|${E.list.dayTomorrow}),$`));
     for (const key of ["dayToday", "dayTomorrow", "dayAfterTomorrow"]) {
       expect(R.list[key], key).toBeTruthy();
       expect(E.list[key], key).toBeTruthy();
@@ -255,17 +232,10 @@ describe("MatchListRow — day context", () => {
   it("16. the accessible name carries the day exactly once, before the time", () => {
     const { button, slot } = renderRow(row({ kickoff: at(1, 18, 0).toISOString() }));
     const name = button.getAttribute("aria-label") || "";
-    const day = slot("day")!.textContent!;
+    const day = slot("day")!.textContent!.replace(",", "");
     expect(name.split(day).length - 1).toBe(1);
     expect(name).toContain(`${day}, ${time(at(1, 18, 0))}`);
     // Visible spans are inside the labelled button, so they are not read in addition.
     expect(button.getAttribute("aria-label")).toBeTruthy();
-  });
-
-  it("the day label never goes below the 10 px floor the row enforces", () => {
-    const src = readFileSync(join(__dirname, "MatchListRow.tsx"), "utf8");
-    const daySpan = src.slice(src.indexOf('data-slot="day"'), src.indexOf('data-slot="day-separator"'));
-    expect(daySpan).toMatch(/text-\[10px\]/);
-    expect(daySpan).not.toMatch(/text-\[[0-9]px\]/);
   });
 });
