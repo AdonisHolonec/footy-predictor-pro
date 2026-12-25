@@ -1,21 +1,19 @@
 /**
- * Profile view extracted verbatim from UserDashboard.tsx (Sprint 6, step b).
- * Rendering and copy are unchanged; state stays in the page, arrives as props.
+ * Account: who you are, your plan, and your invitations. How the app looks and
+ * behaves lives in Settings; what it tells you, in Notifications.
  */
 
 import type { Dispatch, SetStateAction } from "react";
 import type { AppNavView } from "../../components/ux/appNav";
 import PricingCampaignBanner, { PlanCampaignPrice } from "../../components/ux/PricingCampaignBanner";
 import { useLocale } from "../../context/LocaleContext";
-import Badge from "../../design-system/Badge";
 import SectionHeader from "../../design-system/SectionHeader";
 import Button from "../../design-system/Button";
 import Card from "../../design-system/Card";
 import ReferralCard from "../../components/ux/ReferralCard";
 import DisplayNameCard from "../../components/ux/DisplayNameCard";
-import PushNotificationsCard from "../../components/ux/PushNotificationsCard";
 import type { useAuth } from "../../hooks/useAuth";
-import type { useUiPrefs } from "../../hooks/useUiPrefs";
+import { NavIcon } from "../../components/ux/navIcons";
 import { openBillingPortal, startCheckout } from "../../services/billingService";
 import SupportEntry from "../../components/support/SupportEntry";
 import { SUBSCRIPTIONS_TEMPORARILY_DISABLED } from "../../constants/featureGates";
@@ -32,7 +30,6 @@ type ProfileViewProps = {
   predictLimitToday: AuthState["predictLimitToday"];
   logout: AuthState["logout"];
   activate24hTrial: AuthState["activate24hTrial"];
-  updateFilters: ReturnType<typeof useUiPrefs>["updateFilters"];
   setStatus: Dispatch<SetStateAction<string>>;
   trialBusy: "premium" | "ultra" | null;
   setTrialBusy: Dispatch<SetStateAction<"premium" | "ultra" | null>>;
@@ -41,10 +38,12 @@ type ProfileViewProps = {
   billingConfigured: boolean;
   formatRemaining: (ms: number) => string;
   handleNav: (view: AppNavView) => void;
-  /** Opens the favourite-leagues drawer (moved here from the global header). */
-  onOpenLeagues?: () => void;
-  showModelInternals: boolean;
+  /** Opens Matches on the favourites segment. */
+  onOpenFavourites: () => void;
 };
+
+const trialUsed = (user: AuthState["user"], tier: "premium" | "ultra") =>
+  Boolean(tier === "premium" ? user?.premium_trial_activated_at : user?.ultra_trial_activated_at);
 
 export default function ProfileView(props: ProfileViewProps) {
   const {
@@ -57,7 +56,6 @@ export default function ProfileView(props: ProfileViewProps) {
     predictLimitToday,
     logout,
     activate24hTrial,
-    updateFilters,
     setStatus,
     trialBusy,
     setTrialBusy,
@@ -66,258 +64,159 @@ export default function ProfileView(props: ProfileViewProps) {
     billingConfigured,
     formatRemaining,
     handleNav,
-    onOpenLeagues,
-    showModelInternals
+    onOpenFavourites
   } = props;
-  const { t, locale, setLocale } = useLocale();
+  const { t } = useLocale();
+  const showQuota = !tierQuotaExempt && predictLimitToday != null;
+  const trials = (["premium", "ultra"] as const).filter((tier) => tier !== userTier && userTier !== "ultra" && !trialUsed(user, tier));
+  const running = (["premium", "ultra"] as const)
+    .map((tier) => ({ tier, ms: tier === "premium" ? trialRemainingTime.premiumMs : trialRemainingTime.ultraMs }))
+    .filter(({ ms }) => ms > 0);
+
+  const go = async (key: "premium" | "ultra" | "portal", open: () => Promise<string>) => {
+    setBillingBusy(key);
+    try {
+      window.location.href = await open();
+    } catch (e: unknown) {
+      setStatus(e instanceof Error ? e.message : t("account.billingFailed"));
+      setBillingBusy(null);
+    }
+  };
+  const startTrial = async (tier: "premium" | "ultra") => {
+    setTrialBusy(tier);
+    try {
+      await activate24hTrial(tier);
+      setStatus(t("account.trial.started", { tier: t(`account.header.tier.${tier}`) }));
+    } catch (e: unknown) {
+      setStatus(e instanceof Error ? e.message : t("account.trial.failed"));
+    } finally {
+      setTrialBusy(null);
+    }
+  };
+
   return (
         <section className="space-y-6">
           <header>
-            <SectionHeader as="h1" size="page" eyebrow={t("nav.account")} title={t("nav.account")} />
+            <SectionHeader as="h1" size="page" title={t("nav.account")} />
           </header>
 
-          <div className="flex items-center gap-3.5 rounded-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-4 shadow-fp-sm">
-            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-[var(--fp-radius)] bg-[var(--fp-accent)] font-display text-xl font-bold text-[var(--fp-on-accent)]">
-              {(user?.email?.[0] || "?").toUpperCase()}
+          {/* Who you are, on which plan, and what is left of today. */}
+          <div className="rounded-[var(--fp-radius-lg)] bg-[var(--fp-accent)] p-5 text-[var(--fp-on-accent)] shadow-fp" data-testid="account-summary">
+            <div className="flex items-center gap-3.5">
+              <span aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[var(--fp-on-accent)] font-display text-2xl font-extrabold text-[var(--fp-accent)]">
+                {(user?.email?.[0] || "?").toUpperCase()}
+              </span>
+              <div className="min-w-0">
+                <p className="font-display text-xl font-extrabold leading-tight">{t("account.header.planAria", { tier: t(`account.header.tier.${userTier}`) })}</p>
+                <p className="mt-0.5 text-base [overflow-wrap:anywhere]">{user?.email}</p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="truncate font-display text-base font-bold text-[var(--fp-text)]">{user?.email}</p>
-              <Badge tone="accent" className="mt-1.5">
-                {userTier}
-              </Badge>
-            </div>
+            {showQuota && (
+              <div className="mt-5">
+                <p className="text-base">
+                  {t("account.quotaToday")}{" "}
+                  <strong className="font-extrabold tabular-nums">{t("account.quotaCount", { used: predictCountToday, limit: predictLimitToday })}</strong>
+                </p>
+                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,currentColor_25%,transparent)]" aria-hidden>
+                  <div
+                    className="h-full rounded-full bg-current"
+                    style={{ width: `${Math.max(0, Math.min(100, (predictCountToday / predictLimitToday) * 100))}%` }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
-          {!tierQuotaExempt && predictLimitToday != null && (
-            <div className="rounded-[var(--fp-radius-lg)] bg-[var(--fp-accent)] p-4 text-[var(--fp-on-accent)] shadow-fp-sm">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] opacity-85">{t("dash.dailyQuota")}</p>
-              <p className="mt-1.5 font-display text-3xl font-bold tracking-tight">
-                {predictCountToday}
-                <span className="text-base font-semibold opacity-70"> / {predictLimitToday} {t("dash.quotaCallsSuffix")}</span>
-              </p>
-              <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-[color-mix(in_srgb,currentColor_25%,transparent)]">
-                <div
-                  className="h-full rounded-full bg-current"
-                  style={{ width: `${Math.max(0, Math.min(100, (predictCountToday / predictLimitToday) * 100))}%` }}
-                />
-              </div>
-            </div>
-          )}
+          <nav aria-label={t("nav.account")} className="overflow-hidden rounded-[var(--fp-radius-lg)] bg-[var(--fp-bg-card)] shadow-fp-sm">
+            <ul className="divide-y divide-[var(--fp-border)]">
+              {(
+                [
+                  ["matches", t("account.favouriteMatches"), onOpenFavourites],
+                  ["notifications", t("nav.notifications"), () => handleNav("notifications")],
+                  ["settings", t("nav.settings"), () => handleNav("settings")]
+                ] as const
+              ).map(([icon, label, open]) => (
+                <li key={icon}>
+                  <button
+                    type="button"
+                    onClick={open}
+                    className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-base font-semibold text-[var(--fp-text)] transition-colors duration-fp ease-fp hover-fine:bg-[var(--fp-bg-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--fp-accent)]"
+                  >
+                    <span className="text-[var(--fp-accent)]"><NavIcon id={icon} /></span>
+                    <span className="flex-1">{label}</span>
+                    <span aria-hidden className="text-2xl leading-none text-[var(--fp-text-muted)]">›</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
           {!tierQuotaExempt && (
-            <Card
-              id="upgrade"
-              className="relative scroll-mt-28 overflow-hidden"
-              data-testid="subscription-card"
-            >
-              {/*
-                TEMPORARY PRODUCT GATE — see constants/featureGates.ts.
-
-                The card keeps its place and its dimensions: collapsing it would
-                leave a hole where people expect their plan controls, and hiding
-                it entirely would read as "this feature is gone" rather than
-                "come back later". So the real content stays mounted and blurs,
-                and the explanation sits sharply on top of it.
-
-                `aria-hidden` plus disabled buttons is what actually blocks the
-                section: blur and opacity are decoration a screen reader cannot
-                see, and a disabled <button> is skipped by Tab. The support CTA
-                lives OUTSIDE this wrapper so it stays reachable.
-
-                NO `aria-disabled` ON THIS CARD. It used to be here, and it was
-                a bug. Card renders a plain <div>, whose implicit role is
-                `generic` — a role that does not support aria-disabled at all,
-                so it bought nothing. What it did do was leak: ARIA-aware
-                consumers treat a disabled ancestor as disabling its
-                descendants, so the support CTA below — the one action
-                deliberately left available — was announced as unavailable, and
-                Playwright refused to click it. The blocking semantics live
-                where they belong: `aria-hidden` on the unavailable content and
-                `disabled` on the three billing controls, neither of which
-                reaches the CTA.
-
-                Nothing here touches Stripe. startCheckout and openBillingPortal
-                are still imported, still wired, still correct — only unreachable.
-              */}
-              <div
-                data-testid="subscription-content"
-                aria-hidden={SUBSCRIPTIONS_TEMPORARILY_DISABLED || undefined}
-                className={SUBSCRIPTIONS_TEMPORARILY_DISABLED ? "select-none blur-[3px]" : undefined}
-              >
-              <h2 className="font-display text-[length:var(--fp-section)] font-semibold">{t("dash.subscription")}</h2>
-              <p className="mt-1 text-sm text-[var(--fp-text-muted)]">{t("dash.subscriptionSub")}</p>
+            <Card id="upgrade" className="scroll-mt-28 space-y-3" data-testid="subscription-card">
+              <h2 className="font-display text-[length:var(--fp-section)] font-bold text-[var(--fp-text)]">{t("dash.subscription")}</h2>
               {isSubscriptionExpired && (
-                <div className="mt-3 flex items-center gap-2 rounded-[var(--fp-radius-sm)] border border-fp-danger/35 bg-fp-danger/10 px-3 py-2.5">
-                  <span className="text-base" aria-hidden>
-                    ⚠️
-                  </span>
-                  <p className="text-sm font-semibold text-[var(--fp-danger)]">{t("dash.subscriptionExpired")}</p>
-                </div>
+                <p className="rounded-[var(--fp-radius-sm)] bg-fp-danger/10 px-3 py-2.5 text-base font-semibold text-[var(--fp-danger)]">
+                  {t("dash.subscriptionExpired")}
+                </p>
               )}
-              <PricingCampaignBanner className="mt-3" />
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <div className="rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--fp-accent)]">Premium</p>
-                  <PlanCampaignPrice tier="premium" />
+              {SUBSCRIPTIONS_TEMPORARILY_DISABLED ? (
+                /*
+                  TEMPORARY PRODUCT GATE, see constants/featureGates.ts. No price and
+                  no purchase control is rendered while it is on: something you cannot
+                  buy is not shown blurred behind a message. The gate is not
+                  entitlement; the plan above stays the account's real plan.
+                */
+                <div className="space-y-3" data-testid="subscription-gate">
+                  <p className="text-base font-semibold text-[var(--fp-text)]">{t("account.subscriptionUnavailable.title")}</p>
+                  <p className="text-base text-[var(--fp-text-muted)]">{t("account.subscriptionUnavailable.message")}</p>
+                  <SupportEntry variant="cta" label={t("account.subscriptionUnavailable.cta")} />
                 </div>
-                <div className="rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--fp-accent)]">Ultra</p>
-                  <PlanCampaignPrice tier="ultra" />
-                </div>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button
-                  disabled={SUBSCRIPTIONS_TEMPORARILY_DISABLED || !billingConfigured || billingBusy !== null}
-                  loading={billingBusy === "premium"}
-                  onClick={async () => {
-                    setBillingBusy("premium");
-                    try {
-                      window.location.href = await startCheckout("premium");
-                    } catch (e: unknown) {
-                      setStatus(e instanceof Error ? e.message : "Checkout Premium eșuat.");
-                      setBillingBusy(null);
-                    }
-                  }}
-                >
-                  {t("pricing.subscribePremium")}
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={SUBSCRIPTIONS_TEMPORARILY_DISABLED || !billingConfigured || billingBusy !== null}
-                  loading={billingBusy === "ultra"}
-                  onClick={async () => {
-                    setBillingBusy("ultra");
-                    try {
-                      window.location.href = await startCheckout("ultra");
-                    } catch (e: unknown) {
-                      setStatus(e instanceof Error ? e.message : "Checkout Ultra eșuat.");
-                      setBillingBusy(null);
-                    }
-                  }}
-                >
-                  {t("pricing.subscribeUltra")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  disabled={SUBSCRIPTIONS_TEMPORARILY_DISABLED || !billingConfigured || billingBusy !== null}
-                  loading={billingBusy === "portal"}
-                  onClick={async () => {
-                    setBillingBusy("portal");
-                    try {
-                      window.location.href = await openBillingPortal();
-                    } catch (e: unknown) {
-                      setStatus(e instanceof Error ? e.message : "Portal billing eșuat.");
-                      setBillingBusy(null);
-                    }
-                  }}
-                >
-                  {t("dash.manageBilling")}
-                </Button>
-              </div>
-              {!billingConfigured && (
-                <p className="mt-3 text-xs text-[var(--fp-text-muted)]">{t("dash.stripeMissing")}</p>
-              )}
-              </div>
-
-              {SUBSCRIPTIONS_TEMPORARILY_DISABLED && (
-                <div
-                  data-testid="subscription-gate"
-                  /*
-                    The registered `fp-bg-card` colour, not the raw token.
-                    Tailwind 3.4 silently drops an opacity modifier composed onto
-                    an arbitrary var() colour: the whole class disappears and the
-                    overlay renders with no background at all, leaving the blurred
-                    content bleeding through the message. tokens.guard.test.ts
-                    exists for exactly that and caught it here.
-                  */
-                  className="absolute inset-0 flex items-center justify-center bg-fp-bg-card/80 p-4"
-                >
-                  {/* Sharp on purpose: the blur belongs to what is unavailable,
-                      never to the sentence explaining why. */}
-                  <div className="max-w-sm space-y-3 text-center">
-                    <Badge tone="warning">{t("account.subscriptionUnavailable.badge")}</Badge>
-                    <p className="font-display text-sm font-semibold text-[var(--fp-text)]">
-                      {t("account.subscriptionUnavailable.title")}
-                    </p>
-                    <p className="text-sm text-[var(--fp-text-muted)]">
-                      {t("account.subscriptionUnavailable.message")}
-                    </p>
-                    {/* The SAME SupportEntry both authenticated trees already
-                        mount — one primary button opening the existing support
-                        dialog. No new route, no new endpoint, no email link. */}
-                    <SupportEntry
-                      variant="cta"
-                      label={t("account.subscriptionUnavailable.cta")}
-                      className="flex justify-center"
-                    />
+              ) : (
+                <div className="space-y-3" data-testid="subscription-content">
+                  <p className="text-base text-[var(--fp-text-muted)]">{t("dash.subscriptionSub")}</p>
+                  <PricingCampaignBanner />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {(["premium", "ultra"] as const).map((tier) => (
+                      <div key={tier} className="rounded-[var(--fp-radius-sm)] bg-[var(--fp-bg-muted)] p-3">
+                        <p className="text-base font-bold text-[var(--fp-text)]">{t(`account.header.tier.${tier}`)}</p>
+                        <PlanCampaignPrice tier={tier} />
+                      </div>
+                    ))}
                   </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button disabled={!billingConfigured || billingBusy !== null} loading={billingBusy === "premium"} onClick={() => void go("premium", () => startCheckout("premium"))}>
+                      {t("pricing.subscribePremium")}
+                    </Button>
+                    <Button variant="secondary" disabled={!billingConfigured || billingBusy !== null} loading={billingBusy === "ultra"} onClick={() => void go("ultra", () => startCheckout("ultra"))}>
+                      {t("pricing.subscribeUltra")}
+                    </Button>
+                    <Button variant="ghost" disabled={!billingConfigured || billingBusy !== null} loading={billingBusy === "portal"} onClick={() => void go("portal", openBillingPortal)}>
+                      {t("dash.manageBilling")}
+                    </Button>
+                  </div>
+                  {!billingConfigured && <p className="text-sm text-[var(--fp-text-muted)]">{t("dash.stripeMissing")}</p>}
                 </div>
               )}
             </Card>
           )}
 
-          {!tierQuotaExempt && (
-            <Card>
-              <h2 className="font-display text-[length:var(--fp-section)] font-semibold">{t("dash.trial24h")}</h2>
-              <p className="mt-1 text-sm text-[var(--fp-text-muted)]">{t("dash.trial24hSub")}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  disabled={trialBusy !== null || !!user?.premium_trial_activated_at || trialRemainingTime.ultraMs > 0}
-                  loading={trialBusy === "premium"}
-                  onClick={async () => {
-                    setTrialBusy("premium");
-                    try {
-                      await activate24hTrial("premium");
-                      setStatus("Trial Premium activat pentru 24h.");
-                    } catch (e: unknown) {
-                      setStatus(e instanceof Error ? e.message : "Nu am putut activa trial Premium.");
-                    } finally {
-                      setTrialBusy(null);
-                    }
-                  }}
-                >
-                  {user?.premium_trial_activated_at
-                    ? t("dash.trialPremiumUsed")
-                    : trialRemainingTime.ultraMs > 0
-                      ? t("dash.trialUltraActive")
-                      : t("dash.trialActivatePremium")}
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={trialBusy !== null || !!user?.ultra_trial_activated_at || trialRemainingTime.premiumMs > 0}
-                  loading={trialBusy === "ultra"}
-                  onClick={async () => {
-                    setTrialBusy("ultra");
-                    try {
-                      await activate24hTrial("ultra");
-                      setStatus("Trial Ultra activat pentru 24h.");
-                    } catch (e: unknown) {
-                      setStatus(e instanceof Error ? e.message : "Nu am putut activa trial Ultra.");
-                    } finally {
-                      setTrialBusy(null);
-                    }
-                  }}
-                >
-                  {user?.ultra_trial_activated_at
-                    ? t("dash.trialUltraUsed")
-                    : trialRemainingTime.premiumMs > 0
-                      ? t("dash.trialPremiumActive")
-                      : t("dash.trialActivateUltra")}
-                </Button>
-              </div>
-              {(trialRemainingTime.premiumMs > 0 || trialRemainingTime.ultraMs > 0) && (
-                <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                  {trialRemainingTime.premiumMs > 0 && (
-                    <Badge tone="accent">
-                      {t("dash.trialPremiumActive")}: {formatRemaining(trialRemainingTime.premiumMs)}
-                    </Badge>
-                  )}
-                  {trialRemainingTime.ultraMs > 0 && (
-                    <Badge tone="warning">
-                      {t("dash.trialUltraActive")}: {formatRemaining(trialRemainingTime.ultraMs)}
-                    </Badge>
-                  )}
+          {/* Only what this account can still try, or is trying now. */}
+          {!tierQuotaExempt && (trials.length > 0 || running.length > 0) && (
+            <Card className="space-y-3" data-testid="trial-card">
+              <SectionHeader as="h2" size="section" title={t("dash.trial24h")} description={t("dash.trial24hSub")} />
+              {running.map(({ tier, ms }) => (
+                <p key={tier} className="text-base font-semibold text-[var(--fp-text)]">
+                  {t(tier === "premium" ? "dash.trialPremiumActive" : "dash.trialUltraActive")}:{" "}
+                  <span className="tabular-nums">{formatRemaining(ms)}</span>
+                </p>
+              ))}
+              {running.length === 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {trials.map((tier) => (
+                    <Button key={tier} variant="secondary" disabled={trialBusy !== null} loading={trialBusy === tier} onClick={() => void startTrial(tier)}>
+                      {t(tier === "premium" ? "dash.trialActivatePremium" : "dash.trialActivateUltra")}
+                    </Button>
+                  ))}
                 </div>
               )}
             </Card>
@@ -331,190 +230,9 @@ export default function ProfileView(props: ProfileViewProps) {
 
           <ReferralCard userId={user?.id ?? null} />
 
-          <PushNotificationsCard userId={user?.id ?? null} />
-
-          <Card className="space-y-3" data-testid="account-preferences">
-            <SectionHeader as="h2" size="section" title={t("account.preferencesTitle")} />
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-semibold text-[var(--fp-text)]">{t("shell.switchLang")}</span>
-              <div className="inline-flex h-11 overflow-hidden rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)]" role="group" aria-label={t("shell.switchLang")}>
-                {(["ro", "en"] as const).map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => setLocale(code)}
-                    aria-pressed={locale === code}
-                    className={`min-w-11 px-3 text-xs font-bold ${
-                      locale === code ? "bg-[var(--fp-accent)] text-[var(--fp-on-accent)]" : "bg-[var(--fp-bg-card)] text-[var(--fp-text-muted)]"
-                    }`}
-                  >
-                    {code === "ro" ? t("shell.langRo") : t("shell.langEn")}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {onOpenLeagues && (
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-semibold text-[var(--fp-text)]">{t("shell.leagues")}</span>
-                <Button size="sm" variant="secondary" onClick={onOpenLeagues} className="touch-target">
-                  {t("shell.filterLeagues")}
-                </Button>
-              </div>
-            )}
-            <label className="flex items-center justify-between gap-3">
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-[var(--fp-text)]">{t("account.modelInternals")}</span>
-                <span className="block text-xs text-[var(--fp-text-muted)]">{t("account.modelInternalsSub")}</span>
-              </span>
-              <input
-                type="checkbox"
-                data-testid="model-internals-toggle"
-                checked={showModelInternals}
-                onChange={(e) => updateFilters({ showModelInternals: e.target.checked })}
-                className="h-5 w-5 shrink-0 accent-[var(--fp-accent)]"
-              />
-            </label>
-          </Card>
-
-          <div className="overflow-hidden rounded-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)]">
-            {!tierQuotaExempt && (
-              <button
-                type="button"
-                onClick={() => document.getElementById("upgrade")?.scrollIntoView({ behavior: "smooth" })}
-                className="flex w-full items-center gap-3 border-b border-[var(--fp-border)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--fp-bg-muted)]"
-              >
-                <span className="text-[var(--fp-accent)]">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="1" y="4" width="22" height="16" rx="2" />
-                    <line x1="1" y1="10" x2="23" y2="10" />
-                  </svg>
-                </span>
-                <span className="text-sm font-bold text-[var(--fp-text)]">{t("dash.subscription")}</span>
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  className="ml-auto text-[var(--fp-text-faint)]"
-                >
-                  <path d="m9 6 6 6-6 6" />
-                </svg>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                handleNav("matches");
-              }}
-              className="flex w-full items-center gap-3 border-b border-[var(--fp-border)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--fp-bg-muted)]"
-            >
-              <span className="text-[var(--fp-accent)]">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-                </svg>
-              </span>
-              <span className="text-sm font-bold text-[var(--fp-text)]">{t("dash.watchlist")}</span>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                className="ml-auto text-[var(--fp-text-faint)]"
-              >
-                <path d="m9 6 6 6-6 6" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNav("statistics")}
-              className="flex w-full items-center gap-3 border-b border-[var(--fp-border)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--fp-bg-muted)]"
-            >
-              <span className="text-[var(--fp-accent)]">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="12" y1="20" x2="12" y2="10" />
-                  <line x1="18" y1="20" x2="18" y2="4" />
-                  <line x1="6" y1="20" x2="6" y2="16" />
-                </svg>
-              </span>
-              <span className="text-sm font-bold text-[var(--fp-text)]">{t("nav.statistics")}</span>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                className="ml-auto text-[var(--fp-text-faint)]"
-              >
-                <path d="m9 6 6 6-6 6" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNav("notifications")}
-              className="flex w-full items-center gap-3 border-b border-[var(--fp-border)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--fp-bg-muted)]"
-            >
-              <span className="text-[var(--fp-accent)]">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                </svg>
-              </span>
-              <span className="text-sm font-bold text-[var(--fp-text)]">{t("nav.notifications")}</span>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                className="ml-auto text-[var(--fp-text-faint)]"
-              >
-                <path d="m9 6 6 6-6 6" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNav("settings")}
-              className="flex w-full items-center gap-3 border-b border-[var(--fp-border)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--fp-bg-muted)]"
-            >
-              <span className="text-[var(--fp-accent)]">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="3" />
-                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-                </svg>
-              </span>
-              <span className="text-sm font-bold text-[var(--fp-text)]">{t("nav.settings")}</span>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                className="ml-auto text-[var(--fp-text-faint)]"
-              >
-                <path d="m9 6 6 6-6 6" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              onClick={() => void logout()}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--fp-bg-muted)]"
-            >
-              <span className="text-[var(--fp-danger)]">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                  <path d="M16 17l5-5-5-5M21 12H9" />
-                </svg>
-              </span>
-              <span className="text-sm font-bold text-[var(--fp-danger)]">{t("dash.logout")}</span>
-            </button>
-          </div>
+          <Button variant="danger" className="w-full sm:w-auto" onClick={() => void logout()}>
+            {t("dash.logout")}
+          </Button>
         </section>
   );
 }

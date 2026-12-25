@@ -42,7 +42,7 @@ export function useFieldIds(id: string | undefined, hasDescription: boolean, has
 
 /** Shared control classes. `glass-input` is the app's existing form surface — see index.css. */
 export const FIELD_CONTROL_CLASS =
-  "glass-input w-full rounded-xl px-3 py-2.5 text-sm text-[var(--fp-text)] outline-none transition duration-fp ease-fp " +
+  "glass-input w-full rounded-xl px-3 py-2.5 text-base text-[var(--fp-text)] outline-none transition duration-fp ease-fp " +
   "focus:ring-2 focus:ring-fp-accent/35 disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Applied on top of the base class when the field is in an error state. */
@@ -58,7 +58,7 @@ export function FieldLabel({
   required?: boolean;
 }) {
   return (
-    <label htmlFor={htmlFor} className="block text-xs font-semibold text-[var(--fp-text-muted)]">
+    <label htmlFor={htmlFor} className="block text-sm font-semibold text-[var(--fp-text)]">
       {children}
       {/* The asterisk is decorative — `required` on the control is what assistive
           tech announces, so repeating it in the accessible name adds noise. */}
@@ -73,7 +73,7 @@ export function FieldLabel({
 
 export function FieldDescription({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} className="mt-1 text-[11px] leading-relaxed text-[var(--fp-text-faint)]">
+    <p id={id} className="mt-1 text-sm text-[var(--fp-text-muted)]">
       {children}
     </p>
   );
@@ -82,7 +82,7 @@ export function FieldDescription({ id, children }: { id: string; children: React
 export function FieldError({ id, children }: { id: string; children: ReactNode }) {
   // role="alert" so the message is announced when it appears after a failed submit.
   return (
-    <p id={id} role="alert" className="mt-1 text-[11px] font-medium text-[var(--fp-danger)]">
+    <p id={id} role="alert" className="mt-1 text-sm font-medium text-[var(--fp-danger)]">
       {children}
     </p>
   );

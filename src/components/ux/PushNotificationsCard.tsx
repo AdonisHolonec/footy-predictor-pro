@@ -39,13 +39,13 @@ export default function PushNotificationsCard({ userId }: { userId: string | nul
   return (
     <Card className="space-y-3" data-testid="push-notifications">
       <SectionHeader as="h2" size="section" title={t("account.push.title")} />
-      <p className="text-sm text-[var(--fp-text-muted)]">{t("account.push.description")}</p>
+      <p className="text-base text-[var(--fp-text-muted)]">{t("account.push.description")}</p>
 
       {notice && <p className="text-sm text-[var(--fp-text)]">{t(notice)}</p>}
 
       {actionable && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--fp-text)]">
+          <span className="inline-flex items-center gap-2 text-base font-semibold text-[var(--fp-text)]">
             <span
               aria-hidden
               className={`h-2 w-2 rounded-full ${status === "on" ? "bg-[var(--fp-accent)]" : "bg-[var(--fp-text-muted)]"}`}
@@ -54,16 +54,15 @@ export default function PushNotificationsCard({ userId }: { userId: string | nul
           </span>
           <div className="flex flex-wrap gap-2">
             {status === "on" && (
-              <Button size="sm" variant="secondary" onClick={() => void test()} disabled={busy} className="touch-target">
+              <Button variant="secondary" onClick={() => void test()} disabled={busy}>
                 {t("account.push.test")}
               </Button>
             )}
             <Button
-              size="sm"
               variant={status === "on" ? "secondary" : "primary"}
               onClick={() => void (status === "on" ? disable() : enable())}
               disabled={busy}
-              className="touch-target"
+             
             >
               {status === "on" ? t("account.push.disable") : t("account.push.enable")}
             </Button>

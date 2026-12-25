@@ -8,6 +8,9 @@ vi.mock("../../../services/billingService", () => ({
 }));
 
 import { useAccountActions } from "./useAccountActions";
+import { ro } from "../../../i18n/ro";
+
+const copy = ro.account as unknown as Record<string, string>;
 
 const baseUser = {
   id: "u1",
@@ -66,7 +69,7 @@ describe("useAccountActions", () => {
     act(() => result.current.setNotifyEmail(true));
     await act(() => result.current.saveNotificationPrefs());
     expect(updateNotificationPreferences).not.toHaveBeenCalled();
-    expect(setStatus).toHaveBeenCalledWith(expect.stringContaining("confirmarea"));
+    expect(setStatus).toHaveBeenCalledWith(copy.emailConsentNeeded);
   });
 
   it("saves the draft and reports success", async () => {
@@ -78,7 +81,7 @@ describe("useAccountActions", () => {
       email: false,
       emailConsentAcknowledged: undefined
     });
-    expect(setStatus).toHaveBeenCalledWith("Preferintele de notificare au fost salvate.");
+    expect(setStatus).toHaveBeenCalledWith(copy.alertsSaved);
     expect(result.current.notifSaveBusy).toBe(false);
   });
 
@@ -104,7 +107,7 @@ describe("useAccountActions", () => {
   it("refuses the data export without a session", async () => {
     const { result, setStatus } = setup({ session: null });
     await act(() => result.current.downloadPersonalDataExport());
-    expect(setStatus).toHaveBeenCalledWith("Export indisponibil: nu exista sesiune activa.");
+    expect(setStatus).toHaveBeenCalledWith(copy.exportNoSession);
     expect(result.current.exportBusy).toBe(false);
   });
 

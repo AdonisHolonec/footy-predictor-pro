@@ -141,7 +141,7 @@ export function useWorkspaceModel() {
   const {
     prefs,
     setLocale: setPrefsLocale,
-    cycleTheme,
+    setTheme,
     toggleWatchlist,
     updateFilters,
     isWatched,
@@ -610,7 +610,7 @@ export function useWorkspaceModel() {
     setMatchSearch,
     t,
     prefs,
-    cycleTheme,
+    setTheme,
     toggleWatchlist,
     updateFilters,
     isWatched,

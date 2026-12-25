@@ -20,43 +20,17 @@ test.describe("profile & account surface", () => {
   });
 
   /*
-    Subscriptions are temporarily unavailable behind a product gate, so this
-    test asserts the gated contract rather than the purchasable one it was
-    written for.
-
-    The distinction it has to keep straight: the gate suspends BUYING a plan.
-    It is not entitlement and it does not downgrade anyone — the tier shown
-    above stays the account's real tier, and both paid plans are still
-    presented here. What changed is that none of it can be acted on.
+    Subscriptions are closed for now behind a product gate. It suspends BUYING a
+    plan; it is not entitlement and downgrades nobody.
   */
-  test("the profile view still presents both paid plans, gated and inert", async ({ page }) => {
+  test("the account keeps its subscription section, closed, with a way to reach us", async ({ page }) => {
     await gotoWorkspace(page);
     await openAccount(page);
 
-    // Gated, not deleted — the section keeps its heading. It lives inside the
-    // aria-hidden wrapper, so it needs includeHidden for the same reason the
-    // controls below do: absent from the accessibility tree, present on the
-    // page, and that is precisely what we mean to assert.
-    await expect(
-      page.getByRole("heading", { name: /abonament/i, includeHidden: true }).first()
-    ).toBeVisible({ timeout: 15_000 });
-
-    // Both paid tiers are still PRESENTED. The product did not stop offering
-    // Premium and Ultra; it stopped selling them for the moment.
-    const content = page.getByTestId("subscription-content");
-    await expect(content).toContainText(/premium/i);
-    await expect(content).toContainText(/ultra/i);
-
-    // ...and neither can be bought right now, nor billing self-managed.
-    const byName = (name: RegExp) => page.getByRole("button", { name, includeHidden: true }).first();
-    await expect(byName(/abonează-te premium/i)).toBeDisabled();
-    await expect(byName(/abonează-te ultra/i)).toBeDisabled();
-    await expect(byName(/gestionează facturarea/i)).toBeDisabled();
-
-    // The explanation the user is actually left with.
+    await expect(page.getByRole("heading", { name: /abonament/i }).first()).toBeVisible({ timeout: 15_000 });
     const gate = page.getByTestId("subscription-gate");
-    await expect(gate).toBeVisible();
-    await expect(gate).toContainText(/indisponibil/i);
+    await expect(gate).toContainText(/nu sunt deschise/i);
+    await expect(page.getByTestId("subscription-content")).toHaveCount(0);
 
     /*
       The one thing the user CAN still do, and the only control in this card
@@ -71,7 +45,7 @@ test.describe("profile & account surface", () => {
       element-only assertion passed the entire time it was broken; this one did
       not, which is how the defect surfaced.
     */
-    const supportCta = page.getByRole("button", { name: /contactează administratorul/i }).first();
+    const supportCta = page.getByRole("button", { name: /trimite un mesaj/i }).first();
     await expect(supportCta).toBeEnabled();
     await expect(supportCta).not.toHaveAttribute("disabled", /.*/);
 

@@ -412,10 +412,10 @@ describe("UX-B · Today, Results, Performance composition", () => {
     expect(screen.getByTestId("performance-model").textContent).toMatch(contains("perf", "modelTitle"));
   });
 
-  it("Model internals stay behind the Account setting: the Advanced tab is offered only when enabled", () => {
+  it("Model internals stay behind the setting: the Advanced tab is offered only when enabled", () => {
     // UX-C: the Advanced TAB became the Advanced LAYER; the gate is the same prop.
     expect(src("components/MatchModal.tsx")).toMatch(/\{showModelInternals && \(\s*<div data-layer="advanced">/);
     expect(src("hooks/useUiPrefs.ts")).toMatch(/showModelInternals: false/);
-    expect(src("pages/userDashboard/ProfileView.tsx")).toMatch(/model-internals-toggle/);
+    expect(src("pages/userDashboard/SettingsView.tsx")).toMatch(/model-internals-toggle/);
   });
 });

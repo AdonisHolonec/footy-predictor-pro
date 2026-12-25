@@ -69,7 +69,7 @@ export default function ReferralBonusHistory() {
                   : t("account.referral.notification.inviterMessageAnonymous", { days: b.days })
                 : t("account.referral.notification.inviteeMessage", { days: b.days })}
             </span>
-            {b.grantedAt ? <span className="text-xs opacity-70">{when(b.grantedAt)}</span> : null}
+            {b.grantedAt ? <span className="text-sm text-[var(--fp-text-muted)]">{when(b.grantedAt)}</span> : null}
           </li>
         ))}
       </ul>
