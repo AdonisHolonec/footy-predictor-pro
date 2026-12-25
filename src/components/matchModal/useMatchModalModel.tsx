@@ -89,9 +89,10 @@ export function useMatchModalModel(args: UseMatchModalModelArgs) {
     match.recommended?.confidence != null && Number.isFinite(Number(match.recommended?.confidence));
   const confPct = hasExactConfidence ? pct(match.recommended?.confidence) : 0;
   const confidenceCategory = match.recommended?.confidenceCategory || null;
-  const isPremiumLike = !hasExactConfidence && Boolean(confidenceCategory);
-  const isFreeLike = !hasExactConfidence && !confidenceCategory;
   const effectiveAccessTier = String(accessTier || "free").toLowerCase();
+  // By plan, never guessed from the confidence: every plan receives that one.
+  const isPremiumLike = effectiveAccessTier === "premium";
+  const isFreeLike = effectiveAccessTier === "free";
   const showTierUpgradeLocks = effectiveAccessTier === "free" || effectiveAccessTier === "premium";
   const edgeScore = deriveSignalEdge(match);
   const dq = deriveDataQuality(match);

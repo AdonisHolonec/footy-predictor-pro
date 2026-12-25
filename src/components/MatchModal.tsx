@@ -106,7 +106,7 @@ export default function MatchModal({
   const {
     awayColor, clamp100, closeBtnRef, confPct, confidenceCategory, correctScoreCandidates,
     decisionPrice, dq, edgeScore,
-    effectiveAccessTier, ext, finalPickResult, firstHalfPick, firstHalfVerdict,
+    ext, finalPickResult, firstHalfPick, firstHalfVerdict,
     hasExactConfidence, hasFinalScore, hasLiveScore, hasNumericScore, homeColor, htGoalsActual,
     isFocus, isFreeLike, isPremiumLike, kickoffDate, modalRef, recommendedLabel,
     recommendedOdd, setSpecialLegCount, showStandingsBlock, showTierUpgradeLocks,
@@ -256,17 +256,13 @@ export default function MatchModal({
       : null;
   const hasConditions = Boolean(refereeText);
   const lockedFamilies: { label: string; tier: "premium" | "ultra" }[] =
-    showTierUpgradeLocks && !match.probs.shotsOnTarget && !match.probs.shotsTotal && !hasExactConfidence
-      ? effectiveAccessTier === "free" || isFreeLike
+    showTierUpgradeLocks && !match.probs.shotsOnTarget && !match.probs.shotsTotal
+      ? isFreeLike
         ? [
             { label: tr("match.featCorners"), tier: "premium" },
-            { label: tr("match.featShots"), tier: "ultra" },
-            { label: tr("match.featEdge"), tier: "ultra" }
+            { label: tr("match.featShots"), tier: "ultra" }
           ]
-        : [
-            { label: tr("match.featShots"), tier: "ultra" },
-            { label: tr("match.featEdge"), tier: "ultra" }
-          ]
+        : [{ label: tr("match.featShots"), tier: "ultra" }]
       : [];
   const marketsBoundaryTier = lockedFamilies.length ? lockedFamilies[0].tier : null;
 
@@ -444,7 +440,7 @@ export default function MatchModal({
                 </CollapsiblePanel>
                 <DerivedMarketsPanels
                   match={match} tr={tr} tab={partsGate(["derived"])}
-                  xgData={xgData} hasExactConfidence={hasExactConfidence}
+                  xgData={xgData} locked={showTierUpgradeLocks}
                   isPremiumLike={isPremiumLike}
                   firstHalfPick={firstHalfPick} firstHalfVerdict={firstHalfVerdict}
                   htGoalsActual={htGoalsActual}
@@ -468,7 +464,7 @@ export default function MatchModal({
                     className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--fp-radius)] border border-fp-warning/35 bg-fp-warning/10 px-3 py-2"
                   >
                     <p className="text-sm font-medium text-[var(--fp-text)]">
-                      {effectiveAccessTier === "free" || isFreeLike ? tr("match.lockedFree") : tr("match.lockedPremium")}
+                      {isFreeLike ? tr("match.lockedFree") : tr("match.lockedPremium")}
                     </p>
                     <button
                       type="button"

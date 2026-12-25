@@ -9,12 +9,6 @@ export const USER_TIERS = {
   ULTRA: "ultra"
 };
 
-export const CONFIDENCE_CATEGORY_THRESHOLDS = [
-  { min: 75, label: "High" },
-  { min: 60, label: "Medium" },
-  { min: 0, label: "Low" }
-];
-
 const kv = createClient({
   url: process.env.KV_REST_API_URL || process.env.Database_KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL,
   token: process.env.KV_REST_API_TOKEN || process.env.Database_KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN
@@ -65,15 +59,6 @@ function hoursRemaining(fromDate, hours) {
   if (!start) return 0;
   const end = start.getTime() + hours * 60 * 60 * 1000;
   return Math.max(0, end - Date.now());
-}
-
-export function confidenceCategory(confidencePct) {
-  const c = Number(confidencePct);
-  if (!Number.isFinite(c)) return null;
-  for (const t of CONFIDENCE_CATEGORY_THRESHOLDS) {
-    if (c >= t.min) return t.label;
-  }
-  return "Low";
 }
 
 /**
@@ -278,6 +263,15 @@ export async function decrementPredictCountBy(userId, usageDay, amount) {
   }
 }
 
+/**
+ * What a tier does not receive. PREMIUM's list is FREE's minus what it pays for, so a
+ * paid plan can never see less than the free one (tests/tierOrder.test.js).
+ */
+const HIDDEN_PROBS = Object.freeze({
+  [USER_TIERS.FREE]: Object.freeze(["corners", "shotsOnTarget", "shotsTotal", "firstHalf", "cards"]),
+  [USER_TIERS.PREMIUM]: Object.freeze(["shotsOnTarget", "shotsTotal", "firstHalf", "cards"])
+});
+
 export function maskPredictionForTier(row, tier) {
   const next = JSON.parse(JSON.stringify(row || {}));
   const effectiveTier = String(tier || USER_TIERS.FREE);
@@ -289,62 +283,27 @@ export function maskPredictionForTier(row, tier) {
 
   if (!next?.probs) return next;
 
-  if (effectiveTier === USER_TIERS.FREE) {
-    delete next.probs.corners;
-    delete next.probs.shotsOnTarget;
-    delete next.probs.shotsTotal;
-    delete next.probs.firstHalf;
-    delete next.probs.cards;
-    // Keep recommended confidence + value EV for FocusCard (recomandat / goluri).
-    // Still hide Kelly / stake plan and advanced model internals.
-    if (next.valueBet) {
-      next.valueBet = {
-        detected: Boolean(next.valueBet.detected),
-        type: next.valueBet.type || "",
-        ev: Number.isFinite(Number(next.valueBet.ev)) ? Number(next.valueBet.ev) : 0,
-        kelly: 0,
-        stakePlan: ""
-      };
-    }
-    // Same entitlement for valueEngine: it carried Kelly and the paid families above.
-    if (next.valueEngine) next.valueEngine = maskValueEngineForTier(next.valueEngine, USER_TIERS.FREE);
-    if (next.modelMeta) {
-      delete next.modelMeta.topPickLift;
-      delete next.modelMeta.topPickAlternates;
-      delete next.modelMeta.elo;
-      delete next.modelMeta.eloSpread;
-    }
-    return next;
-  }
+  const hiddenProbs = HIDDEN_PROBS[effectiveTier];
+  if (!hiddenProbs) return next;
+  for (const key of hiddenProbs) delete next.probs[key];
 
-  if (effectiveTier === USER_TIERS.PREMIUM) {
-    delete next.probs.shotsOnTarget;
-    delete next.probs.shotsTotal;
-    delete next.probs.firstHalf;
-    delete next.probs.cards;
-    const category = confidenceCategory(next?.recommended?.confidence);
-    next.recommended = {
-      ...next.recommended,
-      confidence: null,
-      confidenceCategory: category
+  // The recommended pick's confidence stays on every tier: it is what the price
+  // verdict is read from. Kelly, the stake plan and model internals are ULTRA only.
+  if (next.valueBet) {
+    next.valueBet = {
+      detected: Boolean(next.valueBet.detected),
+      type: next.valueBet.type || "",
+      ev: Number.isFinite(Number(next.valueBet.ev)) ? Number(next.valueBet.ev) : 0,
+      kelly: 0,
+      stakePlan: ""
     };
-    // Keep value detector but remove precise EV/edge internals.
-    if (next.valueBet) {
-      next.valueBet = {
-        detected: Boolean(next.valueBet.detected),
-        type: next.valueBet.type || "",
-        // stakePlan is "S:<kelly>% • E:<ev>%" (applyValueEngine) — the exact numbers
-        // this tier does not get, so it goes with them.
-        stakePlan: ""
-      };
-    }
-    if (next.valueEngine) next.valueEngine = maskValueEngineForTier(next.valueEngine, USER_TIERS.PREMIUM);
-    if (next.modelMeta) {
-      delete next.modelMeta.topPickLift;
-      delete next.modelMeta.topPickAlternates;
-      delete next.modelMeta.elo;
-      delete next.modelMeta.eloSpread;
-    }
+  }
+  if (next.valueEngine) next.valueEngine = maskValueEngineForTier(next.valueEngine, effectiveTier);
+  if (next.modelMeta) {
+    delete next.modelMeta.topPickLift;
+    delete next.modelMeta.topPickAlternates;
+    delete next.modelMeta.elo;
+    delete next.modelMeta.eloSpread;
   }
 
   return next;

@@ -218,6 +218,26 @@ describe("UX-C · Live layer", () => {
   });
 });
 
+describe("what each plan sees", () => {
+  const plan = (accessTier: string) => {
+    renderDetail(FUTURE, { accessTier });
+    openDetails();
+    return { decision: layer("decision")!.textContent, boundary: document.querySelector("[data-slot='markets-boundary']")?.textContent ?? null };
+  };
+
+  it("Premium reads the same confidence and price verdict as Free, and is told what only Ultra adds", () => {
+    const free = plan("free");
+    cleanup();
+    const premium = plan("premium");
+    expect(premium.decision).toBe(free.decision);
+    expect(premium.decision).toMatch(/72%/);
+    expect(premium.boundary).toContain(R.match.lockedPremium);
+    expect(free.boundary).toContain(R.match.lockedFree);
+    cleanup();
+    expect(plan("ultra").boundary).toBeNull();
+  });
+});
+
 describe("one price verdict on screen", () => {
   const VALUE = {
     odds: { home: 2.1, draw: 3.3, away: 3.4 },
