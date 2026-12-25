@@ -3,6 +3,9 @@ import fs from "node:fs";
 import { test } from "node:test";
 import { dayOf, parseDay, shapeMatch } from "../server-utils/publicPages/publicPageData.js";
 import { IMAGE_SIZE, TOKENS, wholePercents } from "../server-utils/publicPages/publicPageFormat.js";
+import { TEAM_KITS } from "../server-utils/teamKits.js";
+import { renderMatch } from "../server-utils/publicPages/publicPageHtml.js";
+import { IMAGE_FONTS } from "../server-utils/publicPages/publicPageImage.js";
 import { MOTION_CSS } from "../server-utils/publicPages/publicPageVisuals.js";
 import {
   CANONICAL_ORIGIN, LANGS, PUBLIC_LEAGUES, ROUTES, fixtureIdFromSlug, leaguePath, matchImagePath, matchPath, slugify
@@ -286,7 +289,7 @@ test("the general image needs no database; other images follow the page's rules"
 test("the fonts drawn into images are shipped with the function", () => {
   const { includeFiles } = JSON.parse(fs.readFileSync("vercel.json", "utf8")).functions["api/backtest.js"];
   const fonts = fs.readdirSync(includeFiles.replace("/**", ""));
-  assert.equal(fonts.filter((f) => f.endsWith(".ttf")).length, 2);
+  assert.deepEqual(fonts.filter((f) => f.endsWith(".ttf")).sort(), [...IMAGE_FONTS].sort());
 });
 
 test("the front page gets one real upcoming match: the next day's clearest favourite, without its pick", async () => {
@@ -316,4 +319,31 @@ test("the match visuals are the app's own: same motion rules, a shirt per team, 
   const ids = [...day.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(ids.length, 4);
   assert.equal(new Set(ids).size, 4);
+});
+
+test("every letter of every club we draw is in the image fonts: a missing one would be a blank", async () => {
+  const { Resvg } = await import("@resvg/resvg-js");
+  const fontFiles = IMAGE_FONTS.map((f) => `server-utils/publicPages/fonts/${f}`);
+  const letters = new Set([...Object.keys(TEAM_KITS).join(""), ..."ăâîșțşţĂÂÎȘȚŞŢ–·%…"].filter((c) => c.trim()));
+  for (const family of ["Footy Text", "Footy Bold", "Footy Condensed"]) {
+    const drawn = (c) =>
+      new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="99" height="99"><text y="60" font-size="50" font-family="${family}">${c}</text></svg>`, {
+        font: { loadSystemFonts: false, fontFiles }
+      }).getBBox();
+    assert.deepEqual([...letters].filter((c) => !drawn(c === "&" ? "&amp;" : c)), [], family);
+  }
+});
+
+test("the sentence about the market agrees with the rounded numbers in the table", async () => {
+  // Hull City – Liverpool, 26 December 2026: 18.7 beside about 16.2 is shown as 19 and 16, so the gap is 3.
+  const body = renderMatch(
+    {
+      ...shapeMatch(row(), Date.parse("2027-01-19T12:00:00Z")),
+      ours: { home: 18.7, draw: 21.3, away: 60 },
+      market: { home: 16.2, draw: 21.2, away: 62.6 }
+    },
+    "ro"
+  );
+  assert.match(body, /Cea mai mare diferență: dăm [^<]* 3 puncte/);
+  assert.ok(!body.includes("sub 3 puncte"));
 });

@@ -121,6 +121,7 @@ Values live in `src/design-system/tokens.css`, per theme. Light accent `#5b2be0`
 - Pre-match chances disappear at kickoff; the live layer takes over.
 - Match Detail opens on the answer: pitch, headline, ten matches, `PickCard`, a few facts, then Follow and All markets. Everything else mounts behind that second button. Facts (`src/utils/matchFacts.ts`) are written from data in the reader's language; the engine's own labels stay in the full explanation. Live comes first once the match starts.
 - Public day, league and match pages (`server-utils/publicPages`, plain HTML): the same pitch and split-bar row, drawn by `publicPageVisuals.js`. The shirt drawing is shared (`server-utils/teamShirt.js`); motion rules are copied from `match-motion.css` and a test keeps them equal. Team names wrap, they are never cut.
+- Link preview image (`publicPageImage.js`): the pitch on navy, 1200×630, with a result strip after the match. The general image shows the pitch without teams or numbers. Its fonts are built by `scripts/build-image-fonts.py`.
 - Front page: `MatchPitch` at poster size with a real upcoming match (`kind=featured`), on `--fp-navy`. While loading it shows the three empty thirds; with no match it shows none. Never an invented example.
 - Today: cards (`DeckCard`) put good prices first, then the clearest favourites; `PriceNewsStrip` says "none" only when prices could be checked; `ChanceRow` lists what is to come by league.
 

@@ -106,9 +106,8 @@ const ro = {
     next: "Ziua următoare"
   },
   image: {
-    before: "Ce șanse dăm fiecărei echipe",
     after: "Ce estimam înainte de meci",
-    brand: ["Șansele pe care le dăm fiecărei echipe,", "comparate cu piața. Și ce am greșit."]
+    brand: ["Vezi șansele", "dintr-o privire"]
   },
   notFound: ["Pagina nu există", "Nu avem o estimare publicată la această adresă."],
   unavailable: ["Revenim imediat", "Pagina nu poate fi încărcată acum. Încearcă din nou peste câteva minute."]
@@ -194,9 +193,8 @@ const en = {
     next: "Next day"
   },
   image: {
-    before: "The chance we give each team",
     after: "What we estimated before the match",
-    brand: ["The chance we give each team,", "beside the market's. And what we got wrong."]
+    brand: ["See the chances", "at a glance"]
   },
   notFound: ["Page not found", "We have no published estimate at this address."],
   unavailable: ["Back shortly", "This page cannot be loaded right now. Please try again in a few minutes."]
