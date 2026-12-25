@@ -70,7 +70,7 @@ function renderCard(pickLabel: string, actions?: Record<string, unknown>) {
       odd={1.25}
       confidencePct={83}
       confidenceCategory={null}
-      evPct={39}
+      price={{ status: "untested" }}
       dataQuality={0.9}
       rationale={null}
       actions={actions as never}

@@ -102,7 +102,7 @@ export default function App() {
             usageLimit={c.calls.usageLimit}
             usagePct={c.calls.usagePct}
             usageSnapshot={c.calls.usageSnapshot}
-            onLoadUsage={() => void c.calls.loadUsageSnapshot()}
+            onLoadUsage={c.calls.loadUsageSnapshot}
             accessToken={c.session?.access_token}
             isAdmin={c.user?.role === "admin"}
             kickoffScope={c.predictions.kickoffScope}

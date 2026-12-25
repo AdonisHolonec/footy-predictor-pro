@@ -96,7 +96,7 @@ export default function MatchModal({
   }, [openedFixtureId, presentation]);
   const {
     awayColor, clamp100, closeBtnRef, confPct, confidenceCategory, correctScoreCandidates,
-    decisionBenchmark, decisionEvPct, decisionRationale, dq, edgeScore,
+    decisionBenchmark, decisionPrice, decisionRationale, dq, edgeScore,
     effectiveAccessTier, ext, finalPickResult, firstHalfPick, firstHalfVerdict,
     hasExactConfidence, hasFinalScore, hasLiveScore, hasNumericScore, homeColor, htGoalsActual,
     isFocus, isFreeLike, isPremiumLike, kickoffDate, modalRef, recommendedLabel,
@@ -348,7 +348,7 @@ export default function MatchModal({
               odd={recommendedOdd}
               confidencePct={hasExactConfidence ? confPct : null}
               confidenceCategory={confidenceCategory}
-              evPct={decisionEvPct}
+              price={decisionPrice}
               dataQuality={dq}
               rationale={null}
               benchmark={decisionBenchmark}

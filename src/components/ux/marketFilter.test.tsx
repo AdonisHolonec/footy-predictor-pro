@@ -162,7 +162,7 @@ describe("market filter · what a row shows", () => {
     const li = rowsOnScreen()[0];
     expect(li.querySelector('[data-slot="confidence"]')?.textContent).toBe("10%");
     expect(li.querySelector('[data-slot="market-probability"]')).toBeNull();
-    expect(li.querySelector('[data-slot="odds"]')?.textContent).toBe("1.85");
+    expect(li.querySelector('[data-slot="odds"]')?.textContent).toBe("min 10.001.85");
   });
 
   it("a selected market puts ITS probability in the slot — not the recommendation's confidence", () => {

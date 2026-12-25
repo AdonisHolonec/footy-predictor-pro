@@ -58,6 +58,7 @@ const THEMED_SURFACE_TOKENS = [
   "--fp-disabled-border",
   "--fp-disabled-ink",
   "--fp-on-accent",
+  "--fp-on-value",
   "--fp-chip-active",
   "--fp-chip-free",
   "--fp-accent",

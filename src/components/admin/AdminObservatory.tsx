@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { FilterMode } from "../../constants/appConstants";
 import { BRAND_IMAGES } from "../../constants/brandAssets";
 import type { PredictionRow } from "../../types";
+import { formatApiUsage } from "../../utils/apiUsage";
 import {
   EdgeCompass,
   ModelPulseStrip,
@@ -267,7 +268,7 @@ export function AdminToolbarStrip({
         <div className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-text-muted)]">
           API{" "}
           <span className={usagePct > 80 ? "text-[var(--fp-danger)]" : "text-[var(--fp-success)]"}>
-            {usageCount} / {usageLimit}
+            {formatApiUsage(usageCount, usageLimit)}
           </span>
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full border border-[var(--fp-border)] bg-[var(--fp-bg-muted)]">

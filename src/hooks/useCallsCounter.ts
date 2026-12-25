@@ -1,39 +1,56 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DayResponse } from "../types";
 import type { UsageSnapshot } from "../types/index";
 import { loadUsageSnapshot as fetchUsageSnapshot } from "../services/usageService";
+import { resolveApiUsage } from "../utils/apiUsage";
 
 export type UseCallsCounterOptions = {
+  /** Only a refresh signal: each (re)loaded day may have spent provider calls. */
   day: DayResponse | null;
+  isAdmin: boolean;
   setStatus: (message: string) => void;
 };
 
-export function useCallsCounter({ day, setStatus }: UseCallsCounterOptions) {
+/**
+ * Provider quota for the admin workspace.
+ *
+ * The figures come from the admin-only usage snapshot. They used to be read off
+ * the day listing, which is public and deliberately stopped carrying provider
+ * usage; the counters then sat at 0 / 100.
+ */
+export function useCallsCounter({ day, isAdmin, setStatus }: UseCallsCounterOptions) {
   const [usageLoading, setUsageLoading] = useState(false);
   const [usageSnapshot, setUsageSnapshot] = useState<UsageSnapshot | null>(null);
+  const inFlight = useRef<Promise<void> | null>(null);
 
-  const usageCount = Number(day?.usage?.count) || 0;
-  const usageLimitRaw = Number(day?.usage?.limit);
-  const usageLimit = Number.isFinite(usageLimitRaw) ? usageLimitRaw : 100;
-  const usageDenominator = usageLimit > 0 ? usageLimit : 1;
-  const usagePct = Math.max(0, Math.min(100, (usageCount / usageDenominator) * 100));
+  const load = useCallback(
+    (onError?: (message: string) => void) => {
+      if (inFlight.current) return inFlight.current;
+      setUsageLoading(true);
+      const run = fetchUsageSnapshot()
+        .then(setUsageSnapshot)
+        .catch((error: unknown) => {
+          onError?.(error instanceof Error ? error.message : "Nu am putut incarca usage.");
+        })
+        .finally(() => {
+          inFlight.current = null;
+          setUsageLoading(false);
+        });
+      inFlight.current = run;
+      return run;
+    },
+    []
+  );
 
-  const loadUsageSnapshot = useCallback(async () => {
-    setUsageLoading(true);
-    try {
-      setUsageSnapshot(await fetchUsageSnapshot());
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Nu am putut incarca usage.";
-      setStatus(message);
-    } finally {
-      setUsageLoading(false);
-    }
-  }, [setStatus]);
+  const loadUsageSnapshot = useCallback(() => load(setStatus), [load, setStatus]);
+
+  // Silent on failure: a background refresh must not overwrite the status line.
+  useEffect(() => {
+    if (isAdmin) void load();
+  }, [isAdmin, day, load]);
 
   return {
-    usageCount,
-    usageLimit,
-    usagePct,
+    ...resolveApiUsage(usageSnapshot),
     usageLoading,
     usageSnapshot,
     loadUsageSnapshot
