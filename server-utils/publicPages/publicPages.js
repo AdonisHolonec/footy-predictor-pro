@@ -1,0 +1,61 @@
+/**
+ * Public, server-rendered pages: /meci/<slug>, /liga/<slug>, /sitemap.xml.
+ *
+ * Reached through vercel.json rewrites into /api/backtest?view=public-page, next to
+ * the public track record, because the Hobby plan's 12 functions are all in use.
+ * Reads stored predictions only: no provider call, no write.
+ */
+
+import { logWarn } from "../observability/logger.js";
+import {
+  PUBLIC_LEAGUES, fixtureIdFromSlug, leagueBySlug, loadLeague, loadLeagueMatches, loadMatch, matchPath
+} from "./publicPageData.js";
+import { renderLeague, renderMatch, renderNotice, renderSitemap } from "./publicPageHtml.js";
+
+const CACHE = "public, max-age=0, s-maxage=600, stale-while-revalidate=600";
+
+function send(res, status, body, { type = "text/html", cache = CACHE } = {}) {
+  res.setHeader("Content-Type", `${type}; charset=utf-8`);
+  res.setHeader("Cache-Control", cache);
+  // Only production may be indexed; previews hold unfinished work.
+  if (process.env.VERCEL_ENV !== "production") res.setHeader("X-Robots-Tag", "noindex");
+  return res.status(status).send(body);
+}
+
+const notFound = (res) =>
+  send(res, 404, renderNotice({ heading: "Pagina nu există", text: "Nu avem o estimare publicată la această adresă." }));
+
+export async function handlePublicPage(req, res, { supabase, now = Date.now() }) {
+  if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "", { cache: "no-store" });
+  const kind = String(req.query.kind || "");
+  const slug = String(req.query.slug || "");
+  try {
+    if (!supabase) throw new Error("supabase_not_configured");
+    if (kind === "sitemap") {
+      const leagues = await Promise.all(
+        PUBLIC_LEAGUES.map(async (league) => ({ league, matches: await loadLeagueMatches(supabase, league, now) }))
+      );
+      return send(res, 200, renderSitemap(leagues), { type: "application/xml" });
+    }
+    if (kind === "league") {
+      const league = leagueBySlug(slug);
+      return league ? send(res, 200, renderLeague(await loadLeague(supabase, league, now))) : notFound(res);
+    }
+    const id = kind === "match" ? fixtureIdFromSlug(slug) : null;
+    const match = id && (await loadMatch(supabase, id, now));
+    if (!match) return notFound(res);
+    const path = matchPath(match);
+    if (path !== `/meci/${slug}`) {
+      // One address per match, whatever words the incoming link used.
+      res.setHeader("Location", path);
+      return send(res, 301, "");
+    }
+    return send(res, 200, renderMatch(match));
+  } catch (err) {
+    logWarn("public_page.failed", { kind, error: err?.message || String(err) });
+    // 503, not 404: a crawler must come back, not drop the page.
+    res.setHeader("Retry-After", "300");
+    const notice = { heading: "Revenim imediat", text: "Pagina nu poate fi încărcată acum. Încearcă din nou peste câteva minute." };
+    return send(res, 503, renderNotice(notice), { cache: "no-store" });
+  }
+}

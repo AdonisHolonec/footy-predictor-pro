@@ -27,6 +27,7 @@ import { checkAnonymousRateLimit } from "../server-utils/anonymousRateLimit.js";
 import { buildHealthBundle, generateDailyReport } from "../server-utils/observability/healthBundle.js";
 import { getDailyReport, listDailyReports } from "../server-utils/observability/metricsStore.js";
 import { logInfo, logWarn } from "../server-utils/observability/logger.js";
+import { handlePublicPage } from "../server-utils/publicPages/publicPages.js";
 import { readPickLedger, readRecommendedRecord } from "../server-utils/publicRecommendedRecord.js";
 import { handleLiveCaptureCoverage } from "../server-utils/liveCapture/liveCaptureCoverage.js";
 import { runModelLab } from "../server-utils/modelLab/ModelLab.js";
@@ -925,6 +926,16 @@ export default async function handler(req, res) {
       return res.status(429).json({ ok: false, error: "Prea multe cereri." });
     }
     return handlePublicTrack(req, res);
+  }
+  // Public HTML pages (/meci, /liga, /sitemap.xml). The CDN answers repeat visits, so the
+  // limit only bounds uncached reads and stays above a crawler's normal pace.
+  if (view === "public-page") {
+    const rl = await checkAnonymousRateLimit(req, { namespace: "public-page", maxPerHour: 600 });
+    if (!rl.ok) {
+      res.setHeader("Retry-After", String(rl.retryAfterSec || 60));
+      return res.status(429).send("Prea multe cereri.");
+    }
+    return handlePublicPage(req, res, { supabase: getSupabaseAdmin() });
   }
   // P0: previously open read views — cron or admin JWT only.
   const gatedViews = new Set([

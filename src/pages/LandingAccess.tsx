@@ -365,6 +365,10 @@ export default function LandingAccess() {
             <Link to="/track-record" className="text-xs font-semibold text-[var(--fp-accent-text)] hover:underline">
               {t("landing.trackRecord")}
             </Link>
+            {/* A server-rendered page outside the router, so a real navigation. */}
+            <a href="/liga/superliga" className="text-xs font-semibold text-[var(--fp-accent-text)] hover:underline">
+              SuperLiga
+            </a>
             <Link to="/privacy" className="text-xs font-semibold text-[var(--fp-accent-text)] hover:underline">
               {t("landing.privacy")}
             </Link>
