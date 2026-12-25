@@ -36,7 +36,7 @@ const ro = {
   draw: "Egal",
   confirmed: "confirmat",
   notConfirmed: "neconfirmat",
-  percentHint: "1/X/2, în %",
+  barHint: "Bara arată șansele, în %: gazde, egal, oaspeți.",
   match: {
     titleBefore: (pair, day) => `${pair}: probabilități 1X2, ${day}`,
     titleAfter: (pair, score) => `${pair} ${score}: ce am estimat și cum a ieșit`,
@@ -124,7 +124,7 @@ const en = {
   draw: "Draw",
   confirmed: "right",
   notConfirmed: "wrong",
-  percentHint: "1/X/2, in %",
+  barHint: "The bar shows the chances, in %: home, draw, away.",
   match: {
     titleBefore: (pair, day) => `${pair}: 1X2 probabilities, ${day}`,
     titleAfter: (pair, score) => `${pair} ${score}: what we estimated and how it went`,

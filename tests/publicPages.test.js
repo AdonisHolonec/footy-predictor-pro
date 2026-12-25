@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { test } from "node:test";
 import { dayOf, parseDay, shapeMatch } from "../server-utils/publicPages/publicPageData.js";
 import { IMAGE_SIZE, TOKENS, wholePercents } from "../server-utils/publicPages/publicPageFormat.js";
+import { MOTION_CSS } from "../server-utils/publicPages/publicPageVisuals.js";
 import {
   CANONICAL_ORIGIN, LANGS, PUBLIC_LEAGUES, ROUTES, fixtureIdFromSlug, leaguePath, matchImagePath, matchPath, slugify
 } from "../server-utils/publicPages/publicPagePaths.js";
@@ -136,7 +137,8 @@ test("league page lists upcoming and played matches; unknown leagues are 404", a
   const rows = [row(), played({ fixture_id: 899 }), played({ fixture_id: 898, validation: "loss", score_home: 0 })];
   const page = await get({ kind: "league", slug: "superliga" }, rows);
   assert.equal(page.code, 200);
-  assert.match(page.body, /56\/25\/19/);
+  assert.match(page.body, /aria-label="Universitatea Craiova – Oţelul, 20 ian[^"]*Universitatea Craiova 56%, Egal 25%, Oţelul 19%"/);
+  assert.match(page.body, /, neconfirmat"/);
   assert.match(page.body, /Pickuri încheiate<\/dt><dd class="num">2</);
   assert.ok(!page.body.includes("SECRETPICK"));
   assert.equal((await get({ kind: "league", slug: "__proto__" }, rows)).code, 404);
@@ -300,4 +302,18 @@ test("the front page gets one real upcoming match: the next day's clearest favou
   assert.ok(page.log.every((s) => !s.includes("recommended_")));
   assert.deepEqual(JSON.parse((await get({ kind: "featured" }, [played()])).body), { match: null });
   assert.equal((await get({ kind: "featured" }, [], { error: { message: "down" } })).code, 503);
+});
+
+test("the match visuals are the app's own: same motion rules, a shirt per team, chances stated in words", async () => {
+  const motion = fs.readFileSync("src/design-system/match-motion.css", "utf8");
+  for (const rule of MOTION_CSS.split("\n\n")) assert.ok(motion.includes(rule), rule.slice(0, 40));
+  const { body } = await get({ kind: "match", slug: "universitatea-craiova-otelul-900" }, [row()]);
+  assert.match(body, /class="pitch" role="img" aria-label="Universitatea Craiova 56%, Egal 25%, Oţelul 19%"/);
+  assert.equal(body.match(/<svg class="shirt/g).length, 2);
+  assert.match(body, /prefers-reduced-motion:reduce/);
+
+  const day = (await get({ kind: "day", slug: "2027-01-20" }, [row(), row({ fixture_id: 901 })])).body;
+  const ids = [...day.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(ids.length, 4);
+  assert.equal(new Set(ids).size, 4);
 });

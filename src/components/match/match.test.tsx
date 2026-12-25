@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LocaleProvider } from "../../context/LocaleContext";
 import { TEAM_KITS, contrast, kitFor, pitchFields } from "../../../server-utils/teamKits.js";
+import { SHIRT_PATTERNS } from "../../../server-utils/teamShirt.js";
 import type { PredictionRow } from "../../types";
 import ChangeBump from "./ChangeBump";
 import MatchPitch from "./MatchPitch";
@@ -18,10 +19,9 @@ const show = (node: React.ReactNode) => render(<LocaleProvider>{node}</LocalePro
 
 describe("team shirts", () => {
   it("holds valid colours and patterns only", () => {
-    const patterns = ["plain", "stripes", "hoops", "halves", "sleeves", "band", "centre", "cross", "sash", "diagonal"];
     expect(Object.keys(TEAM_KITS)).toHaveLength(136);
     for (const [team, [base, pattern, second, trim]] of Object.entries(TEAM_KITS)) {
-      expect(patterns, team).toContain(pattern);
+      expect(SHIRT_PATTERNS, team).toContain(pattern);
       for (const c of [base, second, trim]) expect(c, team).toMatch(/^#[0-9a-f]{6}$/);
     }
   });
