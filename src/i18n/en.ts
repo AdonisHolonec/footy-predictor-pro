@@ -653,6 +653,8 @@ export const en: Dict = {
     dayAfterTomorrow: "Day after tomorrow"
   },
   tickets: {
+    chanceShort: "estimated chance {value}",
+    publishedAt: "Published {when}",
     buildCta: "Build ticket",
     emptyCta: "Build a ticket",
     emptyDesc: "Combine a few of your strongest picks into one ticket and follow how it lands here.",

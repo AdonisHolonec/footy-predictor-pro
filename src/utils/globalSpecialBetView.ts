@@ -7,7 +7,9 @@
  * that must be testable without React and without a network.
  */
 
-import type { MarketFamilyKey } from "./formatRecommendation";
+import type { TranslateFn } from "../i18n/types";
+import type { SettlementOutcome } from "../types";
+import { formatRecommendedPick, type MarketFamilyKey } from "./formatRecommendation";
 // The k values the product sells, imported rather than re-listed: the engine and
 // migration 054 validate against the same three, and a second literal here would
 // be free to drift away from both.
@@ -340,23 +342,6 @@ export function resolveSelectionLabel(
   };
 }
 
-/**
- * Market families the engine can select, mapped onto vocabulary the product
- * already speaks.
- *
- * Reusing `card.marketGoals` / `match.featCorners` / … rather than minting a
- * parallel `gsb.market*` set keeps one name per market across the whole app; a
- * second translation of "Corners" would drift the moment one of them changed.
- */
-const MARKET_LABEL_KEY: Record<string, string> = {
-  ou: "card.marketGoals",
-  corners: "match.featCorners",
-  shots: "match.featShots",
-  "1x2": "match.market1x2",
-  dc: "recommendation.doubleChance",
-  btts: "match.marketGgNgg"
-};
-
 const MARKET_ICON_KEY: Record<string, MarketFamilyKey> = {
   ou: "GOALS",
   corners: "CORNERS",
@@ -365,11 +350,6 @@ const MARKET_ICON_KEY: Record<string, MarketFamilyKey> = {
   dc: "DOUBLE_CHANCE",
   btts: "BTTS"
 };
-
-/** Null for an unmapped family, so callers show the raw value instead of a wrong name. */
-export function marketLabelKey(market: string): string | null {
-  return MARKET_LABEL_KEY[String(market).toLowerCase()] ?? null;
-}
 
 export function marketIconKey(market: string): MarketFamilyKey {
   return MARKET_ICON_KEY[String(market).toLowerCase()] ?? "OTHER";
@@ -622,4 +602,32 @@ export function describeGlobalSpecialBetError(
     message: apiMessage,
     retryable: true
   };
+}
+
+/** A leg's status in the words the match lists use, for the shared result marks. */
+export function legOutcome(status: string): SettlementOutcome {
+  if (status === "won") return "win";
+  if (status === "lost") return "loss";
+  return status === "void" ? "push" : "pending";
+}
+
+const MARKET_FAMILY: Record<string, string> = {
+  ou: "Over/Under",
+  corners: "Corners",
+  shots: "Shots",
+  "1x2": "1X2",
+  dc: "Double Chance",
+  btts: "BTTS"
+};
+
+/** The leg's bet in the reader's language, worded like every other pick in the app. */
+export function legPickLabel(selection: Pick<GlobalSpecialBetSelection, "market" | "selection">, t: TranslateFn): string {
+  const family = MARKET_FAMILY[String(selection.market).toLowerCase()];
+  return family ? formatRecommendedPick(selection.selection, family, t).label : selection.selection;
+}
+
+/** "Arsenal – Chelsea" as two teams, or null when the stored label is not a plain pair. */
+export function teamsOfLabel(title: string | null): [string, string] | null {
+  const teams = String(title ?? "").split(" – ").map((team) => team.trim());
+  return teams.length === 2 && teams.every(Boolean) ? [teams[0], teams[1]] : null;
 }

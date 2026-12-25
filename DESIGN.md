@@ -5,7 +5,7 @@ colors:
   primary: "#5b2be0"
   primary-hover: "#4a1fc2"
   primary-muted: "rgba(91, 43, 224, 0.1)"
-  win-green: "#157a4a"
+  win-green: "#126b41"
   loss-wine: "#9d174d"
   value-amber: "#b45309"
   chart-violet: "#c026d3"
@@ -122,6 +122,7 @@ Values live in `src/design-system/tokens.css`, per theme. Light accent `#5b2be0`
 - Match Detail opens on the answer: pitch, headline, ten matches, `PickCard`, a few facts, then Follow and All markets. Everything else mounts behind that second button. Facts (`src/utils/matchFacts.ts`) are written from data in the reader's language; the engine's own labels stay in the full explanation. Live comes first once the match starts.
 - Matches: `MatchListRow` = `MatchTeams` (shirts, names over the split bar; shared with `ChanceRow`) plus one line with time, pick, confidence and price. In play first, then by league; a ranked view stays one list. Ranking, leagues and refresh sit behind "Filtre". No bar in play. A club without a known shirt shows its crest.
 - History: the day's picks as one mark per match (glyph plus tone) under "Pickuri câștigate: 4 din 5"; summary, marks, filter and list all count the pick of each match (`pickOutcome`). Statistics counts every checked market and says so. Trend bars use one colour: no 50% line, because the break-even rate depends on the odds.
+- Tickets: `TicketCard` for the user's and the published tickets: name and odds, one mark per match (`OutcomeMarks`, shared with History), status in words, date and estimated chance. The matches open below it, with both shirts and the pick worded like everywhere else. Badges are plain words, not capitals.
 - Public day, league and match pages (`server-utils/publicPages`, plain HTML): the same pitch and split-bar row, drawn by `publicPageVisuals.js`. The shirt drawing is shared (`server-utils/teamShirt.js`); motion rules are copied from `match-motion.css` and a test keeps them equal. Team names wrap, they are never cut.
 - Link preview image (`publicPageImage.js`): the pitch on navy, 1200×630, with a result strip after the match. The general image shows the pitch without teams or numbers. Its fonts are built by `scripts/build-image-fonts.py`.
 - Front page: `MatchPitch` at poster size with a real upcoming match (`kind=featured`), on `--fp-navy`. While loading it shows the three empty thirds; with no match it shows none. Never an invented example.

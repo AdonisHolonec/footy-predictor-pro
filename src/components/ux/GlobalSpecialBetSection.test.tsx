@@ -203,8 +203,7 @@ describe("GlobalSpecialBetSection", () => {
     expect(screen.getAllByText("Anulat").length).toBeGreaterThan(0);
     expect(screen.getAllByText("În așteptare").length).toBeGreaterThan(0);
 
-    expect(screen.getByText("Over 7.5")).toBeTruthy();
-    expect(screen.getByText("Cornere")).toBeTruthy();
+    expect(screen.getByText(/^Peste 7\.5 Cornere/)).toBeTruthy();
   });
 
   it("summarises the bet from the snapshot and withholds a settled odd the API did not send", async () => {

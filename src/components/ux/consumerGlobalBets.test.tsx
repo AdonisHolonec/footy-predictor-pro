@@ -187,7 +187,16 @@ describe("Global Bets states", () => {
     openGlobal();
 
     const list = await screen.findByTestId("global-bets-list");
-    expect(within(list).getByText("2026-09-05")).toBeTruthy();
+    expect(within(list).getByText(/^5 (septembrie|September) 2026$/)).toBeTruthy();
+  });
+
+  it("speaks the reader's language: no raw status code", async () => {
+    fetchPublishedGlobalBets.mockResolvedValue([globalBet()]);
+    renderTickets();
+    openGlobal();
+    const card = await screen.findByTestId("global-bet-toggle-g1");
+    expect(card.textContent).toMatch(/În așteptare|Pending/);
+    expect(card.textContent).not.toMatch(/pending/);
   });
 
   it("opens the stored legs on demand and exposes no candidate internals", async () => {
@@ -274,7 +283,7 @@ describe("Global Bets history window", () => {
     openGlobal();
 
     const list = await screen.findByTestId("global-bets-list");
-    expect(within(list).getByText("2026-07-01")).toBeTruthy();
+    expect(within(list).getByText(/^1 (iulie|July) 2026$/)).toBeTruthy();
   });
 
   it("adds no filtering of its own: the eligible set is the rendered set", async () => {

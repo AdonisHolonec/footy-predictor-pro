@@ -220,37 +220,20 @@ async function renderTickets(bets: unknown[], locale?: "ro" | "en") {
   return { row, slot };
 }
 
-/** The row's direct children are its content lines. */
-const contentLines = (row: HTMLElement) => [...row.children].filter((c) => c.tagName === "SPAN");
-
-describe("Tickets · two-line overview", () => {
-  it("1/8/9/10/11. exactly two content lines: number · built-at | status, then shape · legs · odds", async () => {
+describe("Tickets · the closed card", () => {
+  it("says what it is and at what price, how each match went, how it stands, and when", async () => {
     const { row, slot } = await renderTickets([ticket()]);
-    const lines = contentLines(row);
-    expect(lines.map((l) => l.getAttribute("data-slot"))).toEqual(["ticket-line-1", "ticket-line-2"]);
-    expect(lines).toHaveLength(2);
-    const line1 = slot("ticket-line-1")!;
-    expect([...line1.children].map((c) => c.getAttribute("data-slot"))).toEqual(["ticket-meta", "ticket-status"]);
-    expect(slot("ticket-number")!.textContent).toMatch(/#4821AA77/);
+    expect([...row.children].map((l) => l.getAttribute("data-slot"))).toEqual(["ticket-line-1", "ticket-line-2", "ticket-line-3"]);
+    expect(slot("ticket-name")!.textContent).toMatch(/3 (selecții|legs|selections)/);
+    expect(slot("ticket-odds")!.textContent).toBe("4.28");
+    expect([...row.querySelectorAll("[data-mark]")].map((m) => m.getAttribute("data-mark"))).toEqual(["win", "win", "loss"]);
     expect(slot("ticket-date")!.textContent).toMatch(/18 .*aug.* · \d{2}:\d{2}/i);
-    const line2 = slot("ticket-line-2")!;
-    expect(line2.textContent).toMatch(/3 (selecții|legs)/);
-    expect(slot("ticket-odds")!.textContent).toMatch(/4\.28/);
-    expect(line2.contains(slot("ticket-legs"))).toBe(true);
-    expect(line2.contains(slot("ticket-odds"))).toBe(true);
+    expect(slot("ticket-chance")!.textContent).toMatch(/31%/);
   });
 
-  it("2/3/7/15. the layout cannot grow a third line: a fixed two-track grid, nowrap status, truncating metadata", async () => {
-    const { slot } = await renderTickets([ticket()]);
-    const line1 = slot("ticket-line-1")!;
-    expect(line1.className).toMatch(/\bgrid\b/);
-    expect(line1.className).toMatch(/grid-cols-\[minmax\(0,1fr\)_auto\]/);
-    expect(slot("ticket-meta")!.className).toMatch(/\bmin-w-0\b/);
-    expect(slot("ticket-meta")!.className).toMatch(/\btruncate\b/);
-    expect(slot("ticket-status")!.className).toMatch(/\bwhitespace-nowrap\b/);
-    expect(slot("ticket-status")!.className).toMatch(/\bshrink-0\b/);
-    expect(slot("ticket-line-2")!.className).toMatch(/\btruncate\b/);
-    expect(slot("ticket-line-2")!.className).toMatch(/\bblock\b/);
+  it("states no chance for a ticket stored without one", async () => {
+    const { slot } = await renderTickets([ticket({ ticket_probability: null })]);
+    expect(slot("ticket-chance")).toBeNull();
   });
 
   it("4/5/6. status is icon + text in the shared status language", async () => {
@@ -272,9 +255,9 @@ describe("Tickets · two-line overview", () => {
     }
   });
 
-  it("12/13/14. the compact row carries no legs, no leg odds, no scores; the detail still carries all of it", async () => {
+  it("12/13/14. the compact row carries no leg names or odds; the detail still carries all of it", async () => {
     const { row } = await renderTickets([ticket()]);
-    expect(row.textContent).not.toContain("Over 7.5");
+    expect(row.textContent).not.toMatch(/(Over|Peste) 7\.5/);
     expect(row.textContent).not.toContain("1.62");
     expect(row.textContent).not.toContain("Hull City");
     expect(document.querySelector('[data-slot="ticket-detail"]')).toBeNull();
@@ -284,7 +267,7 @@ describe("Tickets · two-line overview", () => {
     const detail = document.querySelector('[data-slot="ticket-detail"]')!;
     expect(detail).toBeTruthy();
     expect(detail.querySelectorAll("li")).toHaveLength(3);
-    expect(detail.textContent).toContain("Over 7.5");
+    expect(detail.textContent).toMatch(/(Over|Peste) 7\.5/);
     expect(detail.textContent).toContain("1.62");
     expect(detail.textContent).toContain("Hull City");
     expect(detail.querySelector('[data-slot="ticket-shape"]')).toBeTruthy();
@@ -312,24 +295,6 @@ describe("Tickets · two-line overview", () => {
     expect(slot("ticket-status")!.querySelector("[aria-hidden='true']")).toBeTruthy();
   });
 
-  it("17/18. RO and EN", async () => {
-    const { slot } = await renderTickets([ticket()], "ro");
-    expect(slot("ticket-number")!.textContent).toMatch(/^(Bilet|Ticket) #/);
-    expect(slot("ticket-odds")!.textContent).toMatch(/^(Cotă|Odds) 4\.28$/);
-    for (const key of ["ticketNumber", "oddsShort", "legs"]) {
-      expect(R.tickets[key], key).toBeTruthy();
-      expect(E.tickets[key], key).toBeTruthy();
-      expect(R.tickets[key]).not.toBe(E.tickets[key]);
-    }
-  });
-
-  it("19/20. a long id and a long status still yield two lines (the status track never wraps, the meta truncates)", async () => {
-    const { row, slot } = await renderTickets([ticket({ id: "ffffffffffffffffffffffffffffffffffffffff-long-id-that-goes-on", status: "pending" })]);
-    expect(contentLines(row)).toHaveLength(2);
-    expect(slot("ticket-number")!.textContent).toMatch(/#FFFFFFFF$/);
-    expect(slot("ticket-status")!.className).toMatch(/whitespace-nowrap/);
-  });
-
   it("21. the disclosure is the whole row (keyboard-reachable button), one open at a time", async () => {
     await renderTickets([ticket(), ticket({ id: "b2000000-0000-0000-0000-000000000000", status: "won" })]);
     const rows = [...document.querySelectorAll<HTMLButtonElement>('[data-slot="ticket-row"]')];
@@ -347,86 +312,8 @@ describe("Tickets · two-line overview", () => {
   });
 });
 
-// ── Tickets · mobile status = icon only ───────────────────────────────────
-//
-// jsdom has no layout, so "mobile" and "desktop" are the `sm` class contract the
-// project uses everywhere (StatusBadge, MatchListRow): the text is `hidden
-// sm:inline`, the icon carries no breakpoint class and is present at every width.
-
-const STATUSES = [
-  ["pending", "statusPending", "pending"],
-  ["won", "statusWon", "win"],
-  ["lost", "statusLost", "loss"]
-] as const;
-const statusLabel = (key: string) => either("gsb", key);
-const MOBILE_HIDDEN = /(^|\s)hidden(\s|$)/;
-const DESKTOP_SHOWN = /(^|\s)sm:inline(\s|$)/;
-
-describe("Tickets · mobile status is the icon alone", () => {
-  for (const [status, labelKey, kind] of STATUSES) {
-    it(`1-6. ${status}: the icon is unconditional, the text is switched off below sm`, async () => {
-      const { slot } = await renderTickets([ticket({ status })]);
-      const st = slot("ticket-status")!;
-      const icon = st.querySelector("svg") as SVGElement;
-      const text = slot("ticket-status-text")!;
-      expect(icon).toBeTruthy();
-      expect(icon.getAttribute("class") || "").not.toMatch(/hidden/);
-      expect(text.textContent).toMatch(statusLabel(labelKey));
-      expect(text.className).toMatch(MOBILE_HIDDEN);
-      expect(text.className).toMatch(DESKTOP_SHOWN);
-      // Nothing else inside the status slot carries the words at mobile widths.
-      const visibleAtMobile = [...st.querySelectorAll("*")].filter((el) => !MOBILE_HIDDEN.test(el.className as string) && !el.closest("[class~='hidden']"));
-      for (const el of visibleAtMobile) {
-        if (el === text) continue;
-        const own = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join("");
-        expect(own.trim(), `${status}: stray text in <${el.tagName}>`).toBe("");
-      }
-      // The icon is the status's own kind, not any icon.
-      expect(icon.getAttribute("aria-label")).toMatch(new RegExp(`^(${esc(E.common.status[kind])}|${esc(R.common.status[kind])})$`));
-    });
-
-    it(`7-9. ${status}: the status stays exposed to AT and on hover`, async () => {
-      const { row, slot } = await renderTickets([ticket({ status })]);
-      expect(row.getAttribute("aria-label")).toMatch(statusLabel(labelKey));
-      expect(slot("ticket-status")!.getAttribute("title")).toMatch(statusLabel(labelKey));
-      // Announced once: the glyph is inert, the row names the status.
-      expect(slot("ticket-status")!.querySelector("svg")!.closest("[aria-hidden='true']")).toBeTruthy();
-      expect(row.getAttribute("aria-label")!.split(slot("ticket-status-text")!.textContent!.trim()).length - 1).toBe(1);
-    });
-
-    it(`10-12. ${status}: the desktop badge is still icon + text in the existing Badge tone`, async () => {
-      const { slot } = await renderTickets([ticket({ status })]);
-      const badge = slot("ticket-status")!.firstElementChild as HTMLElement;
-      expect(badge.className).toMatch(/rounded-full/);
-      expect([...badge.children].map((c) => c.tagName.toLowerCase())).toEqual(["span", "span"]);
-      expect(badge.querySelector("svg")).toBeTruthy();
-      expect(badge.textContent).toMatch(statusLabel(labelKey));
-    });
-  }
-
-  it("13/14/18. two information rows; the status lives on line 1, never on line 2, never a third line", async () => {
-    const { row, slot } = await renderTickets([ticket({ status: "pending", total_odds: 19.04 })]);
-    expect(contentLines(row).map((l) => l.getAttribute("data-slot"))).toEqual(["ticket-line-1", "ticket-line-2"]);
-    expect(slot("ticket-line-1")!.contains(slot("ticket-status"))).toBe(true);
-    expect(slot("ticket-line-2")!.querySelector("[data-slot='ticket-status'], svg")).toBeNull();
-    expect(row.querySelectorAll("[data-slot='ticket-status']")).toHaveLength(1);
-    expect(slot("ticket-status")!.className).toMatch(/\bshrink-0\b/);
-    expect(slot("ticket-status")!.className).toMatch(/\bwhitespace-nowrap\b/);
-  });
-
-  it("15/16/17. long id, long metadata, many legs, high odds: line 1 truncates, line 2 truncates, count + odds stay on line 2", async () => {
-    const legs = Array.from({ length: 8 }, (_, i) => leg(`l${i}`, "pending"));
-    const { slot } = await renderTickets([
-      ticket({ id: "97c7bf4a-ffff-4eee-8ddd-cccccccccccc-extra-long-identifier", status: "pending", variant: 8, total_odds: 19.04, selections: legs, created_at: "2026-08-22T13:08:00.000Z" })
-    ]);
-    expect(slot("ticket-meta")!.className).toMatch(/\btruncate\b/);
-    expect(slot("ticket-meta")!.className).toMatch(/\bmin-w-0\b/);
-    expect(slot("ticket-line-2")!.className).toMatch(/\btruncate\b/);
-    expect(slot("ticket-line-2")!.textContent).toMatch(/8 (selecții|legs)/);
-    expect(slot("ticket-line-2")!.textContent).toMatch(/19\.04/);
-    expect(slot("ticket-line-2")!.contains(slot("ticket-odds"))).toBe(true);
-    expect(slot("ticket-line-1")!.className).toMatch(/grid-cols-\[minmax\(0,1fr\)_auto\]/);
-  });
+describe("Tickets · status", () => {
+  const STATUSES = [["pending"], ["won"], ["lost"]] as const;
 
   it("19. the icon is the prediction-status icon: byte-identical artwork to StatusBadge for the same status", async () => {
     for (const [status] of STATUSES) {
@@ -443,7 +330,6 @@ describe("Tickets · mobile status is the icon alone", () => {
   it("20. an unmodelled status keeps its text at every width rather than disappearing", async () => {
     const { slot } = await renderTickets([ticket({ status: "weird" })]);
     expect(slot("ticket-status")!.querySelector("svg")).toBeNull();
-    expect(slot("ticket-status-text")!.className).not.toMatch(MOBILE_HIDDEN);
     expect(slot("ticket-status-text")!.textContent!.trim()).not.toBe("");
   });
 });

@@ -653,6 +653,8 @@ export const ro: Dict = {
     dayAfterTomorrow: "Poimâine"
   },
   tickets: {
+    chanceShort: "șansă estimată {value}",
+    publishedAt: "Publicat {when}",
     buildCta: "Construiește bilet",
     emptyCta: "Construiește un bilet",
     emptyDesc: "Combină câteva dintre cele mai puternice predicții într-un bilet și urmărește aici cum se încheie.",

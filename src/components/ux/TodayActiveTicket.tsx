@@ -3,7 +3,8 @@ import Card from "../../design-system/Card";
 import Button from "../../design-system/Button";
 import { useLocale } from "../../context/LocaleContext";
 import { useGlobalSpecialBetHistory } from "../../hooks/useGlobalSpecialBetHistory";
-import { describeTicketShape, formatOdds, readBetProgress } from "../../utils/globalSpecialBetView";
+import OutcomeMarks from "../match/OutcomeMarks";
+import { describeTicketShape, formatOdds, legOutcome, readBetProgress } from "../../utils/globalSpecialBetView";
 import type { GlobalSpecialBet } from "../../types/globalSpecialBet";
 import { NavIcon } from "./navIcons";
 
@@ -34,12 +35,13 @@ export function ActiveTicketCard({ bet, nowMs, onOpen }: { bet: GlobalSpecialBet
           {t("dash.showAll")}
         </Button>
       </div>
-      <p className="text-sm font-semibold text-[var(--fp-text)]">
+      <OutcomeMarks outcomes={bet.selections.map((leg) => legOutcome(leg.status))} />
+      <p className="text-base font-semibold text-[var(--fp-text)]">
         {t(shape.key, shape.vars)}
-        {odds ? <span className="ml-2 font-mono text-xs text-[var(--fp-text-muted)]">@{odds}</span> : null}
+        {odds ? <span className="ml-2 text-base font-normal tabular-nums text-[var(--fp-text-muted)]">@{odds}</span> : null}
       </p>
-      <p className="text-xs text-[var(--fp-text-muted)]">
-        <span className="font-mono font-semibold text-[var(--fp-text)]">
+      <p className="text-sm text-[var(--fp-text-muted)]">
+        <span className="font-semibold tabular-nums text-[var(--fp-text)]">
           {progress.settled}/{progress.total}
         </span>{" "}
         {t("dash.activeTicketSettled")}

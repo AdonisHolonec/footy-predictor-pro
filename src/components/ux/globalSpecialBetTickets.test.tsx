@@ -323,7 +323,7 @@ describe("Bilete — Combo and Sistem", () => {
       expect(tablist.className).toContain("overflow-x-auto");
       expect(screen.getAllByRole("tab")).toHaveLength(2);
       for (const tab of screen.getAllByRole("tab")) {
-        expect(tab.className).toContain("shrink-0");
+        expect(tab.className).toContain("whitespace-nowrap");
       }
     });
   });

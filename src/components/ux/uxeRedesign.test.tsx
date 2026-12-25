@@ -170,7 +170,7 @@ describe("UX-E redesign · Results", () => {
     const summary = screen.getByTestId("results-summary");
     expect(summary.textContent).toMatch(/2 (din|of) 3/);
     expect(screen.getByTestId("results-pending").textContent).toMatch(/1/);
-    const marks = [...screen.getByTestId("results-marks").children];
+    const marks = [...screen.getByTestId("outcome-marks").children];
     expect(marks.map((m) => m.getAttribute("data-mark"))).toEqual(["win", "loss", "win", "pending"]);
     // Tone is never the only signal.
     expect(marks.map((m) => m.textContent)).toEqual(["✓", "✕", "✓", "·"]);
@@ -374,17 +374,11 @@ describe("UX-E redesign · Tickets", () => {
     expect(precedes(screen.getByTestId("tickets-build"), screen.getByTestId("tickets-history"))).toBe(true);
   });
 
-  it("compact ticket rows: two lines (number · date | status / legs · odds); shape, reading and legs behind the disclosure", () => {
-    const list = src("components/ux/GlobalSpecialBetTicketList.tsx");
-    for (const slot of ["ticket-line-1", "ticket-line-2", "ticket-status", "ticket-odds", "ticket-date", "ticket-shape", "ticket-reading", "ticket-detail"]) {
-      expect(list).toContain(`data-slot="${slot}"`);
+  it("one drawing of a ticket serves both lists; the empty state points at the builder", () => {
+    for (const rel of ["components/ux/GlobalSpecialBetTicketList.tsx", "components/ux/ConsumerGlobalBetsList.tsx"]) {
+      expect(src(rel), rel).toMatch(/<TicketCard/);
     }
-    expect(list).toMatch(/min-h-\[var\(--fp-touch\)\]/);
-    expect(list).toMatch(/EmptyState/);
-    expect(list).toMatch(/tickets\.emptyCta/);
-    // The compact row itself never wraps; only the detail block may.
-    const row = list.slice(list.indexOf('data-slot="ticket-row"'), list.indexOf('data-slot="ticket-detail"'));
-    expect(row).not.toMatch(/flex-wrap/);
+    expect(src("components/ux/GlobalSpecialBetTicketList.tsx")).toMatch(/tickets\.emptyCta/);
   });
 
   it("locked accounts see the CTA and the locked copy; the gate itself is unchanged", () => {

@@ -105,7 +105,7 @@ describe("GlobalSpecialBetHistory", () => {
     // odds, no confidence, no legs in the tree yet.
     expect(screen.queryByText(/3\.21/)).toBeNull();
     expect(screen.queryByText(/78%/)).toBeNull();
-    expect(screen.queryByText("Over 7.5")).toBeNull();
+    expect(screen.queryByText(/Peste 7\.5/)).toBeNull();
     await openAll();
     expect(screen.getByText(/3\.21/)).toBeTruthy();
     expect(screen.getByText(/78%/)).toBeTruthy();
@@ -147,14 +147,14 @@ describe("GlobalSpecialBetHistory", () => {
     await act(async () => {
       rowButton().click();
     });
-    expect(screen.getByText("Over 7.5")).toBeTruthy();
+    expect(screen.getByText(/^Peste 7\.5 Cornere/)).toBeTruthy();
     // Pre-048 and no fixture loaded: the id is the honest answer.
     expect(screen.getByText("Meci #999001")).toBeTruthy();
 
     await act(async () => {
       rowButton().click();
     });
-    expect(screen.queryByText("Over 7.5")).toBeNull();
+    expect(screen.queryByText(/Peste 7\.5/)).toBeNull();
   });
 
   it("names a leg from the bet's own snapshot, with no fixture loaded", async () => {

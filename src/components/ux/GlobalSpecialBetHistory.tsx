@@ -68,9 +68,10 @@ export default function GlobalSpecialBetHistory({ fixtureIndex, canUseGlobalSpec
       <SegmentedControl
         mode="tabs"
         frame="bare"
+        size="touch"
         aria-label={t("gsb.ticketsTablist")}
         className="overflow-x-auto pb-0.5"
-        optionClassName="px-3 py-1 text-[10px] uppercase tracking-wide"
+        optionClassName="whitespace-nowrap px-4 text-base"
         options={GLOBAL_SPECIAL_BET_KINDS.map((id) => ({ value: id, label: t(TAB_LABEL_KEY[id]) }))}
         value={kind}
         onChange={(next) => setKind(next as GlobalSpecialBetKind)}
