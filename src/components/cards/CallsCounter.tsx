@@ -1,3 +1,5 @@
+import { formatApiUsage } from "../../utils/apiUsage";
+
 type CallsCounterProps = {
   usageCount: number;
   usageLimit: number;
@@ -10,7 +12,7 @@ export default function CallsCounter({ usageCount, usageLimit, usagePct }: Calls
       <div className="mb-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-text-muted)]">
         API ·{" "}
         <span className={`font-mono tabular-nums ${usagePct > 80 ? "text-[var(--fp-danger)]" : "text-[var(--fp-success)]"}`}>
-          {usageCount} / {usageLimit}
+          {formatApiUsage(usageCount, usageLimit)}
         </span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-fp-bg/70">
