@@ -366,12 +366,6 @@ export const en: Dict = {
     decisionTitle: "Recommendation",
     detailUnavailableTitle: "Match detail unavailable",
     detailUnavailableBody: "We couldn't load this match's detail. Your Results list is unchanged.",
-    decisionEv: "Value",
-    decisionEvHint: "Expected value of this pick at the shown odds. Positive means the price is in your favour.",
-    decisionEvPositive: "positive",
-    decisionEvNegative: "negative",
-    decisionEvNeutral: "flat",
-    decisionEvUnknown: "n/a",
     decisionDataQuality: "Data",
     decisionDataQualityHint: "How complete the input data was for this fixture.",
     dqHigh: "high",
@@ -1042,6 +1036,16 @@ export const en: Dict = {
     modelPulse: "Model pulse",
     confidenceBar: "Confidence",
     edgeBar: "Edge"
+  },
+  price: {
+    min: "Our minimum odds",
+    offered: "Offered odds",
+    edge: "The price pays more than our minimum. The edge is an estimate.",
+    noEdge: "No edge. Worth it only from {min}.",
+    untested: "We do not compare the price on this market yet: the model is still being tested on it.",
+    minShort: "min {min}",
+    edgeShort: "estimated edge",
+    noEdgeShort: "no edge"
   },
   track: {
     ledgerTitle: "Every settled pick",

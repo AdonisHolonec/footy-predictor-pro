@@ -93,7 +93,9 @@ describe("MatchListRow · pre-match", () => {
     const { slot } = renderRow(row());
     expect(slot("prediction")?.textContent).toMatch(/2\.5/);
     expect(slot("confidence")?.textContent).toBe("78%");
-    expect(slot("odds")?.textContent).toBe("1.85");
+    // 78% breaks even at 1.29 (rounded up), stated beside the offered price.
+    expect(slot("min-odds")?.textContent).toBe("min 1.29");
+    expect(slot("odds")?.textContent).toBe("min 1.291.85");
   });
 
   /*
@@ -160,7 +162,8 @@ describe("MatchListRow · live", () => {
     // The day label ("Astăzi") is pre-match-only by design: a live match is
     // today by definition and a finished one has no upcoming day. Everything
     // else must be structurally identical across states.
-    const DAY_SLOTS = new Set(["day", "day-separator"]);
+    // The minimum odds follow the same rule: after kickoff there is no offer to compare.
+    const DAY_SLOTS = new Set(["day", "day-separator", "min-odds"]);
     const slotsOf = (root: HTMLElement) =>
       [...root.querySelectorAll("[data-slot]")].map((el) => el.getAttribute("data-slot")).filter((s) => !DAY_SLOTS.has(s || ""));
     const preSlots = slotsOf(pre.li);
