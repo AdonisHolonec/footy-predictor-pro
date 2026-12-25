@@ -26,7 +26,8 @@ import { evaluateTipClvReport } from "../server-utils/validation/TipClvReport.js
 import { checkAnonymousRateLimit } from "../server-utils/anonymousRateLimit.js";
 import { buildHealthBundle, generateDailyReport } from "../server-utils/observability/healthBundle.js";
 import { getDailyReport, listDailyReports } from "../server-utils/observability/metricsStore.js";
-import { logInfo } from "../server-utils/observability/logger.js";
+import { logInfo, logWarn } from "../server-utils/observability/logger.js";
+import { readRecommendedRecord } from "../server-utils/publicRecommendedRecord.js";
 import { handleLiveCaptureCoverage } from "../server-utils/liveCapture/liveCaptureCoverage.js";
 import { runModelLab } from "../server-utils/modelLab/ModelLab.js";
 import {
@@ -569,6 +570,18 @@ async function handlePublicTrack(req, res) {
 
   res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
 
+  /*
+    The recommended-pick record is additive: `summary` below is a different
+    population (value bets, Kelly-weighted stakes). A failed read degrades to
+    null and is not cached, so the pages hide the figure instead of showing a
+    partial one for five minutes.
+  */
+  const recommended = await readRecommendedRecord(supabase, { days }).catch((error) => {
+    logWarn("public_track.recommended_failed", { error: error?.message });
+    res.setHeader("Cache-Control", "no-store");
+    return null;
+  });
+
   try {
     // Prefer pre-aggregated snapshots (cron).
     const { data: snapRows, error: snapError } = await supabase
@@ -604,6 +617,7 @@ async function handlePublicTrack(req, res) {
         public: true,
         source: "snapshots",
         days,
+        recommended,
         asOf: latestSnap.snapshot_date,
         summary: {
           settled: snapSettled,
@@ -662,6 +676,7 @@ async function handlePublicTrack(req, res) {
       public: true,
       source: "live_settled",
       days,
+      recommended,
       asOf: new Date().toISOString().slice(0, 10),
       summary: {
         settled: Number(m.settled || 0),
