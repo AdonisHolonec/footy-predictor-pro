@@ -14,7 +14,7 @@ import { USER_TIERS, maskPredictionForTier } from "../server-utils/accessTier.js
  * Stage11 masks — and this endpoint restores the prediction board from it. It
  * used to hand those rows back as stored, so a FREE or PREMIUM caller received
  * on reload exactly what Predict had just withheld: `probs.firstHalf`, the
- * shots/cards probabilities, PREMIUM's exact confidence, Kelly, model internals.
+ * shots/cards probabilities, Kelly, model internals.
  *
  * These tests drive the REAL handler. The point is the response body — a test
  * that only called maskPredictionForTier would pass with the leak still open.
@@ -177,8 +177,7 @@ test("[4] the Predict mask itself is unchanged by this fix", () => {
   const premium = maskPredictionForTier(storedRow(), USER_TIERS.PREMIUM);
   assert.equal("corners" in premium.probs, true, "PREMIUM keeps corners");
   assert.equal("firstHalf" in premium.probs, false);
-  assert.equal(premium.recommended.confidence, null, "PREMIUM gets a category, not the number");
-  assert.equal(typeof premium.recommended.confidenceCategory, "string");
+  assert.equal(premium.recommended.confidence, storedRow().recommended.confidence, "PREMIUM keeps the pick's confidence");
 
   const ultra = maskPredictionForTier(storedRow(), USER_TIERS.ULTRA);
   assert.deepEqual(ultra.probs, storedRow().probs);

@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL } from "./contact";
 import { translate, readStoredLocale, type Locale } from "../i18n";
 
 export type PredictFlowMessages = {
@@ -9,16 +10,20 @@ export type PredictFlowMessages = {
   predictException: (message: string) => string;
 };
 
+/** Predict and Warm answer this only when the free days are over (server-utils/accessTier.js). */
+const FREE_EXPIRED = 402;
+
 function msgs(locale: Locale): PredictFlowMessages {
+  const freeExpired = () => translate(locale, "flow.freeExpired", { email: CONTACT_EMAIL });
   return {
     warmRateLimit: translate(locale, "flow.warmRateLimit"),
     predictRateLimit: translate(locale, "flow.predictRateLimit"),
     warmFailed: (statusCode, backend) =>
-      backend
+      statusCode === FREE_EXPIRED ? freeExpired() : backend
         ? translate(locale, "flow.warmFailedBackend", { code: statusCode, backend })
         : translate(locale, "flow.warmFailed", { code: statusCode }),
     predictFailed: (statusCode, backend) =>
-      backend
+      statusCode === FREE_EXPIRED ? freeExpired() : backend
         ? translate(locale, "flow.predictFailedBackend", { code: statusCode, backend })
         : translate(locale, "flow.predictFailed", { code: statusCode }),
     warmException: (message) => message || translate(locale, "flow.warmException"),

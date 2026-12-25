@@ -1,67 +1,24 @@
-import { Link } from "react-router-dom";
+import PublicHeader from "../components/PublicHeader";
 import TrackRecordSection from "../components/TrackRecordSection";
-import { BRAND_IMAGES } from "../constants/brandAssets";
-import { useAuth } from "../hooks/useAuth";
+import { useLocale } from "../context/LocaleContext";
 
+/** The public results: what our picks did, losses included. */
 export default function TrackRecordPage() {
-  const { user } = useAuth();
-  const workspace = "/workspace";
-  const login = "/login";
-  const signup = "/login?mode=signup";
-
+  const { t, locale } = useLocale();
   return (
-    <div className="lab-page min-h-screen">
-      <div className="lab-bg" aria-hidden />
-      <div className="relative z-10">
-        <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-fp-bg-elevated/70 px-4 py-3 backdrop-blur-xl sm:px-6">
-          <div className="mx-auto flex max-w-[var(--fp-container)] items-center justify-between gap-4">
-            <Link to="/" className="flex items-center gap-2.5 text-[var(--fp-text)] transition hover:text-[var(--fp-accent)]">
-              <img
-                src={BRAND_IMAGES.logoPrimary}
-                alt="Footy Predictor"
-                className="h-12 w-12 rounded-xl border border-cyan-300/50 object-contain p-0.5"
-              />
-              <span className="font-display text-sm font-semibold tracking-tight">Footy Predictor · Track Record</span>
-            </Link>
-            <div className="flex items-center gap-2">
-              <Link
-                to="/"
-                className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-[var(--fp-text)]"
-              >
-                Home
-              </Link>
-              <Link
-                to={user ? workspace : login}
-                className="rounded-xl border border-fp-accent/50 bg-fp-accent/20 px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--fp-accent)]"
-              >
-                {user ? "Workspace" : "Login"}
-              </Link>
-            </div>
-          </div>
-        </header>
-
-        <main className="mx-auto max-w-[var(--fp-container)] px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-          <TrackRecordSection days={45} showLinkToFull={false} />
-
-          <div className="mt-10 rounded-[var(--fp-radius)] border border-fp-accent/40 bg-fp-accent/15 p-5">
-            <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--fp-accent)]">Next step</p>
-            <p className="mt-2 text-sm text-[var(--fp-text-muted)]">
-              Vrei aceleași semnale în timp real? Pornește free sau upgrade la Premium/Ultra.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Link
-                to={user ? workspace : signup}
-                className="rounded-xl border border-fp-accent/70 bg-fp-accent/40 px-4 py-2 text-sm font-semibold text-white"
-              >
-                {user ? "Open Workspace" : "Start Gratuit"}
-              </Link>
-              <Link to="/#pricing" className="rounded-xl border border-white/20 bg-white/5 px-4 py-2 text-sm text-[var(--fp-text)]">
-                Vezi planurile
-              </Link>
-            </div>
-          </div>
-        </main>
+    <div className="min-h-screen bg-[var(--fp-bg)] text-[var(--fp-text)]">
+      <div className="bg-[var(--fp-navy)] text-white">
+        <PublicHeader />
       </div>
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+        <TrackRecordSection days={45} showLinkToFull={false} />
+        <a
+          href={locale === "en" ? "/en/matches" : "/meciuri"}
+          className="mt-8 flex min-h-14 items-center justify-center rounded-full bg-[var(--fp-accent)] px-6 text-lg font-bold text-[var(--fp-on-accent)] transition-colors duration-fp ease-fp hover:bg-[var(--fp-accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)]"
+        >
+          {t("landing.ctaNextMatches")}
+        </a>
+      </main>
     </div>
   );
 }

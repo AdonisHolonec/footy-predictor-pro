@@ -130,14 +130,14 @@ test("detail, FREE: the paid blocks, Kelly and model internals are gone from the
   assert.equal("debug" in item.modelMeta, false);
 });
 
-test("detail, PREMIUM: exact confidence is replaced by its category, corners stay", async () => {
+test("detail, PREMIUM: the confidence and corners stay, Kelly goes", async () => {
   const { res } = await readDetail({ tier: USER_TIERS.PREMIUM });
   const { item } = res.payload;
-  assert.equal(item.recommended.confidence, null);
-  assert.ok(item.recommended.confidenceCategory);
+  assert.equal(item.recommended.confidence, storedDocument().recommended.confidence);
   assert.ok(item.probs.corners);
   assert.equal("firstHalf" in item.probs, false);
-  assert.equal("ev" in item.valueBet, false);
+  assert.equal(item.valueBet.kelly, 0);
+  assert.equal(item.valueBet.stakePlan, "");
 });
 
 test("detail: the body is exactly what /api/predict's mask produces for that tier", async () => {

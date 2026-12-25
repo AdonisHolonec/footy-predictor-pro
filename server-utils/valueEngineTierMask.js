@@ -9,13 +9,10 @@
  *              -> Corners, Cards, Shots, Shots on Target, first-half markets removed
  *            valueBet.kelly = 0, valueBet.ev kept
  *              -> kellyPct removed, expectedValue kept
- *            explanation removed too: buildExplanation writes "Kelly x%" (and, for
- *            PREMIUM, "EV +y% · edge z×") into its text, so it carries the numbers
+ *            explanation removed too: buildExplanation writes "Kelly x%" into its text
  *   PREMIUM  probs.cards/shotsTotal/shotsOnTarget/firstHalf deleted (corners kept)
  *              -> Cards, Shots, Shots on Target, first-half markets removed
- *            valueBet reduced to detected/type ("remove precise EV/edge internals")
- *              -> expectedValue, kellyPct, edge, fairOdds, impliedProb removed;
- *                 signal / positiveEV / negativeEV / valueScore kept as the value signal
+ *            the same numbers as FREE otherwise: a paid plan never shows less
  *   ULTRA    untouched
  *
  * A paid best market is DROPPED, never replaced: promoting the next allowed market
@@ -53,7 +50,7 @@ const TIER_RULES = Object.freeze({
   }),
   premium: Object.freeze({
     blockedFamilies: new Set(["Cards", "Shots", "Shots on Target"]),
-    hiddenFields: Object.freeze(["expectedValue", "kellyPct", "edge", "fairOdds", "impliedProb", "explanation"])
+    hiddenFields: Object.freeze(["kellyPct", "explanation"])
   })
 });
 
@@ -93,7 +90,6 @@ export function maskValueEngineForTier(engine, tier) {
   // since a projected top level can lack the `period` that marks a first-half line.
   const topAllowed = isAllowed(engine, rule) && (bestAllowed || !engine.detected);
 
-  // Pick before hiding: the display rule ranks on expectedValue, which PREMIUM loses.
   const display = topAllowed
     ? displayFields(engine)
     : pickDisplayMarket(markets) || evaluateValue(0, 0, { type: "" });

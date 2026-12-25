@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { LocaleProvider } from "../context/LocaleContext";
@@ -47,9 +47,24 @@ describe("recommended-pick record", () => {
     const panel = await screen.findByTestId("recommended-record");
     for (const text of ["65.8%", "74.3%", "-11.1%"]) expect(panel.textContent).toContain(text);
     expect(screen.getAllByTestId("record-gap")).toHaveLength(1);
-    const text = screen.getByTestId("track-record-section").textContent || "";
-    expect(text.indexOf("-11.1%")).toBeLessThan(text.indexOf("Value bets"));
-    expect(text.indexOf("Value bets")).toBeLessThan(text.indexOf("49.3%"));
+    // The other population stays closed until asked for, and says it is another one.
+    const section = screen.getByTestId("track-record-section");
+    expect(section.textContent).not.toContain("49.3%");
+    const more = screen.getByRole("button", { name: /value bets/i });
+    expect(more.textContent).toContain("Nu se compară cu pickul recomandat");
+    fireEvent.click(more);
+    const text = section.textContent || "";
+    expect(text.indexOf("-11.1%")).toBeLessThan(text.indexOf("49.3%"));
+  });
+
+  it("says the result in money, as a loss when it is one", async () => {
+    vi.mocked(loadPublicTrackRecord).mockResolvedValue(payload({ ...RECORD, pnlUnits: -17.9 }));
+    wrap(<TrackRecordSection showLinkToFull={false} />);
+    expect((await screen.findByTestId("record-money")).textContent).toMatch(/^Cu 10 lei pe fiecare pick, ai fi pierdut 179 lei din 1\.?610 \(-11\.1%\)\.$/);
+    cleanup();
+    vi.mocked(loadPublicTrackRecord).mockResolvedValue(payload({ ...RECORD, roi: 4, pnlUnits: 6.4 }));
+    wrap(<TrackRecordSection showLinkToFull={false} />);
+    expect((await screen.findByTestId("record-money")).textContent).toMatch(/ai fi câștigat 64 lei/);
   });
 
   it("a tiny family sample is shown but not coloured as a result", async () => {
