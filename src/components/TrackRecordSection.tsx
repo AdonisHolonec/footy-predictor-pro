@@ -2,14 +2,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLocale } from "../context/LocaleContext";
 import { StatTile } from "../design-system";
+import PickLedgerPanel from "./PickLedgerPanel";
+import RecommendedRecordPanel from "./RecommendedRecordPanel";
+import { fmtPct } from "../utils/trackRecordFormat";
 import { loadPublicTrackRecord, type PublicTrackRecord } from "../services/trackRecordService";
 
 const RANGE_OPTIONS = [30, 45, 90] as const;
-
-function fmtPct(n: number | null | undefined, digits = 1) {
-  if (n == null || !Number.isFinite(n)) return "—";
-  return `${n.toFixed(digits)}%`;
-}
 
 function fmtUnits(n: number | null | undefined) {
   if (n == null || !Number.isFinite(n)) return "—";
@@ -144,6 +142,15 @@ export default function TrackRecordSection({ days = 45, showLinkToFull = true, c
 
       {!loading && !error && s && (
         <>
+          {data?.recommended && data.recommended.settled > 0 && (
+            <div className={embedded ? "mt-4" : "mt-8"}>
+              <RecommendedRecordPanel record={data.recommended} compact={compact} />
+              {!compact && <PickLedgerPanel key={selectedDays} days={selectedDays} />}
+              {/* The tiles below are another population: say so before the numbers. */}
+              <p className="mt-6 font-display text-sm font-semibold text-[var(--fp-text)]">{t("track.valueTitle")}</p>
+              <p className="mt-0.5 max-w-2xl text-xs font-medium text-[var(--fp-text-muted)]">{t("track.valueSub")}</p>
+            </div>
+          )}
           <div className={`${embedded ? "mt-4" : "mt-8"} grid gap-2 ${compact ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"}`}>
             {(
               [

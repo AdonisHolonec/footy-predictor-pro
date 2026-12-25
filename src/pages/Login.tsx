@@ -14,7 +14,8 @@ import {
   normalizeReferralCode,
   readPendingReferral
 } from "../utils/referralLink";
-import { HistoryStats } from "../types";
+import { usePublicRecommendedRecord } from "../hooks/usePublicRecommendedRecord";
+import { fmtPct } from "../utils/trackRecordFormat";
 
 export default function Login() {
   const { t } = useLocale();
@@ -36,7 +37,7 @@ export default function Login() {
   const [resendNotice, setResendNotice] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [localError, setLocalError] = useState("");
-  const [globalStats, setGlobalStats] = useState<HistoryStats>({ wins: 0, losses: 0, settled: 0, winRate: 0, pushes: 0, halfWins: 0, halfLosses: 0 });
+  const record = usePublicRecommendedRecord();
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   /*
     THE OPTIONAL REFERRAL CODE, for a friend who sent the code rather than the
@@ -59,15 +60,6 @@ export default function Login() {
       setMode("signup");
     }
   }, [searchParams]);
-
-  useEffect(() => {
-    void fetch("/api/history?days=30")
-      .then((response) => response.json())
-      .then((json) => {
-        if (json?.ok && json.stats) setGlobalStats(json.stats);
-      })
-      .catch(() => null);
-  }, []);
 
   useEffect(() => {
     const hashParams = readCapturedAuthHash();
@@ -319,20 +311,20 @@ export default function Login() {
               <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fp-accent-text/80">{t("auth.statsTitle")}</p>
               <div className="mt-2 grid grid-cols-3 gap-3 text-center">
                 <div>
-                  <div className="font-mono text-2xl font-semibold tabular-nums text-[var(--fp-success)] sm:text-3xl">
-                    {globalStats.settled ? globalStats.winRate.toFixed(1) : "—"}%
+                  <div className="font-mono text-2xl font-semibold tabular-nums text-[var(--fp-text)] sm:text-3xl">
+                    {fmtPct(record?.hitRate)}
                   </div>
-                  <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--fp-text)]">{t("auth.statSuccessRate")}</div>
+                  <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--fp-text)]">{t("track.recWon")}</div>
                 </div>
                 <div>
-                  <div className="font-mono text-2xl font-semibold tabular-nums text-[var(--fp-accent-text)] sm:text-3xl">{globalStats.settled || "—"}</div>
-                  <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--fp-text)]">{t("auth.statSettled")}</div>
+                  <div className="font-mono text-2xl font-semibold tabular-nums text-[var(--fp-text)] sm:text-3xl">{record?.settled || "—"}</div>
+                  <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--fp-text)]">{t("track.recSettled")}</div>
                 </div>
                 <div>
-                  <div className="font-mono text-2xl font-semibold tabular-nums text-[var(--fp-success)] sm:text-3xl">
-                    {globalStats.wins + globalStats.losses > 0 ? `${globalStats.wins}W/${globalStats.losses}L` : "—"}
+                  <div className="font-mono text-2xl font-semibold tabular-nums text-[var(--fp-text)] sm:text-3xl">
+                    {fmtPct(record?.breakEvenRate)}
                   </div>
-                  <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--fp-text)]">{t("auth.statRecord")}</div>
+                  <div className="text-[11px] font-medium uppercase tracking-wide text-[var(--fp-text)]">{t("track.recNeeded")}</div>
                 </div>
               </div>
             </div>

@@ -12,13 +12,6 @@ export default function TrackRecordPage() {
   return (
     <div className="lab-page min-h-screen">
       <div className="lab-bg" aria-hidden />
-      <div
-        className="pointer-events-none absolute inset-0 z-[1] bg-cover bg-center opacity-[0.16] saturate-125"
-        style={{ backgroundImage: `url(${BRAND_IMAGES.heroPlatform})` }}
-        aria-hidden
-      />
-      <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-fp-bg-elevated/15 via-fp-bg/50 to-fp-bg/98" aria-hidden />
-
       <div className="relative z-10">
         <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-fp-bg-elevated/70 px-4 py-3 backdrop-blur-xl sm:px-6">
           <div className="mx-auto flex max-w-[var(--fp-container)] items-center justify-between gap-4">
