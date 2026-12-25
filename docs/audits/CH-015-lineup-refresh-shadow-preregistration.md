@@ -1,6 +1,6 @@
 # CH-015 — Lineup-time refresh, in shadow (pre-registration)
 
-**Status:** PRE-REGISTERED, not started. Registered 2026-12-25.
+**Status:** RUNNING since 2026-12-25. Registered 2026-12-25.
 **What users see:** unchanged. The refresh is stored beside the served prediction and shown nowhere.
 Changing any number below after the first row is captured voids the test.
 
@@ -83,8 +83,9 @@ In this order, each a separate decision by the owner:
 
 Stop at any time by removing the variable and redeploying. Filled in once, at activation:
 
-- enabled at: _pending_
-- production deployment: _pending_
+- env set at: **2026-12-25T10:35:49Z** (`LINEUP_SHADOW_ENABLED`, sensitive, production)
+- production deployment: **`dpl_rCfK5FWGKMsc65wERakfWFZ1rYLR`** (redeploy of main `0ff05eaf`), Ready 2026-12-25T10:38:15Z
+- migration 076 applied by the Supabase integration on merge
 
 ## 9. Reference query
 
