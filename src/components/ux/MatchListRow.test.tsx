@@ -220,7 +220,7 @@ describe("MatchListRow · fallbacks and settled", () => {
     const { slot, li } = renderRow(
       row({ status: "FT", score: { home: 3, away: 1 }, cardMarketValidations: { recommended: "win" } })
     );
-    expect(slot("time-value")?.textContent).toBe(E.list.fullTimeShort);
+    expect(slot("time-value")?.textContent).toMatch(either("list", "fullTimeShort"));
     expect(slot("score")?.textContent).toBe("3–1");
     expect(slot("prediction")?.className).not.toMatch(/--fp-accent/);
     expect(li.getAttribute("data-match-row")).toBe("final");

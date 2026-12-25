@@ -22,6 +22,11 @@
   animation: fp-pop var(--fp-dur-slow) var(--fp-ease-emphasized) calc(var(--fp-dur-scene) * 0.08 * var(--i)) backwards;
 }
 
+.fp-grow {
+  transform-origin: 50% 100%;
+  animation: fp-grow var(--fp-dur-scene) var(--fp-ease-emphasized) backwards;
+}
+
 .fp-bump {
   animation: fp-bump var(--fp-dur-scene) var(--fp-ease-out);
 }
@@ -47,6 +52,10 @@
 
 @keyframes fp-pop {
   from { opacity: 0; transform: scale(0.4); }
+}
+
+@keyframes fp-grow {
+  from { transform: scaleY(0); }
 }
 
 @keyframes fp-bump {

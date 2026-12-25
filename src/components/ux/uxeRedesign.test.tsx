@@ -159,21 +159,34 @@ describe("UX-E redesign · Results", () => {
     expect(precedes(controls, list)).toBe(true);
     // The date label is display-sized; the filter labels are not.
     expect(screen.getByTestId("results-day-label").className).toMatch(/font-display/);
-    expect(screen.getByTestId("results-day-label").className).toMatch(/text-lg/);
+    expect(screen.getByTestId("results-day-label").className).toMatch(/text-xl/);
     expect(nav.getAttribute("aria-label")).toMatch(either("history", "dayNav"));
     expect(screen.getByRole("button", { name: either("history", "dayPrev") })).toBeTruthy();
     expect(screen.getByRole("button", { name: either("history", "dayNext") })).toBeTruthy();
   });
 
-  it("the summary is one compact strip of figures (no KPI cards, no nested cards) with the pending count aside", () => {
+  it("the summary counts the picks and draws one mark per match, in list order", () => {
     renderResults();
     const summary = screen.getByTestId("results-summary");
-    expect(summary.querySelectorAll("[class*='rounded']").length).toBe(0);
-    expect(summary.querySelectorAll("p").length).toBeLessThanOrEqual(9);
-    expect(summary.textContent).toMatch(/3\D+2\D+1\D+67%/);
+    expect(summary.textContent).toMatch(/2 (din|of) 3/);
     expect(screen.getByTestId("results-pending").textContent).toMatch(/1/);
-    expect(summary.className).toMatch(/flex/);
-    expect(summary.className).not.toMatch(/grid-cols|flex-wrap/);
+    const marks = [...screen.getByTestId("results-marks").children];
+    expect(marks.map((m) => m.getAttribute("data-mark"))).toEqual(["win", "loss", "win", "pending"]);
+    // Tone is never the only signal.
+    expect(marks.map((m) => m.textContent)).toEqual(["✓", "✕", "✓", "·"]);
+  });
+
+  it("counts one pick per match, as the list shows, not every checked market", () => {
+    const rich = { ...entry(7, "Lyon", kickoffAt(0, 11), "win"), cardMarketValidations: { recommended: "win", goals: "loss", corners: "loss", shots: "loss" } } as HistoryEntry;
+    render(<HistorySection history={[rich]} today={TODAY} />);
+    expect(screen.getByTestId("results-summary").textContent).toMatch(/1 (din|of) 1/);
+  });
+
+  it("a past day never calls itself today: it names the way back", () => {
+    renderResults();
+    expect(screen.queryByTestId("results-day-today")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: either("history", "dayPrev") }));
+    expect(screen.getByTestId("results-day-today").textContent).toMatch(either("history", "backToToday"));
   });
 
   it("the filter is one horizontal row that scrolls rather than wrapping", () => {
@@ -181,7 +194,7 @@ describe("UX-E redesign · Results", () => {
     const controls = screen.getByTestId("results-controls");
     expect(controls.className).toMatch(/overflow-x-auto/);
     expect(controls.firstElementChild!.className).toMatch(/w-max/);
-    expect(controls.querySelectorAll("button").length).toBe(7);
+    expect(controls.querySelectorAll("button").length).toBe(4);
   });
 
   it("the list dominates: rows are MatchListRow, nothing else renders between the filter and the list", () => {
@@ -427,7 +440,7 @@ describe("UX-E redesign · responsive contract + accessibility", () => {
 
   it("RO and EN carry every redesign key, with no English leaking into RO", () => {
     for (const [ns, keys] of Object.entries({
-      history: ["sumSettled", "sumRate"],
+      history: ["picksWon", "backToToday"],
       perf: ["trendTitle", "trendNone"],
       tickets: ["buildCta", "emptyCta", "emptyDesc", "legs"]
     })) {

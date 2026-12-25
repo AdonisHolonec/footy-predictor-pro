@@ -32,11 +32,11 @@ const MARKET_LABEL_KEY: Record<MarketBreakdownRow["market"], string> = {
   btts: "dash.marketBtts"
 };
 
-const th = "px-2 py-2 text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-text-muted)]";
-const td = "border-t border-[var(--fp-border)] px-2 py-1.5 text-[11px]";
+const th = "px-2 py-2 text-sm font-semibold text-[var(--fp-text-muted)]";
+const td = "border-t border-[var(--fp-border)] px-2 py-2 text-sm";
 const tableWrap = "overflow-x-auto rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)]";
 /** No observation to report: the em dash the accuracy column has always used. */
-const noValue = "text-right font-mono text-[var(--fp-text-muted)]";
+const noValue = "text-right tabular-nums text-[var(--fp-text-muted)]";
 
 export default function HistoryTrustSection({ history, leagueBreakdown, onStartPredicting, embedded = false }: Props) {
   const { t, locale } = useLocale();
@@ -78,7 +78,7 @@ export default function HistoryTrustSection({ history, leagueBreakdown, onStartP
       {showFirstUseNote && (
         <div className="mt-4 rounded-[var(--fp-radius-sm)] border border-dashed border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-3">
           <p className="text-sm font-semibold text-[var(--fp-text)]">{t("dash.trustEmptyTitle")}</p>
-          <p className="mt-1 text-xs text-[var(--fp-text-muted)]">{t("dash.trustEmptyDesc")}</p>
+          <p className="mt-1 text-sm text-[var(--fp-text-muted)]">{t("dash.trustEmptyDesc")}</p>
           {/* Default size on purpose: `sm` is min-h-9, and this is a primary
               next step on a phone. `md` carries the --fp-touch token. */}
           <Button className="mt-3" onClick={onStartPredicting}>
@@ -88,7 +88,7 @@ export default function HistoryTrustSection({ history, leagueBreakdown, onStartP
       )}
 
       {!embedded && (<div className="mt-4">
-        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--fp-text-muted)]">
+        <h3 className="mb-2 text-base font-semibold text-[var(--fp-text)]">
           {t("dash.last7DaysTitle")}
         </h3>
         <div className={tableWrap}>
@@ -110,13 +110,13 @@ export default function HistoryTrustSection({ history, leagueBreakdown, onStartP
                   {/* A day with nothing settled produced no wins and no losses
                       to count — it did not produce zero of them. The accuracy
                       column has always said so; these two now agree with it. */}
-                  <td className={`${td} ${day.settled ? "text-right font-mono text-[var(--fp-success)]" : noValue}`}>
+                  <td className={`${td} ${day.settled ? "text-right tabular-nums text-[var(--fp-success)]" : noValue}`}>
                     {day.settled ? day.wins : "—"}
                   </td>
-                  <td className={`${td} ${day.settled ? "text-right font-mono text-[var(--fp-danger)]" : noValue}`}>
+                  <td className={`${td} ${day.settled ? "text-right tabular-nums text-[var(--fp-danger)]" : noValue}`}>
                     {day.settled ? day.losses : "—"}
                   </td>
-                  <td className={`${td} text-right font-mono text-[var(--fp-text)]`}>
+                  <td className={`${td} text-right tabular-nums text-[var(--fp-text)]`}>
                     {day.settled ? `${day.winRate.toFixed(0)}%` : "—"}
                   </td>
                 </tr>
@@ -135,13 +135,13 @@ export default function HistoryTrustSection({ history, leagueBreakdown, onStartP
         />
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="mt-4 space-y-4">
         <div>
-          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--fp-text-muted)]">
+          <h3 className="mb-2 text-base font-semibold text-[var(--fp-text)]">
             {t("dash.leagueBreakdownTitle")}
           </h3>
           {topLeagues.length === 0 ? (
-            <p className="text-xs text-[var(--fp-text-muted)]">{t("dash.noLeagueData")}</p>
+            <p className="text-sm text-[var(--fp-text-muted)]">{t("dash.noLeagueData")}</p>
           ) : (
             <div className={tableWrap}>
               <table className="min-w-full text-left">
@@ -156,16 +156,16 @@ export default function HistoryTrustSection({ history, leagueBreakdown, onStartP
                 <tbody>
                   {topLeagues.map((row) => (
                     <tr key={row.leagueId}>
-                      <td className={`${td} max-w-[160px] truncate font-semibold text-[var(--fp-text)]`} title={row.leagueName}>
+                      <td className={`${td} font-semibold text-[var(--fp-text)]`} title={row.leagueName}>
                         {row.leagueName || row.leagueId}
                       </td>
-                      <td className={`${td} ${row.settled ? "text-right font-mono text-[var(--fp-success)]" : noValue}`}>
+                      <td className={`${td} ${row.settled ? "text-right tabular-nums text-[var(--fp-success)]" : noValue}`}>
                         {row.settled ? row.wins : "—"}
                       </td>
-                      <td className={`${td} ${row.settled ? "text-right font-mono text-[var(--fp-danger)]" : noValue}`}>
+                      <td className={`${td} ${row.settled ? "text-right tabular-nums text-[var(--fp-danger)]" : noValue}`}>
                         {row.settled ? row.losses : "—"}
                       </td>
-                      <td className={`${td} text-right font-mono text-[var(--fp-text)]`}>
+                      <td className={`${td} text-right tabular-nums text-[var(--fp-text)]`}>
                         {row.settled ? `${row.winRate.toFixed(0)}%` : "—"}
                       </td>
                     </tr>
@@ -177,7 +177,7 @@ export default function HistoryTrustSection({ history, leagueBreakdown, onStartP
         </div>
 
         <div>
-          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--fp-text-muted)]">
+          <h3 className="mb-2 text-base font-semibold text-[var(--fp-text)]">
             {t("dash.marketBreakdownTitle")}
           </h3>
           <div className={tableWrap}>
@@ -194,13 +194,13 @@ export default function HistoryTrustSection({ history, leagueBreakdown, onStartP
                 {marketBreakdown.map((row) => (
                   <tr key={row.market}>
                     <td className={`${td} font-semibold text-[var(--fp-text)]`}>{t(MARKET_LABEL_KEY[row.market])}</td>
-                    <td className={`${td} ${row.settled ? "text-right font-mono text-[var(--fp-success)]" : noValue}`}>
+                    <td className={`${td} ${row.settled ? "text-right tabular-nums text-[var(--fp-success)]" : noValue}`}>
                       {row.settled ? row.wins : "—"}
                     </td>
-                    <td className={`${td} ${row.settled ? "text-right font-mono text-[var(--fp-danger)]" : noValue}`}>
+                    <td className={`${td} ${row.settled ? "text-right tabular-nums text-[var(--fp-danger)]" : noValue}`}>
                       {row.settled ? row.losses : "—"}
                     </td>
-                    <td className={`${td} text-right font-mono text-[var(--fp-text)]`}>
+                    <td className={`${td} text-right tabular-nums text-[var(--fp-text)]`}>
                       {row.settled ? `${row.winRate.toFixed(0)}%` : "—"}
                     </td>
                   </tr>

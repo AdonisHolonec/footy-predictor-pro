@@ -6,6 +6,7 @@ import type { UpgradeTier } from "../../design-system/UpgradePrompt";
 import SegmentedControl from "../../design-system/SegmentedControl";
 import Button from "../../design-system/Button";
 import EmptyState from "../../design-system/EmptyState";
+import SectionHeader from "../../design-system/SectionHeader";
 import Skeleton from "../../design-system/Skeleton";
 import MatchList from "./MatchList";
 import MatchListRow, { type MarketFocus } from "./MatchListRow";
@@ -140,10 +141,7 @@ export default function MatchesSection({
   return (
     <section className="space-y-4">
       <header>
-        <h1 className="font-display text-[length:var(--fp-hero)] font-extrabold leading-tight tracking-tight text-[var(--fp-text)]">
-          {t("nav.matches")}
-        </h1>
-        <p className="mt-1 text-base text-[var(--fp-text-muted)]">{t(mode === "live" ? "dash.liveSub" : "dash.matchesSub")}</p>
+        <SectionHeader as="h1" size="page" title={t("nav.matches")} description={t(mode === "live" ? "dash.liveSub" : "dash.matchesSub")} />
       </header>
 
       <div className="max-w-full overflow-x-auto scrollbar-none" data-testid="matches-controls">

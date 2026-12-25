@@ -29,7 +29,7 @@ export default function PerformanceTrend({ history, days = 7 }: Props) {
 
   return (
     <div data-testid="performance-trend">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-text-muted)]">
+      <p className="text-base font-semibold text-[var(--fp-text)]">
         {t("perf.trendTitle", { n: days })}
       </p>
       <ol className="mt-2 grid grid-cols-7 gap-1.5" aria-label={t("perf.trendTitle", { n: days })}>
@@ -37,16 +37,16 @@ export default function PerformanceTrend({ history, days = 7 }: Props) {
           const rate = day.settled ? Math.round(day.winRate) : null;
           return (
             <li key={day.date} className="flex flex-col items-center gap-1 text-center">
-              <span className="font-mono text-[10px] tabular-nums text-[var(--fp-text)]">{rate == null ? "—" : `${rate}%`}</span>
-              <span className="flex h-10 w-full items-end overflow-hidden rounded-[var(--fp-radius-sm)] bg-[var(--fp-bg-muted)]" aria-hidden>
+              <span className="text-sm font-semibold tabular-nums text-[var(--fp-text)]">{rate == null ? "—" : `${rate}%`}</span>
+              <span className="flex h-24 w-full items-end overflow-hidden rounded-[var(--fp-radius-sm)] bg-[var(--fp-bg-muted)]" aria-hidden>
                 {rate != null && (
                   <span
-                    className={`block w-full rounded-[var(--fp-radius-sm)] ${rate >= 50 ? "bg-[var(--fp-accent)]" : "bg-[var(--fp-danger)]"}`}
+                    className="fp-grow block w-full rounded-[var(--fp-radius-sm)] bg-[var(--fp-accent)]"
                     style={{ height: `${Math.max(6, rate)}%` }}
                   />
                 )}
               </span>
-              <span className="text-[10px] capitalize text-[var(--fp-text-muted)]">{dayFormatter.format(new Date(`${day.date}T12:00:00`))}</span>
+              <span className="text-sm capitalize text-[var(--fp-text-muted)]">{dayFormatter.format(new Date(`${day.date}T12:00:00`))}</span>
               <span className="sr-only">
                 {day.settled ? `${day.wins}/${day.settled}` : t("perf.trendNone")}
               </span>

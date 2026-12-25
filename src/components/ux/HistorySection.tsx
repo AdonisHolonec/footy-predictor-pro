@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import type { HistoryEntry } from "../../types";
 import EmptyState from "../../design-system/EmptyState";
 import SegmentedControl from "../../design-system/SegmentedControl";
@@ -7,38 +7,44 @@ import IconButton from "../../design-system/IconButton";
 import { useLocale } from "../../context/LocaleContext";
 import MatchList from "./MatchList";
 import MatchListRow from "./MatchListRow";
-import { historyStatsFromRows } from "../../utils/historyStats";
+import { pickOutcome, pickStatsFromRows } from "../../utils/historyStats";
 import { kickoffLocalDateKey, localCalendarDateKey } from "../../utils/appUtils";
 
 /**
- * Results (UX-E) — "what happened to my predictions?"
+ * Results — "what happened to the picks?", one day at a time, in direction D.
  *
- * A record, read top to bottom in one rhythm:
+ *   1. DATE    — previous / next around a large day label.
+ *   2. SUMMARY — how many picks won, and the day drawn as one mark per match.
+ *   3. FILTER  — one scrolling row; the rare outcomes only on days that have them.
+ *   4. LIST    — the day's rows (MatchListRow), earliest kick-off first.
+ *   5. One quiet link to the ticket results.
  *
- *   1. DATE     — the primary interaction. Previous / next around a large day
- *                 label, "Today" to jump back. Stronger than anything below.
- *   2. SUMMARY  — one strip, ≤56px: settled · won · lost · rate, pending aside.
- *                 The existing `historyStatsFromRows`; never repeated on the page.
- *   3. FILTER   — one scrolling row, ≤48px, only the statuses settlement emits.
- *   4. LIST     — the day's rows in the UX-A grammar (MatchListRow), dominant.
- *   5. SECONDARY — ticket results live in Tickets; one quiet link down.
- *
- * Not here, on purpose: the performance tracker (Performance), KPI cards,
- * charts, the ticket history (Tickets), the inline ticket builder (Match
- * Detail), and the old silent 80-row cap — a day is a day.
+ * Summary, marks, filter and list all read the same thing: the pick of each match.
  */
 
 type OutcomeFilter = "all" | "win" | "loss" | "pending" | "push" | "half_win" | "half_loss";
 /** The statuses the settlement model actually emits for a per-match pick (no "void" exists here). */
-const OUTCOME_FILTERS: { id: OutcomeFilter; key: string }[] = [
+const OUTCOME_FILTERS: { id: OutcomeFilter; key: string; rare?: boolean }[] = [
   { id: "all", key: "dash.filterAll" },
   { id: "win", key: "history.win" },
   { id: "loss", key: "history.loss" },
   { id: "pending", key: "history.pendingBadge" },
-  { id: "push", key: "history.outcomePush" },
-  { id: "half_win", key: "history.outcomeHalfWin" },
-  { id: "half_loss", key: "history.outcomeHalfLoss" }
+  { id: "push", key: "history.outcomePush", rare: true },
+  { id: "half_win", key: "history.outcomeHalfWin", rare: true },
+  { id: "half_loss", key: "history.outcomeHalfLoss", rare: true }
 ];
+
+/** One match of the day: a glyph and a tone, never the tone alone. */
+const MARK: Record<Exclude<OutcomeFilter, "all">, { glyph: string; tone: string }> = {
+  win: { glyph: "✓", tone: "bg-fp-success/15 text-[var(--fp-success)]" },
+  half_win: { glyph: "½", tone: "bg-fp-success/15 text-[var(--fp-success)]" },
+  loss: { glyph: "✕", tone: "bg-fp-danger/10 text-[var(--fp-danger)]" },
+  half_loss: { glyph: "½", tone: "bg-fp-danger/10 text-[var(--fp-danger)]" },
+  push: { glyph: "=", tone: "bg-[var(--fp-bg-muted)] text-[var(--fp-text-muted)]" },
+  pending: { glyph: "·", tone: "bg-[var(--fp-bg-muted)] text-[var(--fp-text-muted)]" }
+};
+/** Marks past this one arrive together, so a full Saturday does not take seconds to draw. */
+const LAST_STAGGER = 14;
 
 type Props = {
   history: HistoryEntry[];
@@ -63,22 +69,6 @@ function kickoffMs(kickoff?: string | null): number {
 
 function rowKey(row: HistoryEntry): string {
   return String(row.id ?? `${row.teams?.home}-${row.teams?.away}-${row.kickoff}`);
-}
-
-/** One fact of the summary strip: a figure with its quiet label underneath. */
-function Figure({ value, label, tone = "text" }: { value: string; label: string; tone?: "text" | "success" | "danger" | "accent" }) {
-  const toneClass = {
-    text: "text-[var(--fp-text)]",
-    success: "text-[var(--fp-success)]",
-    danger: "text-[var(--fp-danger)]",
-    accent: "text-[var(--fp-accent)]"
-  }[tone];
-  return (
-    <div className="min-w-0">
-      <p className={`font-display text-lg font-bold leading-none tabular-nums ${toneClass}`}>{value}</p>
-      <p className="mt-1 truncate text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-text-muted)]">{label}</p>
-    </div>
-  );
 }
 
 export default function HistorySection({ history, onOpenMatch, onGoTickets, today = localCalendarDateKey() }: Props) {
@@ -106,12 +96,10 @@ export default function HistorySection({ history, onOpenMatch, onGoTickets, toda
         .sort((a, b) => kickoffMs(a.kickoff) - kickoffMs(b.kickoff)),
     [history, day]
   );
-  const summary = useMemo(() => historyStatsFromRows(dayRows), [dayRows]);
-  const pendingCount = useMemo(() => dayRows.filter((row) => row.validation === "pending").length, [dayRows]);
-  const rows = useMemo(
-    () => (outcome === "all" ? dayRows : dayRows.filter((row) => String(row.validation || "") === outcome)),
-    [dayRows, outcome]
-  );
+  const summary = useMemo(() => pickStatsFromRows(dayRows), [dayRows]);
+  const outcomes = useMemo(() => dayRows.map(pickOutcome), [dayRows]);
+  const rows = outcome === "all" ? dayRows : dayRows.filter((_, i) => outcomes[i] === outcome);
+  const filters = OUTCOME_FILTERS.filter(({ id, rare }) => !rare || id === outcome || outcomes.some((o) => o === id));
 
   const [weekday, dateLabel] = useMemo(() => {
     const [y, m, d] = day.split("-").map(Number);
@@ -119,14 +107,14 @@ export default function HistorySection({ history, onOpenMatch, onGoTickets, toda
     const tag = locale === "ro" ? "ro-RO" : "en-GB";
     return [
       new Intl.DateTimeFormat(tag, { weekday: "long" }).format(date),
-      new Intl.DateTimeFormat(tag, { day: "numeric", month: "short" }).format(date)
+      new Intl.DateTimeFormat(tag, { day: "numeric", month: "long" }).format(date)
     ];
   }, [day, locale]);
   const relative =
     day === today ? t("history.dayToday") : day === shiftDay(today, -1) ? t("history.dayYesterday") : null;
 
   return (
-    <section className="space-y-3" data-surface="results">
+    <section className="space-y-4" data-surface="results">
       <h2 className="sr-only">{t("nav.results")}</h2>
 
       {/* 1 · DATE — the primary interaction; stronger than every control below. */}
@@ -136,53 +124,52 @@ export default function HistorySection({ history, onOpenMatch, onGoTickets, toda
         data-testid="results-day-nav"
       >
         <IconButton onClick={() => setDay(shiftDay(day, -1))} disabled={!canGoBack} aria-label={t("history.dayPrev")}>
-          ‹
+          <span aria-hidden className="text-2xl leading-none">‹</span>
         </IconButton>
         <div className="min-w-0 flex-1 text-center">
-          <p className="truncate font-display text-lg font-bold leading-tight text-[var(--fp-text)]" aria-current="date" data-testid="results-day-label">
-            <span className="capitalize">{weekday}</span>, {dateLabel}
+          <p className="font-display text-xl font-extrabold leading-tight text-[var(--fp-text)]" aria-current="date" data-testid="results-day-label">
+            <span className="inline-block first-letter:uppercase">{weekday}</span>, {dateLabel}
           </p>
-          <p className="mt-0.5 flex items-center justify-center gap-2 text-xs text-[var(--fp-text-muted)]">
-            {relative ? (
-              <span className="font-semibold uppercase tracking-wide text-[var(--fp-accent)]">{relative}</span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setDay(today)}
-                className="font-semibold uppercase tracking-wide text-[var(--fp-accent)] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]"
-                data-testid="results-day-today"
-              >
-                {t("history.dayToday")}
-              </button>
-            )}
-          </p>
+          {relative && <p className="mt-0.5 text-sm text-[var(--fp-text-muted)]">{relative}</p>}
+          {day !== today && (
+            <button
+              type="button"
+              onClick={() => setDay(today)}
+              className="min-h-11 px-3 text-sm font-semibold text-[var(--fp-accent)] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]"
+              data-testid="results-day-today"
+            >
+              {t("history.backToToday")}
+            </button>
+          )}
         </div>
         <IconButton onClick={() => setDay(shiftDay(day, 1))} disabled={!canGoForward} aria-label={t("history.dayNext")}>
-          ›
+          <span aria-hidden className="text-2xl leading-none">›</span>
         </IconButton>
       </nav>
 
-      {/* 2 · SUMMARY — one strip, the tracker's own denominator, never repeated below. */}
-      {summary.settled + pendingCount > 0 && (
-        <div
-          className="flex items-center gap-4 px-1 sm:gap-6"
-          data-testid="results-summary"
-          aria-label={t("history.daySummary", {
-            settled: summary.settled,
-            won: summary.wins,
-            lost: summary.losses,
-            rate: summary.settled ? summary.winRate.toFixed(0) : "—"
-          })}
-        >
-          <Figure value={String(summary.settled)} label={t("history.sumSettled")} />
-          <Figure value={String(summary.wins)} label={t("history.win")} tone="success" />
-          <Figure value={String(summary.losses)} label={t("history.loss")} tone="danger" />
-          <Figure value={summary.settled ? `${summary.winRate.toFixed(0)}%` : "—"} label={t("history.sumRate")} tone="accent" />
-          {pendingCount > 0 && (
-            <p className="ml-auto shrink-0 text-xs text-[var(--fp-text-muted)]" data-testid="results-pending">
-              {t("history.dayPending", { n: pendingCount })}
-            </p>
-          )}
+      {/* 2 · SUMMARY — the count, then the day as one mark per match, in list order. */}
+      {dayRows.length > 0 && (
+        <div className="px-1" data-testid="results-summary">
+          <p className="flex flex-wrap items-baseline gap-x-4 text-lg font-bold text-[var(--fp-text)]">
+            {summary.settled > 0 && <span>{t("history.picksWon", { won: summary.wins, settled: summary.settled })}</span>}
+            {summary.pending > 0 && (
+              <span className="text-base font-normal text-[var(--fp-text-muted)]" data-testid="results-pending">
+                {t("history.dayPending", { n: summary.pending })}
+              </span>
+            )}
+          </p>
+          <div key={day} className="mt-2 flex flex-wrap gap-1.5" aria-hidden="true" data-testid="results-marks">
+            {outcomes.map((o, i) => (
+              <span
+                key={rowKey(dayRows[i])}
+                data-mark={o}
+                className={`fp-pop flex h-7 w-7 items-center justify-center rounded-full text-sm font-extrabold ${MARK[o].tone}`}
+                style={{ "--i": Math.min(i, LAST_STAGGER) } as CSSProperties}
+              >
+                {MARK[o].glyph}
+              </span>
+            ))}
+          </div>
         </div>
       )}
 
@@ -190,8 +177,10 @@ export default function HistorySection({ history, onOpenMatch, onGoTickets, toda
       <div className="-mx-1 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]" data-testid="results-controls">
         <SegmentedControl
           mode="toggle"
-          className="w-max"
-          options={OUTCOME_FILTERS.map(({ id, key }) => ({
+          className="w-max !flex-nowrap"
+          size="touch"
+          optionClassName="px-3 text-sm"
+          options={filters.map(({ id, key }) => ({
             value: id,
             label: t(key),
             title: t("dash.filterTitle", { label: t(key) })
@@ -225,7 +214,7 @@ export default function HistorySection({ history, onOpenMatch, onGoTickets, toda
       {/* 5 · SECONDARY — accumulators are a different product; one link, after the record. */}
       {onGoTickets && (
         <div className="flex justify-end">
-          <Button size="sm" variant="ghost" onClick={onGoTickets} data-testid="results-tickets-link">
+          <Button variant="ghost" onClick={onGoTickets} data-testid="results-tickets-link">
             {t("history.ticketResults")} ›
           </Button>
         </div>

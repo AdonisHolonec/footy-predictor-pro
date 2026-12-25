@@ -47,7 +47,7 @@ export default function CalibrationChart({ history, embedded = false }: Props) {
       <div className={embedded ? "space-y-3" : "mt-4 space-y-3"}>
         {buckets.map((b) => (
           <div key={b.labelKey}>
-            <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--fp-text-muted)]">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm font-semibold text-[var(--fp-text-muted)]">
               <span>
                 {t(b.labelKey)} · {t("stats.calibrationSampleSize", { n: b.n })}
               </span>

@@ -50,7 +50,7 @@ export default function CollapsiblePanel({
             <h2
               className={
                 compact
-                  ? "text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--fp-accent)]"
+                  ? "text-base font-semibold text-[var(--fp-text)]"
                   : "font-display text-base font-semibold text-[var(--fp-text)] sm:text-[length:var(--fp-section)]"
               }
             >
@@ -59,7 +59,7 @@ export default function CollapsiblePanel({
             {badge}
           </div>
           {subtitle && (
-            <p className={`mt-0.5 truncate text-[var(--fp-text-muted)] ${compact ? "text-[10px]" : "text-xs sm:text-sm"}`}>
+            <p className="mt-0.5 text-sm text-[var(--fp-text-muted)]">
               {subtitle}
             </p>
           )}

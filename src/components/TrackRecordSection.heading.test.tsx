@@ -57,7 +57,7 @@ describe("TrackRecordSection heading ownership", () => {
     await waitFor(() => expect(screen.getByText("66.7%")).toBeTruthy());
     expect(screen.queryAllByRole("heading").length).toBe(0);
     expect(screen.queryByText(new RegExp(`^(${esc(E.track.verified)}|${esc(R.track.verified)})$`))).toBeNull();
-    expect(screen.getByRole("button", { name: "45d" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^45 (de zile|days)$/ })).toBeTruthy();
     expect(screen.getByTestId("track-record-section").getAttribute("data-embedded")).toBe("true");
   });
 

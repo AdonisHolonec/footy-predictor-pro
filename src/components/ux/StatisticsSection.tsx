@@ -52,7 +52,7 @@ export default function StatisticsSection({
       {/* The History page owns the H1 and the segment names this panel; only the lede stays. */}
       <header>
         <h2 className="sr-only">{t("nav.performance")}</h2>
-        <p className="text-xs text-[var(--fp-text-muted)] sm:text-sm">{t("stats.sub")}</p>
+        <p className="text-base text-[var(--fp-text-muted)]">{t("stats.sub")}</p>
       </header>
 
       <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
@@ -70,7 +70,7 @@ export default function StatisticsSection({
           </div>
           {onViewResults && (
             <div className="mt-4">
-              <Button size="sm" variant="ghost" onClick={onViewResults} data-testid="performance-view-results">
+              <Button variant="secondary" onClick={onViewResults} data-testid="performance-view-results">
                 {t("perf.viewResults")} ›
               </Button>
             </div>

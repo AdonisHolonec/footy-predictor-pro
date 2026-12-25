@@ -96,7 +96,7 @@ describe("Results · chronological order", () => {
     expect(homes()).toEqual(["Y-1200", "Y-2045"]);
     fireEvent.click(btn("dayPrev"));
     expect(homes()).toEqual(["X-1600"]);
-    fireEvent.click(btn("dayToday"));
+    fireEvent.click(btn("backToToday"));
     expect(homes()).toEqual(["A-1400", "B-1630", "C-1800", "D-2030", "E-2200"]);
   });
 

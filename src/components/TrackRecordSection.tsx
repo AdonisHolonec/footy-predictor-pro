@@ -92,7 +92,7 @@ export default function TrackRecordSection({ days = 45, showLinkToFull = true, c
       data-embedded={embedded ? "true" : undefined}
       className={embedded ? "mt-4" : "scroll-mt-28 border-t border-[var(--fp-border)] py-8"}
     >
-      <div className={`flex flex-wrap items-end gap-3 ${embedded ? "justify-end" : "justify-between"}`}>
+      <div className={`flex flex-wrap items-end gap-3 ${embedded ? "" : "justify-between"}`}>
         {!embedded && (
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--fp-accent)]">{t("track.verified")}</p>
@@ -109,13 +109,13 @@ export default function TrackRecordSection({ days = 45, showLinkToFull = true, c
                 key={d}
                 type="button"
                 onClick={() => setSelectedDays(d)}
-                className={`rounded-md px-2.5 py-1 font-display text-[11px] font-bold ${
+                className={`min-h-11 rounded-md px-3 text-sm font-bold ${
                   selectedDays === d
                     ? "bg-[var(--fp-accent-muted)] text-[var(--fp-accent)]"
                     : "text-[var(--fp-text-muted)] hover:text-[var(--fp-text)]"
                 }`}
               >
-                {d}d
+                {t("track.rangeDays", { n: d })}
               </button>
             ))}
           </div>
@@ -123,7 +123,7 @@ export default function TrackRecordSection({ days = 45, showLinkToFull = true, c
             <Link
               to="/track-record"
               title={t("track.openPage")}
-              className="text-[11px] font-bold uppercase tracking-wider text-[var(--fp-accent)] hover:underline"
+              className="inline-flex min-h-11 items-center text-base font-semibold text-[var(--fp-accent)] underline underline-offset-4"
             >
               {t("track.openPage")}
             </Link>
@@ -155,7 +155,7 @@ export default function TrackRecordSection({ days = 45, showLinkToFull = true, c
             {(
               [
                 { label: t("stats.settled"), value: String(s.settled), tone: "neutral" },
-                { label: t("tracker.hitRate"), value: hasSettled ? fmtPct(s.hitRate) : "—", tone: hasSettled ? "success" : "neutral" },
+                { label: t("track.recWon"), value: hasSettled ? fmtPct(s.hitRate) : "—", tone: "neutral" },
                 { label: "ROI", value: hasSettled ? fmtPct(s.roi) : "—", tone: hasSettled ? (s.roi >= 0 ? "success" : "danger") : "neutral" },
                 { label: "PnL", value: hasSettled ? fmtUnits(s.pnlUnits) : "—", tone: hasSettled ? (s.pnlUnits >= 0 ? "success" : "danger") : "neutral" },
                 { label: "Max DD", value: hasSettled ? fmtUnits(s.drawdown) : "—", tone: hasSettled ? "warning" : "neutral" },

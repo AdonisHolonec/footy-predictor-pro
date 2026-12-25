@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 type HeadingLevel = "h1" | "h2" | "h3";
 
 type Props = {
-  /** Mono uppercase micro-label above the title (the app's canonical eyebrow). */
+  /** Short label above the title. */
   eyebrow?: ReactNode;
   title: ReactNode;
   description?: ReactNode;
@@ -20,8 +20,8 @@ type Props = {
 };
 
 const titleClass: Record<"page" | "section", string> = {
-  page: "font-display text-xl font-bold text-[var(--fp-text)] sm:text-[length:var(--fp-hero)]",
-  section: "font-display text-[length:var(--fp-section)] font-semibold text-[var(--fp-text)]"
+  page: "font-display text-[length:var(--fp-hero)] font-extrabold leading-tight tracking-tight text-[var(--fp-text)]",
+  section: "font-display text-[length:var(--fp-section)] font-bold text-[var(--fp-text)]"
 };
 
 /**
@@ -29,8 +29,7 @@ const titleClass: Record<"page" | "section", string> = {
  * stays with the caller, which already owns it at every migrated site.
  *
  * Origin note (PR 4) — one shape for the ~14 hand-rolled eyebrow/title/sub
- * stacks the audit found. Geometry comes from PR 3 (badge-size eyebrow,
- * 0.14em tracking); colour from the tokens; the heading LEVEL stays with the
+ * stacks the audit found. Colour comes from the tokens; the heading LEVEL stays with the
  * caller so document outlines don't change in a styling migration.
  */
 export default function SectionHeader({
@@ -49,7 +48,7 @@ export default function SectionHeader({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           {eyebrow != null && (
-            <p className="font-mono text-[length:var(--fp-badge)] uppercase tracking-[0.14em] text-[var(--fp-accent)]">
+            <p className="text-sm font-semibold text-[var(--fp-accent)]">
               {eyebrow}
             </p>
           )}
@@ -65,7 +64,7 @@ export default function SectionHeader({
         )}
       </div>
       {description != null && (
-        <p className="mt-1 text-[length:var(--fp-body)] text-[var(--fp-text-muted)]">{description}</p>
+        <p className="mt-1 text-base text-[var(--fp-text-muted)]">{description}</p>
       )}
     </div>
   );
