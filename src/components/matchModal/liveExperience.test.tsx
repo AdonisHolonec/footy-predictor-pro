@@ -160,7 +160,7 @@ describe("UX-D · Matches › Live", () => {
     expect(live.querySelector("[data-slot='time-value']")?.textContent).toBe("67'");
     expect(pre.querySelector("[data-slot='time-value']")?.textContent).not.toMatch(/'/);
     expect(live.querySelector("[data-slot='score']")?.textContent).toBe("2–1");
-    expect(pre.querySelector("[data-slot='score']")?.textContent).toMatch(/vs/i);
+    expect(pre.querySelector("[data-slot='score']")).toBeNull();
     for (const slot of ["prediction", "confidence", "odds"]) {
       expect(live.querySelector(`[data-slot='${slot}']`)?.textContent?.trim().length).toBeGreaterThan(0);
     }

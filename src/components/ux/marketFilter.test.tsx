@@ -83,23 +83,40 @@ function renderMatches(overrides: Record<string, unknown> = {}) {
   return { onSetFilter, onSetMarketFilter, onPredict };
 }
 
-const marketBar = () => screen.getByTestId("matches-market-filter");
+/** The ranking sits behind "Filters": open the panel when it is closed. */
+const marketBar = () => {
+  if (!screen.queryByTestId("matches-market-filter")) fireEvent.click(screen.getByRole("button", { name: either("dash", "filters") }));
+  return screen.getByTestId("matches-market-filter");
+};
 const chip = (key: string) => within(marketBar()).getByRole("button", { name: either("dash", key) });
 const rowsOnScreen = () => Array.from(document.querySelectorAll<HTMLElement>("li[data-match-row]"));
 
 describe("market filter · the control", () => {
-  it("offers Toate · GG · +1.5 FT · +2.5 FT · +1.5 FH as real buttons, in that order", () => {
+  it("stays behind Filters, then names each market in words, in order", () => {
     renderMatches();
+    expect(screen.queryByTestId("matches-market-filter")).toBeNull();
     const buttons = within(marketBar()).getAllByRole("button");
-    expect(buttons).toHaveLength(5);
-    expect(buttons.map((b) => b.textContent)).toEqual([
-      expect.stringMatching(either("dash", "filterAll")),
-      "GG",
-      "+1.5 FT",
-      "+2.5 FT",
-      "+1.5 FH"
-    ]);
+    expect(buttons.map((b) => b.textContent)).toEqual(
+      ["marketNone", "marketGgName", "marketO15FtName", "marketO25FtName", "marketO15FhName"].map((k) => expect.stringMatching(either("dash", k)))
+    );
     for (const b of buttons) expect(b.getAttribute("type")).toBe("button");
+  });
+
+  it("says what the list is ordered by while the panel is closed, with the way back", () => {
+    const { onSetMarketFilter } = renderMatches({ marketFilter: "gg" });
+    const line = screen.getByTestId("matches-ranked-by");
+    expect(line.textContent).toMatch(contains("dash", "marketGgName"));
+    fireEvent.click(within(line).getByRole("button"));
+    expect(onSetMarketFilter).toHaveBeenCalledWith("all");
+  });
+
+  it("a ranked list is not split by league", () => {
+    const other = row(4, { pGG: 99 }, { leagueId: 40, league: "Championship" });
+    renderMatches({ matches: [other, A], marketFilter: "gg" });
+    expect(screen.getAllByRole("list")).toHaveLength(1);
+    cleanup();
+    renderMatches({ matches: [other, A] });
+    expect(screen.getAllByRole("list")).toHaveLength(2);
   });
 
   it("is a labelled group of toggles — a filter, not a tab strip", () => {
@@ -122,37 +139,28 @@ describe("market filter · the control", () => {
 
   it("marks only the selected market as pressed", () => {
     renderMatches({ marketFilter: "o25ft" });
-    expect(chip("marketO25Ft").getAttribute("aria-pressed")).toBe("true");
-    for (const key of ["filterAll", "marketGg", "marketO15Ft", "marketO15Fh"]) {
+    expect(chip("marketO25FtName").getAttribute("aria-pressed")).toBe("true");
+    for (const key of ["marketNone", "marketGgName", "marketO15FtName", "marketO15FhName"]) {
       expect(chip(key).getAttribute("aria-pressed")).toBe("false");
     }
   });
 
   it("reports the chosen market and leaves the segment alone", () => {
     const { onSetMarketFilter, onSetFilter } = renderMatches();
-    fireEvent.click(chip("marketGg"));
+    fireEvent.click(chip("marketGgName"));
     expect(onSetMarketFilter).toHaveBeenCalledWith("gg");
-    fireEvent.click(chip("marketO15Fh"));
+    fireEvent.click(chip("marketO15FhName"));
     expect(onSetMarketFilter).toHaveBeenLastCalledWith("o15fh");
     expect(onSetFilter).not.toHaveBeenCalled();
   });
 
   it("is keyboard reachable with a visible focus ring", () => {
     renderMatches();
-    const gg = chip("marketGg");
+    const gg = chip("marketGgName");
     gg.focus();
     expect(document.activeElement).toBe(gg);
     expect(gg.className).toMatch(/focus-visible:outline/);
     expect(gg.hasAttribute("disabled")).toBe(false);
-  });
-
-  it("scrolls inside the page instead of widening it or wrapping to a second row", () => {
-    renderMatches();
-    // The scroller is capped to its parent; the control keeps its natural width.
-    expect(marketBar().className).toMatch(/\boverflow-x-auto\b/);
-    expect(marketBar().className).toMatch(/\bmax-w-full\b/);
-    expect(marketBar().className).toMatch(/\bscrollbar-none\b/);
-    expect(within(marketBar()).getByRole("group").className).toMatch(/\bw-max\b/);
   });
 });
 
@@ -168,7 +176,7 @@ describe("market filter · what a row shows", () => {
   it("a selected market puts ITS probability in the slot — not the recommendation's confidence", () => {
     renderMatches({ matches: [B], marketFilter: "gg" });
     const li = rowsOnScreen()[0];
-    expect(li.querySelector('[data-slot="prediction"]')?.textContent).toBe("GG");
+    expect(li.querySelector('[data-slot="prediction"]')?.textContent).toMatch(either("dash", "marketGgName"));
     expect(li.querySelector('[data-slot="market-probability"]')?.textContent).toBe("96%");
     // B's confidence is 20% — it must be gone, not sitting beside a GG label.
     expect(li.querySelector('[data-slot="confidence"]')).toBeNull();

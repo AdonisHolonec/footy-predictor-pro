@@ -3,7 +3,7 @@ import type { PredictionRow } from "../../types";
 import { useLocale } from "../../context/LocaleContext";
 import { wholePercents } from "../../../server-utils/publicPages/publicPageFormat.js";
 import { pitchFields } from "../../../server-utils/teamKits.js";
-import { readChances } from "../../utils/matchChances";
+import { chancesSpoken, readChances } from "../../utils/matchChances";
 import TeamShirt from "./TeamShirt";
 
 type Props = {
@@ -39,7 +39,7 @@ export default function MatchPitch({ match, size = "card" }: Props) {
   return (
     <div
       role="img"
-      aria-label={SIDES.map((s) => `${name[s]} ${shown[s]}%`).join(", ")}
+      aria-label={chancesSpoken(match.teams, chances, t)}
       data-slot="match-pitch"
       className={`flex w-full overflow-hidden ${look.box}`}
     >

@@ -86,11 +86,11 @@ describe("HistorySection on the light list projection", () => {
     expect(screen.getByText(/2\s*-\s*1|2\s*–\s*1|2:1/)).toBeTruthy();
   });
 
-  it("still renders the logos the light projection carries", () => {
+  it("draws a known club's shirt and still uses the light row's crest for the other", () => {
     const { container } = render(<HistorySection history={[LIGHT_ROW]} today="2026-08-01" />);
     const logos = Array.from(container.querySelectorAll("img")).map((i) => i.getAttribute("src") || "");
-    expect(logos.some((s) => s.includes("2246.png")), "home logo missing from the light row").toBe(true);
-    expect(logos.some((s) => s.includes("2249.png")), "away logo missing from the light row").toBe(true);
+    expect(logos.filter((s) => s.includes("2246.png"))).toHaveLength(1);
+    expect(container.querySelectorAll("[data-shirt]:not([data-shirt='neutral'])")).toHaveLength(1);
   });
 
   it("does not fall back to the empty state for a light row", () => {

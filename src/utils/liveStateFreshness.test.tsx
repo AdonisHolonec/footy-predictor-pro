@@ -173,8 +173,7 @@ describe("Results surface — a stale persisted 1H row", () => {
     const li = document.querySelector("li[data-match-row]")!;
     expect(li).toBeTruthy();
     expect(li.textContent).not.toMatch(either("card", "live"));
-    expect(li.querySelector("[data-slot='score']")?.textContent).not.toMatch(/\d+–\d+/);
-    expect(li.querySelector("[data-slot='score']")?.textContent).toMatch(either("common", "vs"));
+    expect(li.querySelector("[data-slot='score']")).toBeNull();
     expect(li.textContent).not.toMatch(either("list", "fullTimeShort"));
     expect(screen.queryAllByTestId("momentum-root").length).toBe(0);
     // Still an unresolved record: the pending filter keeps it.

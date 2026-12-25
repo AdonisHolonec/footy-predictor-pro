@@ -139,10 +139,11 @@ describe("MatchesSection top picks filter", () => {
 */
 describe("Matches Refresh is a data action, not a Predict surface", () => {
   // Named by its aria-label (shell.refreshPredictions), not its visible word.
-  const refresh = () =>
-    screen.getByRole("button", {
-      name: eitherLocale("shell", "refreshPredictions")
-    }) as HTMLButtonElement;
+  const refresh = () => {
+    const name = eitherLocale("shell", "refreshPredictions");
+    if (!screen.queryByRole("button", { name })) fireEvent.click(screen.getByRole("button", { name: eitherLocale("dash", "filters") }));
+    return screen.getByRole("button", { name }) as HTMLButtonElement;
+  };
 
   it("stays available while Predict is BLOCKED — cached picks are not quota-governed", () => {
     const onRefresh = vi.fn();

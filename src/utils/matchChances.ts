@@ -1,3 +1,5 @@
+import { wholePercents } from "../../server-utils/publicPages/publicPageFormat.js";
+import type { TranslateFn } from "../i18n/types";
 import type { PredictionRow } from "../types";
 
 export type MatchChances = { home: number; draw: number; away: number };
@@ -8,4 +10,10 @@ export function readChances(probs: PredictionRow["probs"] | null | undefined): M
   const chances = { home: Number(probs.p1), draw: Number(probs.pX), away: Number(probs.p2) };
   const values = Object.values(chances);
   return values.every((v) => Number.isFinite(v) && v >= 0) && values.some((v) => v > 0) ? chances : null;
+}
+
+/** "Hull City 19%, Egal 21%, Liverpool 60%": what every drawing of the chances says aloud. */
+export function chancesSpoken(teams: PredictionRow["teams"], chances: MatchChances, t: TranslateFn): string {
+  const shown = wholePercents(chances);
+  return `${teams.home} ${shown.home}%, ${t("match.liveWinDraw")} ${shown.draw}%, ${teams.away} ${shown.away}%`;
 }

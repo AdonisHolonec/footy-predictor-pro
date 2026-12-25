@@ -42,9 +42,12 @@ export function priceNews(rows: PredictionRow[]): PriceNews | null {
 export type LeagueGroup = { league: string; rows: PredictionRow[] };
 
 /** What is still to come, by league, in kickoff order. */
-export function upcomingByLeague(rows: PredictionRow[]): LeagueGroup[] {
+export const upcomingByLeague = (rows: PredictionRow[]) => groupByLeague(rows.filter(isUpcoming).slice(0, LIST_SIZE));
+
+/** The rows by league, keeping their order within a league and between leagues. */
+export function groupByLeague(rows: PredictionRow[]): LeagueGroup[] {
   const groups = new Map<string, LeagueGroup>();
-  for (const row of rows.filter(isUpcoming).slice(0, LIST_SIZE)) {
+  for (const row of rows) {
     const key = String(row.leagueId ?? row.league);
     const group = groups.get(key) ?? { league: row.league, rows: [] };
     group.rows.push(row);
