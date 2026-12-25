@@ -26,7 +26,8 @@ import { evaluateTipClvReport } from "../server-utils/validation/TipClvReport.js
 import { checkAnonymousRateLimit } from "../server-utils/anonymousRateLimit.js";
 import { buildHealthBundle, generateDailyReport } from "../server-utils/observability/healthBundle.js";
 import { getDailyReport, listDailyReports } from "../server-utils/observability/metricsStore.js";
-import { logInfo } from "../server-utils/observability/logger.js";
+import { logInfo, logWarn } from "../server-utils/observability/logger.js";
+import { readPickLedger, readRecommendedRecord } from "../server-utils/publicRecommendedRecord.js";
 import { handleLiveCaptureCoverage } from "../server-utils/liveCapture/liveCaptureCoverage.js";
 import { runModelLab } from "../server-utils/modelLab/ModelLab.js";
 import {
@@ -547,7 +548,11 @@ async function handleMetrics(req, res) {
 /**
  * Public verified track record — no auth.
  * GET /api/backtest?view=public-track&days=45
- * Sanitized aggregates only (no bet rows, no CSV, no ops).
+ * Sanitized aggregates (no value-bet rows, no CSV, no ops).
+ *
+ * GET /api/backtest?view=public-track&days=45&picks=1&page=2 — the settled
+ * recommended picks behind the `recommended` totals. Public by product decision
+ * (2026-12-25); open picks never leave the server through this path.
  */
 async function handlePublicTrack(req, res) {
   if (req.method !== "GET") {
@@ -568,6 +573,29 @@ async function handlePublicTrack(req, res) {
   const days = allowedDays.has(daysRaw) ? daysRaw : 45;
 
   res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+
+  if (String(req.query.picks || "") === "1") {
+    try {
+      const ledger = await readPickLedger(supabase, { days, page: req.query.page });
+      return res.status(200).json({ ok: true, public: true, days, ...ledger });
+    } catch (error) {
+      logWarn("public_track.ledger_failed", { error: error?.message });
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(500).json({ ok: false, error: "Lista de pickuri nu a putut fi citită." });
+    }
+  }
+
+  /*
+    The recommended-pick record is additive: `summary` below is a different
+    population (value bets, Kelly-weighted stakes). A failed read degrades to
+    null and is not cached, so the pages hide the figure instead of showing a
+    partial one for five minutes.
+  */
+  const recommended = await readRecommendedRecord(supabase, { days }).catch((error) => {
+    logWarn("public_track.recommended_failed", { error: error?.message });
+    res.setHeader("Cache-Control", "no-store");
+    return null;
+  });
 
   try {
     // Prefer pre-aggregated snapshots (cron).
@@ -604,6 +632,7 @@ async function handlePublicTrack(req, res) {
         public: true,
         source: "snapshots",
         days,
+        recommended,
         asOf: latestSnap.snapshot_date,
         summary: {
           settled: snapSettled,
@@ -662,6 +691,7 @@ async function handlePublicTrack(req, res) {
       public: true,
       source: "live_settled",
       days,
+      recommended,
       asOf: new Date().toISOString().slice(0, 10),
       summary: {
         settled: Number(m.settled || 0),
@@ -884,7 +914,7 @@ async function handleMetaDataHealth(req, res) {
 
 export default async function handler(req, res) {
   const view = String(req.query.view || "").toLowerCase();
-  // Public track record is intentionally ungated (sanitized aggregates only) + rate-limited.
+  // Public track record is intentionally ungated (aggregates + settled recommended picks) + rate-limited.
   if (view === "public-track" || view === "publictrack" || view === "track-record") {
     const rl = await checkAnonymousRateLimit(req, {
       namespace: "public-track",

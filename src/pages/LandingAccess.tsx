@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AuthLinkNotice from "../components/AuthLinkNotice";
 import PricingCampaignBanner, { PlanCampaignPrice } from "../components/ux/PricingCampaignBanner";
@@ -8,21 +7,19 @@ import { useLocale } from "../context/LocaleContext";
 import Badge from "../design-system/Badge";
 import Card from "../design-system/Card";
 import { useAuth } from "../hooks/useAuth";
-import type { HistoryStats } from "../types";
+import { usePublicRecommendedRecord } from "../hooks/usePublicRecommendedRecord";
+import { fmtPct, fmtSignedPct, roiTone } from "../utils/trackRecordFormat";
+
+const RECORD_TONE = {
+  neutral: "text-[var(--fp-text)]",
+  success: "text-[var(--fp-success)]",
+  danger: "text-[var(--fp-danger)]"
+} as const;
 
 export default function LandingAccess() {
   const { t, locale, setLocale } = useLocale();
   const { user, loading } = useAuth();
-  const [trustStats, setTrustStats] = useState<HistoryStats | null>(null);
-
-  useEffect(() => {
-    void fetch("/api/history?days=30")
-      .then((response) => response.json())
-      .then((json) => {
-        if (json?.ok && json.stats) setTrustStats(json.stats);
-      })
-      .catch(() => null);
-  }, []);
+  const record = usePublicRecommendedRecord();
 
   const workspace = "/workspace";
   const login = "/login";
@@ -112,32 +109,25 @@ export default function LandingAccess() {
           </div>
         </section>
 
-        {/* Trust stat — real accuracy history, not just a claim */}
-        {trustStats && trustStats.settled > 0 && (
+        {/* Trust stat: the recommended pick only, next to the rate its odds required. */}
+        {record && record.settled > 0 && (
           <Card padding="sm" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 sm:justify-start">
             <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)]">
               {t("landing.trustTitle")}
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 sm:justify-start">
-              <div className="text-center sm:text-left">
-                <div className="font-display text-lg font-bold tabular-nums text-[var(--fp-success)]">
-                  {trustStats.winRate.toFixed(1)}%
+            <dl className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 sm:justify-start" data-testid="landing-record">
+              {[
+                { label: t("track.recSettled"), value: String(record.settled), tone: "neutral" as const },
+                { label: t("track.recWon"), value: fmtPct(record.hitRate), tone: "neutral" as const },
+                { label: t("track.recNeeded"), value: fmtPct(record.breakEvenRate), tone: "neutral" as const },
+                { label: t("track.recRoi"), value: fmtSignedPct(record.roi), tone: roiTone(record.roi) }
+              ].map((item) => (
+                <div key={item.label} className="flex flex-col-reverse text-center sm:text-left">
+                  <dt className="text-[11px] font-medium text-[var(--fp-text-muted)]">{item.label}</dt>
+                  <dd className={`font-display text-lg font-bold tabular-nums ${RECORD_TONE[item.tone]}`}>{item.value}</dd>
                 </div>
-                <div className="text-[11px] font-medium text-[var(--fp-text-muted)]">{t("landing.trustSuccessRate")}</div>
-              </div>
-              <div className="text-center sm:text-left">
-                <div className="font-display text-lg font-bold tabular-nums text-[var(--fp-text)]">
-                  {trustStats.settled}
-                </div>
-                <div className="text-[11px] font-medium text-[var(--fp-text-muted)]">{t("landing.trustSettled")}</div>
-              </div>
-              <div className="text-center sm:text-left">
-                <div className="font-display text-lg font-bold tabular-nums text-[var(--fp-success)]">
-                  {trustStats.wins}W/{trustStats.losses}L
-                </div>
-                <div className="text-[11px] font-medium text-[var(--fp-text-muted)]">{t("landing.trustRecord")}</div>
-              </div>
-            </div>
+              ))}
+            </dl>
             <Link
               to="/track-record"
               className="text-[11px] font-semibold text-[var(--fp-accent-text)] hover:underline sm:ml-auto"
