@@ -4,6 +4,8 @@ import { useLocale } from "../../context/LocaleContext";
 import { ConfidenceAura } from "../SignalLab";
 import PredictionContributionsChart from "../PredictionContributionsChart";
 import { formatRecommendedPick } from "../../utils/formatRecommendation";
+import { comparePrice } from "../../utils/priceComparison";
+import PriceVerdict from "../PriceVerdict";
 import MarketFamilyIcon from "../icons/MarketFamilyIcon";
 
 type Props = {
@@ -25,12 +27,9 @@ export default function FeaturedPredictionCard({ match, onOpenAnalysis }: Props)
   const hasExactConfidence = match.recommended?.confidence != null;
   const odd = Number(match.recommended?.odd);
   const hasOdd = Number.isFinite(odd) && odd > 1;
-  const evLine =
-    match.valueBet?.detected && match.valueBet.ev != null
-      ? `+EV ${match.valueBet.ev.toFixed(1)}%`
-      : hasOdd
-        ? `${t("card.oddLabel", { odd: odd.toFixed(2) })}`
-        : null;
+  const price = comparePrice(match);
+  // The verdict below states the odds itself; the line carries them only without it.
+  const oddLine = hasOdd && (!price || price.status === "untested") ? t("card.oddLabel", { odd: odd.toFixed(2) }) : null;
   const kickoffTime = new Date(match.kickoff).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
   return (
@@ -66,10 +65,11 @@ export default function FeaturedPredictionCard({ match, onOpenAnalysis }: Props)
           </div>
           <div className="mt-1.5 text-xs text-[var(--fp-text-muted)]">
             {kickoffTime}
-            {evLine ? ` · ${evLine}` : ""}
+            {oddLine ? ` · ${oddLine}` : ""}
           </div>
         </div>
       </button>
+      {price ? <PriceVerdict price={price} className="mx-4 mt-3" /> : null}
 
       <button
         type="button"

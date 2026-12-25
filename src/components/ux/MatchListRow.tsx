@@ -5,6 +5,7 @@ import { relativeDayLabel } from "../../utils/relativeDay";
 import StatusBadge from "../../design-system/StatusBadge";
 import { isFixtureInPlay } from "../../utils/appUtils";
 import { formatBookOdd, recommendedOdd } from "../../utils/marketPicks";
+import { comparePrice } from "../../utils/priceComparison";
 import { formatRecommendedPick, type MarketFamilyKey } from "../../utils/formatRecommendation";
 import { isSettledOutcome, resolveCardMarketOutcome, type MarketOutcome } from "../../utils/cardMarketOutcome";
 import { formatLiveMinute, isFinalStatus } from "../matchCard/derivations";
@@ -148,6 +149,10 @@ export default function MatchListRow({
   const odd = recommendedOdd(row);
   const oddLabel = formatBookOdd(odd, t("card.noBookOdd"));
 
+  // The minimum belongs to the recommendation, so another market's focus hides it.
+  const price = marketFocus ? null : comparePrice(row);
+  const priced = price && price.status !== "untested" ? price : null;
+
   const outcome = resolveCardMarketOutcome("recommended", row, marketValidations ?? row.cardMarketValidations ?? null);
   const settled = isSettledOutcome(outcome);
   const outcomeLabel =
@@ -184,6 +189,7 @@ export default function MatchListRow({
           `${t("card.topPick")} ${pick.ariaLabel}`,
           `${t("match.confidence")} ${confidenceLabel}`,
           `${t("match.odd")} ${oddLabel}`,
+          priced ? `${t("price.min")} ${priced.minOdd.toFixed(2)}, ${t(priced.status === "edge" ? "price.edgeShort" : "price.noEdgeShort")}` : "",
           stateLabel
         ]
   )
@@ -199,7 +205,7 @@ export default function MatchListRow({
         type="button"
         onClick={onOpen}
         aria-label={accessibleName}
-        className="group grid min-w-0 flex-1 grid-cols-[3.5rem_minmax(0,1fr)_1rem] items-center gap-x-2 gap-y-1 px-2 py-2.5 text-left transition-colors hover-fine:bg-[var(--fp-bg-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--fp-accent)] sm:grid-cols-[8.5rem_minmax(0,1fr)_minmax(7.5rem,auto)_2.75rem_minmax(3rem,auto)_1rem] sm:gap-x-3 sm:px-3 sm:py-3.5"
+        className="group grid min-w-0 flex-1 grid-cols-[3.5rem_minmax(0,1fr)_1rem] items-center gap-x-2 gap-y-1 px-2 py-2.5 text-left transition-colors hover-fine:bg-[var(--fp-bg-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--fp-accent)] sm:grid-cols-[8.5rem_minmax(0,1fr)_minmax(7.5rem,auto)_2.75rem_minmax(7.5rem,auto)_1rem] sm:gap-x-3 sm:px-3 sm:py-3.5"
       >
         {/* DAY + TIME / MINUTE / FT — one slot, three states, one type scale.
             Narrow: the day stacks above the time inside the two-row height the
@@ -285,7 +291,26 @@ export default function MatchListRow({
             data-slot="odds"
             className="flex shrink-0 items-center gap-1.5 font-mono text-xs tabular-nums text-[var(--fp-text-muted)] sm:justify-end sm:text-[13px]"
           >
-            {marketFocus ? focusOddLabel : oddLabel}
+            {priced ? (
+              <>
+                {/* Narrow rows keep the pick whole; there the chip and Match Detail carry it. */}
+                <span data-slot="min-odds" className="hidden sm:inline">{t("price.minShort", { min: priced.minOdd.toFixed(2) })}</span>
+                <span
+                  data-price={priced.status}
+                  className={`rounded-[var(--fp-radius-sm)] px-1.5 py-0.5 font-semibold ${
+                    priced.status === "edge"
+                      ? "bg-[var(--fp-value)] text-[var(--fp-on-value)]"
+                      : "bg-[var(--fp-bg-muted)] text-[var(--fp-text)]"
+                  }`}
+                >
+                  {oddLabel}
+                </span>
+              </>
+            ) : marketFocus ? (
+              focusOddLabel
+            ) : (
+              oddLabel
+            )}
             {/* The verdict is the RECOMMENDATION's; beside another market it would lie. */}
             {!marketFocus && settled && outcomeLabel ? (
               <StatusBadge status={outcome ?? undefined} tone={settlementTone(outcome)} label={outcomeLabel} />

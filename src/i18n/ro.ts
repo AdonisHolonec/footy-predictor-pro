@@ -366,12 +366,6 @@ export const ro: Dict = {
     decisionTitle: "Recomandare",
     detailUnavailableTitle: "Detaliile meciului nu sunt disponibile",
     detailUnavailableBody: "Nu am putut încărca detaliile acestui meci. Lista de rezultate rămâne neschimbată.",
-    decisionEv: "Valoare",
-    decisionEvHint: "Valoarea estimată a pick-ului la cota afișată. Pozitiv înseamnă că prețul e în favoarea ta.",
-    decisionEvPositive: "pozitiv",
-    decisionEvNegative: "negativ",
-    decisionEvNeutral: "neutru",
-    decisionEvUnknown: "n/a",
     decisionDataQuality: "Date",
     decisionDataQualityHint: "Cât de complete au fost datele de intrare pentru acest meci.",
     dqHigh: "ridicată",
@@ -1041,6 +1035,16 @@ export const ro: Dict = {
     modelPulse: "Puls model",
     confidenceBar: "Încredere",
     edgeBar: "Edge"
+  },
+  price: {
+    min: "Cota minimă, după noi",
+    offered: "Cota oferită",
+    edge: "Cota plătește mai mult decât minimul nostru. Avantajul este estimat.",
+    noEdge: "Fără avantaj. Merită doar de la {min}.",
+    untested: "Nu comparăm cota la această piață: încă testăm cât de exact e modelul.",
+    minShort: "min {min}",
+    edgeShort: "avantaj estimat",
+    noEdgeShort: "fără avantaj"
   },
   track: {
     verified: "Istoric performanță verificat",
