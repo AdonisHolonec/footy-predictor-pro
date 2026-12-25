@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import { IconButton } from "../../design-system";
 import { ConfidenceAura } from "../SignalLab";
+import type { PriceComparison } from "../../utils/priceComparison";
+import PriceVerdict from "../PriceVerdict";
 import MarketFamilyIcon from "../icons/MarketFamilyIcon";
 import type { MarketFamilyKey } from "../../utils/formatRecommendation";
 
@@ -33,8 +35,8 @@ type MatchDecisionBlockProps = {
   confidencePct: number | null;
   /** Coarse band shown instead of the exact percent, when available. */
   confidenceCategory: string | null;
-  /** Expected value percent for the recommended pick (already computed). */
-  evPct: number | null;
+  /** Offered price against our minimum; null when it cannot be stated for this row. */
+  price: PriceComparison | null;
   /** Model data-quality score in the 0..1 range. */
   dataQuality: number;
   /** One-sentence, plain-language reason — no formulas. */
@@ -98,7 +100,7 @@ export default function MatchDecisionBlock({
   odd,
   confidencePct,
   confidenceCategory,
-  evPct,
+  price,
   dataQuality,
   rationale,
   benchmark = null,
@@ -113,22 +115,8 @@ export default function MatchDecisionBlock({
     ? `${Math.round(confidencePct)}%`
     : confidenceCategory || tr("match.locked");
 
-  const hasEv = evPct != null && Number.isFinite(evPct);
-  const evTone = !hasEv
-    ? "text-[var(--fp-text-muted)]"
-    : evPct > 0
-      ? "text-[var(--fp-success)]"
-      : evPct < 0
-        ? "text-[var(--fp-danger)]"
-        : "text-[var(--fp-text-muted)]";
-  const evValue = hasEv ? `${evPct > 0 ? "+" : ""}${evPct.toFixed(1)}%` : tr("common.na");
-  const evVerdict = !hasEv
-    ? tr("match.decisionEvUnknown")
-    : evPct > 0
-      ? tr("match.decisionEvPositive")
-      : evPct < 0
-        ? tr("match.decisionEvNegative")
-        : tr("match.decisionEvNeutral");
+  // Each fact once: the verdict states the odds, so the row above it does not.
+  const oddsInVerdict = price != null && price.status !== "untested";
 
   const dqPct = Math.round(Math.max(0, Math.min(1, dataQuality)) * 100);
   const dqTone =
@@ -188,7 +176,11 @@ export default function MatchDecisionBlock({
           flexible track for the pick: the pick's length can only ever change
           how the middle column wraps or truncates, never where the metrics sit. */}
       <div
-        className="grid grid-cols-[3.25rem_minmax(0,1fr)_3.75rem] items-center gap-3 sm:grid-cols-[3.25rem_minmax(0,1fr)_4.5rem]"
+        className={`grid items-center gap-3 ${
+          oddsInVerdict
+            ? "grid-cols-[3.25rem_minmax(0,1fr)]"
+            : "grid-cols-[3.25rem_minmax(0,1fr)_3.75rem] sm:grid-cols-[3.25rem_minmax(0,1fr)_4.5rem]"
+        }`}
         data-slot="decision-row"
       >
         <div className="flex w-[3.25rem] justify-center" data-slot="decision-confidence">
@@ -214,32 +206,24 @@ export default function MatchDecisionBlock({
           </div>
         </div>
 
-        <div className="w-full text-right" data-slot="decision-odds">
-          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--fp-text-muted)]">
-            {tr("match.odd")}
+        {!oddsInVerdict && (
+          <div className="w-full text-right" data-slot="decision-odds">
+            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--fp-text-muted)]">
+              {tr("match.odd")}
+            </div>
+            <div className="font-mono text-base font-bold tabular-nums text-[var(--fp-text)] sm:text-xl">
+              {odd != null && Number.isFinite(odd) ? odd.toFixed(2) : tr("common.na")}
+            </div>
           </div>
-          <div className="font-mono text-base font-bold tabular-nums text-[var(--fp-text)] sm:text-xl">
-            {odd != null && Number.isFinite(odd) ? odd.toFixed(2) : tr("common.na")}
-          </div>
-        </div>
+        )}
       </div>
+
+      {/* Price verdict — the offered odds against the minimum our probability needs. */}
+      {price ? <PriceVerdict price={price} className="mt-3" /> : null}
 
       {/* Row 2 — the trust signals that decide accept vs reject. Confidence is
           stated once, by the ring above (UX-C §7), so it is not repeated here. */}
       <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 border-t border-[var(--fp-border)] pt-2.5">
-        {/* +EV only when the server value is positive (UX-C §6): no "n/a", no negative
-            verdict competing with the pick. The full value analysis lives in Markets. */}
-        {hasEv && evPct > 0 && (<Metric
-          label={tr("match.decisionEv")}
-          value={
-            <span className="inline-flex items-baseline gap-1">
-              {evValue}
-              <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">{evVerdict}</span>
-            </span>
-          }
-          tone={evTone}
-          title={tr("match.decisionEvHint")}
-        />)}
         <Metric
           label={tr("match.decisionDataQuality")}
           value={

@@ -35,6 +35,7 @@
      fills + near-black, because the dark palette's greens are luminous.
      Every pair below clears 4.5:1, the threshold for small bold labels. */
   --fp-on-accent: #ffffff;
+  --fp-on-value: #ffffff;
   /*
      DISABLED SURFACE. A control that is aria-disabled stays focusable, so it
      must keep a visible boundary: WCAG 1.4.11 asks 3:1 for a UI component's
@@ -205,6 +206,7 @@ html.theme-light {
      fills + near-black, because the dark palette's greens are luminous.
      Every pair below clears 4.5:1, the threshold for small bold labels. */
   --fp-on-accent: #ffffff;
+  --fp-on-value: #ffffff;
   /*
      DISABLED SURFACE. A control that is aria-disabled stays focusable, so it
      must keep a visible boundary: WCAG 1.4.11 asks 3:1 for a UI component's
@@ -296,6 +298,7 @@ html.theme-dark {
   /* See the on-fill note in :root. Dark greens are luminous, so the ink
      inverts to near-black rather than the fill darkening. */
   --fp-on-accent: #0a0d0b;
+  --fp-on-value: #0a0d0b;
   /*
      DISABLED SURFACE. A control that is aria-disabled stays focusable, so it
      must keep a visible boundary: WCAG 1.4.11 asks 3:1 for a UI component's
@@ -381,6 +384,7 @@ html.theme-contrast {
 
   /* See the on-fill note in :root. */
   --fp-on-accent: #000000;
+  --fp-on-value: #ffffff;
   /*
      DISABLED SURFACE. A control that is aria-disabled stays focusable, so it
      must keep a visible boundary: WCAG 1.4.11 asks 3:1 for a UI component's

@@ -4,6 +4,7 @@
  * One hook call replaces ~300 inline lines; the render stays in the component.
  */
 
+import { comparePrice } from "../../utils/priceComparison";
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import type { MatchModalProps } from "../MatchModal";
@@ -97,17 +98,12 @@ export function useMatchModalModel(args: UseMatchModalModelArgs) {
   const dq = deriveDataQuality(match);
 
   /**
-   * Decision Layer inputs. All three READ already-computed engine output — no EV,
-   * confidence or probability math happens here. When an engine reports nothing
-   * for this fixture the Decision Block renders a neutral "n/a" instead.
+   * Decision Layer inputs. They READ already-computed engine output; the price
+   * comparison only inverts the displayed probability (utils/priceComparison).
+   * It replaced a "Value" figure that carried the value bet's EV — a different
+   * bet from the pick it was printed beside.
    */
-  const decisionEvPct = (() => {
-    const fromValueBet = Number(match.valueBet?.ev);
-    if (Number.isFinite(fromValueBet)) return fromValueBet;
-    const fromEngine = Number(match.valueEngine?.expectedValue);
-    if (Number.isFinite(fromEngine)) return fromEngine;
-    return null;
-  })();
+  const decisionPrice = comparePrice(match);
 
   /** First plain-language reason from the Explanation engine — never a formula. */
   const decisionRationale = (() => {
@@ -205,7 +201,7 @@ export function useMatchModalModel(args: UseMatchModalModelArgs) {
 
   return {
     awayColor, clamp100, closeBtnRef, confPct, confidenceCategory, correctScoreCandidates,
-    decisionBenchmark, decisionEvPct, decisionRationale, detailTab, dq, edgeScore,
+    decisionBenchmark, decisionPrice, decisionRationale, detailTab, dq, edgeScore,
     effectiveAccessTier, ext, finalPickResult, firstHalfPick, firstHalfVerdict,
     hasExactConfidence, hasFinalScore, hasLiveScore, hasNumericScore, homeColor, htGoalsActual,
     isFocus, isFreeLike, isPremiumLike, kickoffDate, modalRef, recommendedLabel,
