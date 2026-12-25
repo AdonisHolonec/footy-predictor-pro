@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { dayOf, parseDay, shapeMatch } from "../server-utils/publicPages/publicPageData.js";
 import { IMAGE_SIZE, TOKENS, wholePercents } from "../server-utils/publicPages/publicPageFormat.js";
 import { TEAM_KITS } from "../server-utils/teamKits.js";
+import { renderMatch } from "../server-utils/publicPages/publicPageHtml.js";
 import { IMAGE_FONTS } from "../server-utils/publicPages/publicPageImage.js";
 import { MOTION_CSS } from "../server-utils/publicPages/publicPageVisuals.js";
 import {
@@ -331,4 +332,18 @@ test("every letter of every club we draw is in the image fonts: a missing one wo
       }).getBBox();
     assert.deepEqual([...letters].filter((c) => !drawn(c === "&" ? "&amp;" : c)), [], family);
   }
+});
+
+test("the sentence about the market agrees with the rounded numbers in the table", async () => {
+  // Hull City – Liverpool, 26 December 2026: 18.7 beside about 16.2 is shown as 19 and 16, so the gap is 3.
+  const body = renderMatch(
+    {
+      ...shapeMatch(row(), Date.parse("2027-01-19T12:00:00Z")),
+      ours: { home: 18.7, draw: 21.3, away: 60 },
+      market: { home: 16.2, draw: 21.2, away: 62.6 }
+    },
+    "ro"
+  );
+  assert.match(body, /Cea mai mare diferență: dăm [^<]* 3 puncte/);
+  assert.ok(!body.includes("sub 3 puncte"));
 });

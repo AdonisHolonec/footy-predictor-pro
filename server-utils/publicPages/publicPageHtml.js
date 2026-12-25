@@ -141,11 +141,13 @@ ${body}
 
 function comparisonSentence(t, m) {
   if (!m.market) return t.match.noMarket;
-  const [widest] = Object.keys(m.ours)
-    .map((k) => ({ k, gap: m.ours[k] - m.market[k] }))
+  // From the whole percentages on the page: the sentence must agree with the table above it.
+  const [ours, market] = [wholePercents(m.ours), wholePercents(m.market)];
+  const [widest] = Object.keys(ours)
+    .map((k) => ({ k, gap: ours[k] - market[k] }))
     .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap));
   if (Math.abs(widest.gap) < 3) return t.match.close;
-  return t.match.widest(widest.k === "draw" ? null : m[widest.k], Math.round(Math.abs(widest.gap)), widest.gap > 0);
+  return t.match.widest(widest.k === "draw" ? null : m[widest.k], Math.abs(widest.gap), widest.gap > 0);
 }
 
 function probabilitySection(t, m) {
