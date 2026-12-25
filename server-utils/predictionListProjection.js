@@ -43,6 +43,7 @@ export const PREDICTION_LIST_FIELDS = Object.freeze([
   "insufficientData",
   "insufficientReason",
   "recommended",
+  "odds",
   "probs",
   "predictions",
   "cardMarkets",

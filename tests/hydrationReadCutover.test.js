@@ -59,6 +59,7 @@ const FULL_DOC = Object.freeze({
   },
   predictions: { gg: "GG", over25: "Peste 2.5", marketTiers: ["a"], cards: { pick: "over" } },
   marketOdds: { closing: { home: 1.8 } },
+  odds: { home: 1.9, draw: 3.4, away: 4.2 },
   confidenceEngine: { score: 72, liveAdjustment: null },
   explanation: { summary: "because" },
   featureImportance: { topFeatures: ["elo"] },
@@ -107,6 +108,9 @@ function dbRow(overrides = {}) {
     cards_points: 3,
     first_half_goals: 1,
     recommended_market_valid: true,
+    odds_home: 1.9,
+    odds_draw: 3.4,
+    odds_away: 4.2,
     hydration_payload: buildHydrationPayload(FULL_DOC),
     ...overrides
   };
@@ -147,8 +151,8 @@ const newItems = (o = {}) => pipeline([rehydrateHydrationRow(dbRow(o))].filter(B
 
 test("1. HYDRATION_SELECT projects hydration_payload", () => {
   assert.ok(HYDRATION_SELECT.includes("hydration_payload"));
-  // 22 originally; +4 when the missing market totals were found in review.
-  assert.equal(HYDRATION_ROW_COLUMNS.length, 26);
+  // 22 originally; +4 for the missing market totals, +3 for the 1X2 prices.
+  assert.equal(HYDRATION_ROW_COLUMNS.length, 29);
 });
 
 test("2. HYDRATION_SELECT never mentions raw_payload", () => {
@@ -574,11 +578,11 @@ test("T12. COUPLING GUARD - the shim carries exactly the totals canonicalMarketT
   }
 });
 
-test("the shim injects exactly four values, and no logos among them", () => {
+test("the shim injects exactly five values, and no logos among them", () => {
   const shimmed = rehydrateHydrationRow(dbRow());
   const stored = dbRow().hydration_payload;
   const injected = Object.keys(shimmed.raw_payload).filter((k) => !(k in stored));
-  assert.deepEqual(injected.sort(), ["cardMarketValidations", "cardMarkets", "marketResults", "referee"]);
+  assert.deepEqual(injected.sort(), ["cardMarketValidations", "cardMarkets", "marketResults", "odds", "referee"]);
   // logos comes from the payload, NOT from logo_home/logo_away.
   assert.ok("logos" in stored);
 });
@@ -588,6 +592,11 @@ test("the shim does not mutate the row or the stored payload", () => {
   const before = JSON.stringify(row);
   rehydrateHydrationRow(row);
   assert.equal(JSON.stringify(row), before);
+});
+
+test("1X2 prices are injected only when all three are stored", () => {
+  assert.deepEqual(rehydrateHydrationRow(dbRow()).raw_payload.odds, FULL_DOC.odds);
+  assert.ok(!("odds" in rehydrateHydrationRow(dbRow({ odds_draw: null })).raw_payload));
 });
 
 test("referee is injected only when the column holds a value", () => {

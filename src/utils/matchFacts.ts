@@ -1,3 +1,4 @@
+import { shinImpliedProbs } from "../../server-utils/advancedMath.js";
 import type { TranslateFn } from "../i18n/types";
 import type { PredictionRow, TeamStandingsFormSnapshot } from "../types";
 import { readChances, type MatchChances } from "./matchChances";
@@ -21,13 +22,10 @@ export function matchHeadline(match: PredictionRow, chances: MatchChances, t: Tr
   return t(chances[words.side] - chances[other] < SLIGHT_GAP ? "detail.headSlight" : "detail.headFavourite", { team });
 }
 
-/** The market's chances without its margin, or null when a price is missing. */
+/** The market's chances without its margin, read the way the public pages do; null when a price is missing. */
 export function marketChances(odds: PredictionRow["odds"]): MatchChances | null {
-  const prices = [odds?.home, odds?.draw, odds?.away].map(Number);
-  if (!prices.every((p) => Number.isFinite(p) && p > 1)) return null;
-  const [home, draw, away] = prices.map((p) => 1 / p);
-  const sum = home + draw + away;
-  return { home: (home / sum) * 100, draw: (draw / sum) * 100, away: (away / sum) * 100 };
+  const fair = odds ? shinImpliedProbs(odds.home, odds.draw, odds.away) : null;
+  return fair && { home: fair.p1 * 100, draw: fair.pX * 100, away: fair.p2 * 100 };
 }
 
 /** Romanian puts "de" between a number and its noun from 20 up, except after 01–19. */

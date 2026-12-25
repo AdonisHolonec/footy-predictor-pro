@@ -65,6 +65,7 @@ export const PREDICTION_STORAGE_FIELDS = Object.freeze([
   "insufficientData",
   "insufficientReason",
   "recommended",
+  "odds",
   "probs",
   "predictions",
   "cardMarkets",
