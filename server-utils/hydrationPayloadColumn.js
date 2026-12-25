@@ -18,7 +18,8 @@
  *   dropped, already a column   id/fixture_id, leagueId, league, teams,
  *                               kickoff, status, score, validation, savedAt,
  *                               modelVersion, cardMarkets,
- *                               cardMarketValidations, marketResults, referee
+ *                               cardMarketValidations, marketResults, referee,
+ *                               odds (odds_home, odds_draw, odds_away)
  *   dropped, MUTABLE            momentum
  *
  * `logos` is the ONE apparent exception, and it is not one: 055 promoted
@@ -169,6 +170,9 @@ export const HYDRATION_ROW_COLUMNS = Object.freeze([
   "cards_points",
   "first_half_goals",
   "recommended_market_valid",
+  "odds_home",
+  "odds_draw",
+  "odds_away",
   "hydration_payload"
 ]);
 
@@ -184,7 +188,7 @@ export const HYDRATION_SELECT = HYDRATION_ROW_COLUMNS.join(", ");
  * is why no logo injection happens here: logo_home/logo_away cover only two of
  * three crests and the payload now carries all three.
  *
- * Four values still have to be presented, traced field by field rather than
+ * Five values still have to be presented, traced field by field rather than
  * guessed, because the mapper reads them from the PAYLOAD and they live in
  * columns:
  *
@@ -192,6 +196,8 @@ export const HYDRATION_SELECT = HYDRATION_ROW_COLUMNS.join(", ");
  *   cardMarkets             mapper: `payload.cardMarkets || null`
  *   cardMarketValidations   resolveCardMarketValidations reads payload.cardMarketValidations
  *   marketResults           canonicalMarketTotals(payload.marketResults) inside the same helper
+ *
+ *   odds                    the 1X2 prices, only when all three are stored
  *
  * marketResults is synthesised from the SIX promoted totals canonicalMarketTotals
  * reads, and stays ABSENT when every one of them is NULL — an absent total must
@@ -221,6 +227,8 @@ export function rehydrateHydrationRow(row) {
     cardsPoints: row.cards_points ?? null,
     firstHalfGoals: row.first_half_goals ?? null
   };
+  const odds = { home: row.odds_home, draw: row.odds_draw, away: row.odds_away };
+  const hasOdds = Object.values(odds).every((v) => v != null);
   // Absent, not a bag of nulls: a projected-but-empty total must not read as a
   // real zero, and an all-null object would be a value where there was none.
   const hasAnyTotal = Object.values(marketResults).some((v) => v !== null);
@@ -232,7 +240,8 @@ export function rehydrateHydrationRow(row) {
       ...(row.referee_name != null ? { referee: row.referee_name } : {}),
       cardMarkets: row.card_markets ?? null,
       cardMarketValidations: row.card_market_validations ?? null,
-      ...(hasAnyTotal ? { marketResults } : {})
+      ...(hasAnyTotal ? { marketResults } : {}),
+      ...(hasOdds ? { odds } : {})
     }
   };
 }

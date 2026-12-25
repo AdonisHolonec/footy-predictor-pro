@@ -31,7 +31,6 @@ const HEAVY_KEYS = [
   "predictionLaboratory",
   "leagueStandings",
   "predictionContributions",
-  "odds",
   "auditLog",
   "historyMeta",
   "lambdas",
