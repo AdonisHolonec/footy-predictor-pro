@@ -4,11 +4,16 @@
  * composer passes a gate that shows exactly the parts a layer owns.
  *
  *   live        → win-probability strip, Momentum timeline, momentum notice
- *   explanation / keyFactors / whyPrediction / confidence → "Why this pick" tier 3
- *   odds / marketPicks / derived → Markets
+ *   explanation → "Why this pick"
+ *   odds / derived → Markets
  *   specialBet  → the per-match ticket builder
  *   standings   → Context
- *   lab / monteCarlo / xg / signals → Advanced (model internals)
+ *   value / marketPicks / keyFactors / whyPrediction / confidence / lab / monteCarlo / signals
+ *               → Advanced (model internals)
+ *
+ * `value` is internal on purpose: the engine always finds a "best" bet, mostly on
+ * markets whose probabilities we have not proven (CH-014), and would contradict the
+ * price verdict on the pick card. Only that card says whether a price is worth it.
  */
 export type DetailPart =
   | "live"
@@ -17,6 +22,7 @@ export type DetailPart =
   | "whyPrediction"
   | "confidence"
   | "odds"
+  | "value"
   | "marketPicks"
   | "derived"
   | "specialBet"

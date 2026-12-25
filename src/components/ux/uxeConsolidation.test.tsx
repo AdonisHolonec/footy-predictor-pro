@@ -223,7 +223,7 @@ describe("UX-E · Tickets", () => {
   it("[21][22] Match Detail keeps the per-match builder as a collapsed ticket row; Results only links", () => {
     const modal = src("components/MatchModal.tsx");
     expect(modal).toMatch(/data-layer="specialBet"/);
-    expect(modal).toMatch(/title=\{tr\("detail\.ticketTitle"\)\}/);
+    expect(modal).toMatch(/title=\{tr\(started \? "detail\.ticketTitleStarted" : "detail\.ticketTitle"\)\}/);
     expect(E.detail.ticketTitle).toMatch(/ticket/i);
     expect(src("components/ux/HistorySection.tsx")).toMatch(/onGoTickets/);
   });

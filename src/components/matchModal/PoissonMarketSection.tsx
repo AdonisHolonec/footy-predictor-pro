@@ -16,8 +16,6 @@ export default function PoissonMarketSection({
   awayLabel,
   actualTotal,
   quotedOdd,
-  quoteSource,
-  badgeTone = "neutral",
   framed = true
 , showInternals = false }: {
   title: string;
@@ -31,8 +29,6 @@ export default function PoissonMarketSection({
   awayLabel: string;
   actualTotal?: number | null;
   quotedOdd?: number | null;
-  quoteSource?: string | null;
-  badgeTone?: "corners" | "shots" | "cards" | "ht" | "neutral";
   framed?: boolean;
 }) {
   const { t: tr } = useLocale();
@@ -109,20 +105,20 @@ export default function PoissonMarketSection({
       <div className="grid gap-4 lg:grid-cols-2">
         {/* TOTAL */}
         <div>
-          <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">{tr("match.poissonTotal")}</div>
-          <table className="w-full font-mono text-[10px] tabular-nums">
+          <div className="mb-2 text-sm font-semibold text-[var(--fp-text)]">{tr("match.poissonTotal")}</div>
+          <table className="w-full text-sm tabular-nums">
             <tbody>
               {totalKeys.map((k) => {
                 const pct = data.total[k];
                 return (
                   <tr key={k} className="border-t border-[var(--fp-border)]">
-                    <td className="py-1 pr-2 text-[var(--fp-text-muted)]">{formatLineKey(k)}</td>
+                    <td className="py-1 pr-2 text-[var(--fp-text-muted)]">{formatLineKey(k, tr)}</td>
                     <td className={`py-1 pl-2 text-right ${toneClass(pct)}`}>{pct.toFixed(0)}%</td>
                   </tr>
                 );
               })}
               <tr className="border-t border-[var(--fp-border)]">
-                <td className="py-1 pr-2 text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">{tr("match.mostLikely")}</td>
+                <td className="py-1 pr-2 text-[var(--fp-text-muted)]">{tr("match.mostLikely")}</td>
                 <td className="py-1 pl-2 text-right text-[var(--fp-warning)]">{data.mostProbableTotal}</td>
               </tr>
             </tbody>
@@ -132,33 +128,31 @@ export default function PoissonMarketSection({
         {/* TEAM LINES */}
         {hasTeamLines ? (
           <div>
-            <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">{tr("match.perTeamOver")}</div>
-            <table className="w-full font-mono text-[10px] tabular-nums">
-              <thead className="text-left text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">
+            <div className="mb-2 text-sm font-semibold text-[var(--fp-text)]">{tr("match.perTeamOver")}</div>
+            <table className="w-full text-sm tabular-nums">
+              <tbody>
                 <tr>
-                  <th className="py-1"></th>
-                  <th className="py-1 text-right" title={homeLabel}>
-                    {homeLabel.slice(0, 12)}
+                  <td />
+                  <th scope="col" className="py-1 pl-2 text-right align-bottom font-semibold leading-tight text-[var(--fp-text)]" title={homeLabel}>
+                    {homeLabel}
                   </th>
-                  <th className="py-1 text-right" title={awayLabel}>
-                    {awayLabel.slice(0, 12)}
+                  <th scope="col" className="py-1 pl-2 text-right align-bottom font-semibold leading-tight text-[var(--fp-text)]" title={awayLabel}>
+                    {awayLabel}
                   </th>
                 </tr>
-              </thead>
-              <tbody>
                 {homeKeys.map((k) => {
                   const hp = data.home[k];
                   const ap = data.away[k] ?? 0;
                   return (
                     <tr key={k} className="border-t border-[var(--fp-border)]">
-                      <td className="py-1 pr-2 text-[var(--fp-text-muted)]">{formatLineKey(k)}</td>
+                      <td className="py-1 pr-2 text-[var(--fp-text-muted)]">{formatLineKey(k, tr)}</td>
                       <td className={`py-1 pl-2 text-right ${toneClass(hp)}`}>{hp.toFixed(0)}%</td>
                       <td className={`py-1 pl-2 text-right ${toneClass(ap)}`}>{ap.toFixed(0)}%</td>
                     </tr>
                   );
                 })}
                 <tr className="border-t border-[var(--fp-border)]">
-                  <td className="py-1 pr-2 text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">Modal</td>
+                  <td className="py-1 pr-2 text-[var(--fp-text-muted)]">{tr("match.mostLikely")}</td>
                   <td className="py-1 pl-2 text-right text-[var(--fp-warning)]">{data.mostProbableHome}</td>
                   <td className="py-1 pl-2 text-right text-[var(--fp-warning)]">{data.mostProbableAway}</td>
                 </tr>
@@ -178,6 +172,7 @@ export default function PoissonMarketSection({
           {data.usedFallback && <span className="text-[var(--fp-warning)]">{tr("match.sampleFallback")}</span>}
         </div>
       )}
+      <p className="mt-3 text-sm text-[var(--fp-text-muted)]" data-slot="raw-note">{tr("match.rawChancesNote")}</p>
       {bestPick && (
         <div
           className={`mt-3 border-t pt-2 ${
@@ -193,13 +188,11 @@ export default function PoissonMarketSection({
             bestPick.probability,
             settled,
             quotedOdd,
-            quoteSource,
-            badgeTone,
-            tr("card.noBookOdd")
+            tr
           )}
           {actualTotal != null && (
             <span
-              className={`ml-2 font-mono text-[10px] font-semibold tabular-nums ${
+              className={`ml-2 text-sm font-semibold tabular-nums ${
                 settled === true
                   ? "text-[var(--fp-success)]"
                   : settled === false

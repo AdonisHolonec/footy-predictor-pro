@@ -8,7 +8,7 @@ import TeamShirt from "./TeamShirt";
 const SIDES = ["home", "draw", "away"] as const;
 
 /** The club's shirt; for a club whose colours we do not have, its crest from the feed, else the neutral shirt. */
-function TeamMark({ team, logo }: { team: string; logo?: string }) {
+export function TeamMark({ team, logo }: { team: string; logo?: string }) {
   const [broken, setBroken] = useState(false);
   if (logo && !broken && !kitFor(team).known) {
     return <img src={logo} alt="" loading="lazy" data-crest={team} onError={() => setBroken(true)} className="mx-auto h-7 w-7 object-contain" />;

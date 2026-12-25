@@ -10,6 +10,7 @@ import { EdgeCompass, FormRibbon, SignalLens } from "../SignalLab";
 import { LeagueStandingEntry, PredictionRow } from "../../types";
 import { isFixtureInPlay } from "../../utils/appUtils";
 import type { MatchModalProps } from "../MatchModal";
+import { localPick } from "./helpers";
 import type { DetailPart } from "./detailParts";
 import type { TranslateFn } from "../../i18n";
 import type { Dispatch, SetStateAction } from "react";
@@ -122,9 +123,9 @@ export default function OverviewHero(props: OverviewHeroProps) {
           )}
           {canShowSpecialBet && hasExactConfidence && specialBetLegs.length >= 2 && (
             <div className={`mx-auto flex w-full max-w-[32rem] items-center justify-center px-1 ${tab(["specialBet"])}`}>
-              <div className="relative w-full max-w-[20.5rem] min-w-0 overflow-hidden rounded-xl border border-fp-success/45 bg-fp-success/10 px-3.5 py-3 text-center shadow-fp-sm max-xs:max-w-[21rem] max-xs:px-4 sm:max-w-[28rem]">
+              <div className="relative w-full min-w-0 overflow-hidden rounded-xl border border-fp-success/45 bg-fp-success/10 px-3.5 py-3 text-center shadow-fp-sm max-xs:max-w-[21rem] max-xs:px-4 sm:max-w-[28rem]">
                 <div className="flex min-h-[1.75rem] flex-wrap items-center justify-between gap-2">
-                  <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--fp-success)] sm:text-xs">
+                  <div className="text-sm font-bold text-[var(--fp-success)]">
                     {tr("match.specialBet")}
                   </div>
                   {specialBetCandidatesLen >= 3 ? (
@@ -141,7 +142,7 @@ export default function OverviewHero(props: OverviewHeroProps) {
                             type="button"
                             aria-pressed={active}
                             onClick={() => setSpecialLegCount(n as 2 | 3)}
-                            className={`rounded px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide transition-colors sm:text-[11px] ${
+                            className={`rounded min-h-9 px-3 py-1 text-sm font-bold transition-colors ${
                               active
                                 ? "bg-[var(--fp-success)] text-white shadow-sm ring-1 ring-[var(--fp-success)]"
                                 : "text-[var(--fp-text-muted)] hover:text-[var(--fp-text)]"
@@ -162,10 +163,10 @@ export default function OverviewHero(props: OverviewHeroProps) {
                     return (
                       <div
                         key={`${leg.label}-${leg.pick}`}
-                        className={`flex min-h-[1.4rem] items-center justify-between gap-2 text-[11px] sm:text-xs ${tone}`}
+                        className={`flex min-h-[1.4rem] items-center justify-between gap-2 text-sm ${tone}`}
                       >
                         <span className="min-w-0 flex-1 truncate text-left font-semibold">
-                          {leg.label}: {leg.pick}
+                          {leg.label}: {localPick(leg.pick, tr)}
                         </span>
                         <span className="shrink-0 rounded-sm border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-1.5 py-0.5 tabular-nums text-right font-bold">
                           {Math.round(leg.probability)}% · {Number(leg.odd).toFixed(2)}
@@ -265,16 +266,13 @@ export default function OverviewHero(props: OverviewHeroProps) {
           </div>
 
           <section
-            className={`mx-auto max-w-2xl rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-4 shadow-fp-sm sm:p-5 ${tab(["standings"])}`}
+            className={`mx-auto max-w-2xl ${tab(["standings"])}`}
           >
-            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--fp-accent)]">
-              {tr("match.standingsForm")}
-            </h3>
             {showStandingsBlock ? (
               <>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <TeamSnapshotCard title={tr("match.home")} snap={match.teamContext?.home} accent={homeColor} />
-                  <TeamSnapshotCard title={tr("match.away")} snap={match.teamContext?.away} accent={awayColor} />
+                  <TeamSnapshotCard title={match.teams.home} snap={match.teamContext?.home} />
+                  <TeamSnapshotCard title={match.teams.away} snap={match.teamContext?.away} />
                 </div>
                 {standingsRows && standingsRows.length > 0 ? (
                   <div className="mt-4">

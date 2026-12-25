@@ -130,13 +130,16 @@ export async function openResults(page: Page) {
 /**
  * Switch the interface language.
  *
- * The RO/EN controls live on the account route, so this navigates there first
- * unless we are already on it — the toggle is no longer reachable from the
- * workspace, which is why the old global-toggle journey could not work.
+ * The control lives in Settings, reached from the avatar menu in whichever
+ * language is active, so the menu item is matched in both.
  */
-export async function setLanguage(page: Page, language: "RO" | "EN") {
-  if (!/\/workspace\/account/.test(page.url())) await openAccount(page);
-  await page.getByRole("button", { name: language, exact: true }).first().click();
+export async function setLanguage(page: Page, language: "Română" | "English") {
+  if (!/\/workspace\/settings/.test(page.url())) {
+    await page.getByTestId("account-button").click();
+    await page.getByRole("dialog").getByRole("button", { name: /^(Setări|Settings)$/ }).click();
+    await page.waitForURL(/\/workspace\/settings/, { timeout: 20_000 });
+  }
+  await page.getByRole("main").getByText(language, { exact: true }).first().click();
 }
 
 /**
@@ -189,7 +192,7 @@ async function settleLeagueDialogIfPresent(page: Page) {
 
   So the predict journey establishes its own precondition through the real UI:
   open the league filter, take the elite set, close. The opener lives on the
-  Matches route (MatchesSection renders it with aria-label shell.filterLeagues);
+  Matches route, inside its filters;
   the drawer itself is the dashboard-level dialog labelled "League filter", the
   same one the first-run path already drives.
 
@@ -200,7 +203,10 @@ async function settleLeagueDialogIfPresent(page: Page) {
 export async function ensureLeagueSelected(page: Page) {
   const dialog = leagueDialog(page);
   if (!(await dialog.isVisible().catch(() => false))) {
-    await page.getByRole("button", { name: "Meciuri", exact: true }).first().click();
+    // By id, not name: with a match in play the tab reads "Meciuri 1".
+    await page.locator('[data-nav="matches"]').filter({ visible: true }).first().click();
+    // The league picker sits behind "Filtre" on the Matches page.
+    await page.getByRole("button", { name: "Filtre", exact: true }).first().click();
     await page.getByRole("button", { name: "Selectează ligi" }).first().click();
     await dialog.waitFor({ state: "visible", timeout: 20_000 });
   }

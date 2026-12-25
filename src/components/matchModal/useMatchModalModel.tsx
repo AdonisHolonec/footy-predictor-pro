@@ -126,14 +126,14 @@ export function useMatchModalModel(args: UseMatchModalModelArgs) {
           ? {
               // Canonical EN pick for odds matching; display uses localized label below.
               pick: "Over 1.5 FH",
-              displayPick: `${tr("match.overLine", { line: "1.5" })} FH`,
+              displayPick: `${tr("match.overLine", { line: "1.5" })}`,
               probability: pOver,
               line: 1.5,
               side: "over" as const
             }
           : {
               pick: "Under 1.5 FH",
-              displayPick: `${tr("match.underLine", { line: "1.5" })} FH`,
+              displayPick: `${tr("match.underLine", { line: "1.5" })}`,
               probability: 100 - pOver,
               line: 1.5,
               side: "under" as const
