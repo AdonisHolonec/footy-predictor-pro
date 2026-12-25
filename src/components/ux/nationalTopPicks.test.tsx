@@ -12,7 +12,6 @@ import type { PredictionRow } from "../../types";
 vi.mock("../../hooks/useKickoffWeather", () => ({ useKickoffWeather: () => ({ weather: null, loading: false }), weatherCodeKey: () => "weather.clear" }));
 vi.mock("./GlobalSpecialBetSection", () => ({ default: () => null }));
 vi.mock("./RecentPerformanceCard", () => ({ default: () => null }));
-vi.mock("./FeaturedPredictionCard", () => ({ default: ({ match }: { match: PredictionRow }) => <div data-testid="featured">{match.teams.home}</div> }));
 
 afterEach(cleanup);
 
@@ -27,22 +26,22 @@ const national = (id: number, home: string, away: string, confidence: number) =>
 
 function renderHome(matches: PredictionRow[]) {
   render(
-    <HomeSection matches={matches} counts={{ total: matches.length, value: 0, highConfidence: matches.length }} analysisMatch={matches[0]} liveCount={0} accessTier="ultra"
+    <HomeSection matches={matches} counts={{ total: matches.length }} liveCount={0} accessTier="ultra"
       marketValidationsByFixtureId={new Map()} isWatched={() => false} onToggleWatch={() => {}} onOpenMatch={() => {}} onUpgradeRequired={() => {}} onGoMatches={() => {}}
       onGoLive={() => {}} onGoHistory={() => {}} trackerStats={{ wins: 0, losses: 0, winRate: 0, settled: 0, pending: 0 } as never} selectedDate="2026-09-24" />
   );
 }
-const outsideFeatured = (pattern: RegExp) => screen.queryAllByText(pattern).filter((el) => el.closest("[data-testid='featured']") == null);
+const listed = (pattern: RegExp) => screen.queryAllByText(pattern);
 
 describe("Top picks · national-team rows are not filtered", () => {
   it("lists a high-confidence Nations League row among club rows", () => {
     renderHome([row(1, "Arsenal", 88), national(1528862, "Netherlands", "Germany", 75), row(2, "Chelsea", 72), row(3, "Leeds", 71), row(4, "Wolves", 60)]);
-    expect(outsideFeatured(/^Netherlands$/).length).toBeGreaterThan(0);
+    expect(listed(/^Netherlands$/).length).toBeGreaterThan(0);
   });
 
   it("lists a 68-confidence Nations League row when it is what the user has (eligibility fallback), exactly like a club row would be", () => {
     renderHome([row(1, "Arsenal", 88), national(1528879, "Kosovo", "Rep. Of Ireland", 68.376), national(1528865, "Norway", "Denmark", 68.376)]);
-    expect(outsideFeatured(/^Kosovo$/).length).toBeGreaterThan(0);
-    expect(outsideFeatured(/^Norway$/).length).toBeGreaterThan(0);
+    expect(listed(/^Kosovo$/).length).toBeGreaterThan(0);
+    expect(listed(/^Norway$/).length).toBeGreaterThan(0);
   });
 });

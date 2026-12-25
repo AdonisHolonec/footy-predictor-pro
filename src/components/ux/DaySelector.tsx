@@ -252,7 +252,7 @@ export default function DaySelector({
                   <span
                     aria-hidden
                     data-today-marker={isToday || undefined}
-                    className={`h-1 w-1 rounded-full ${isToday ? (selected ? "bg-white" : "bg-[var(--fp-accent)]") : "bg-transparent"}`}
+                    className={`h-1 w-1 rounded-full ${isToday ? (selected ? "bg-[var(--fp-on-accent)]" : "bg-[var(--fp-accent)]") : "bg-transparent"}`}
                   />
                 </button>
               );

@@ -58,7 +58,8 @@ export default function WorkspaceViews() {
     homeCounts,
     homeLiveCount,
     notificationItems,
-    analysisMatch,
+    dayStripOpen,
+    setDayStripOpen,
     activePredictDates,
     gsbFixtureIndex,
     notifySafe,
@@ -118,10 +119,9 @@ export default function WorkspaceViews() {
       ambient status rather than a control. lg:flex only — below that the badge
       is already in the app bar beside the brand.
 
-      Rendered for the two day-scoped views, the same pair DaySelector uses, so
-      the two never disagree about which surfaces are "about a day".
+      Matches only: Today opens on its title and carries the badge at its foot.
     */}
-    {(navView === "home" || navView === "matches") && (
+    {navView === "matches" && (
       <div className="mb-2 hidden justify-end lg:flex">
         <ActivityIndicator userId={user?.id ?? null} variant="toolbar" />
       </div>
@@ -131,7 +131,8 @@ export default function WorkspaceViews() {
       <HomeSection
         matches={homePreds}
         counts={homeCounts}
-        analysisMatch={analysisMatch}
+        dayStripOpen={dayStripOpen}
+        onToggleDayStrip={() => setDayStripOpen((open) => !open)}
         liveCount={homeLiveCount}
         accessTier={userTier}
         marketValidationsByFixtureId={marketValidationsByFixtureId}
@@ -148,6 +149,12 @@ export default function WorkspaceViews() {
         selectedDate={activePredictDates[0] ?? date}
         sinceLastVisit={sinceLastVisit}
       />
+    )}
+    {/* At the foot of Today, not hidden: this component also sends the visit heartbeat. */}
+    {navView === "home" && (
+      <div className="mt-6 flex justify-center">
+        <ActivityIndicator userId={user?.id ?? null} variant="toolbar" />
+      </div>
     )}
 
     {navView === "matches" && (

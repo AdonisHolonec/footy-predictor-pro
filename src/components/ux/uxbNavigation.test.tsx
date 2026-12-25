@@ -49,9 +49,6 @@ const src = (rel: string) => readFileSync(join(SRC, rel), "utf8");
 
 vi.mock("./GlobalSpecialBetSection", () => ({ default: () => <div data-testid="gsb" /> }));
 vi.mock("./GlobalSpecialBetHistory", () => ({ default: () => <div data-testid="gsb-history" /> }));
-vi.mock("./FeaturedPredictionCard", () => ({
-  default: ({ match }: { match: PredictionRow }) => <div data-testid="featured">{match.teams.home}</div>
-}));
 vi.mock("./CalibrationChart", () => ({ default: () => null }));
 vi.mock("./HistoryTrustSection", () => ({ default: () => null }));
 vi.mock("../TrackRecordSection", () => ({ default: () => <div data-testid="track-record" /> }));
@@ -101,8 +98,7 @@ function Harness() {
       {navView === "home" && (
         <HomeSection
           matches={ROWS}
-          counts={{ total: ROWS.length, value: 0, highConfidence: 3 }}
-          analysisMatch={ROWS[0]}
+          counts={{ total: ROWS.length }}
           liveCount={live.length}
           accessTier="ultra"
           marketValidationsByFixtureId={new Map()}
@@ -345,13 +341,12 @@ describe("UX-B · Back navigation and detail overlay", () => {
 
   it("[12] Today → detail → close keeps Today and its URL", () => {
     mount();
-    const rows = document.querySelectorAll("li[data-match-row] > button");
-    fireEvent.click(rows[0]);
+    fireEvent.click(screen.getByTestId("today-deck").querySelector("button")!);
     expect(screen.getByTestId("detail")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "close" }));
     expect(screen.queryByTestId("detail")).toBeNull();
     expect(path()).toBe("/workspace");
-    expect(screen.getByTestId("featured")).toBeTruthy();
+    expect(screen.getByTestId("today-deck")).toBeTruthy();
   });
 
   it("[13] Matches → detail → close keeps the segment and the URL", () => {
@@ -366,13 +361,12 @@ describe("UX-B · Back navigation and detail overlay", () => {
 });
 
 describe("UX-B · Today, Results, Performance composition", () => {
-  it("[14] Today: context line, Featured once, live ticker, picks, results line — no menu cards, no H1 greeting, no chips", () => {
+  it("[14] Today: title, cards, live ticker, matches by league, results line; no menu cards, no chips", () => {
     mount();
-    expect(screen.getByTestId("today-context").textContent).toMatch(/25/);
-    expect(document.querySelector("main h1")).toBeNull();
-    expect(screen.getByTestId("featured").textContent).toBe("Arsenal");
-    const rows = [...document.querySelectorAll("li[data-match-row]")].map((r) => r.textContent || "");
-    expect(rows.some((t) => /Arsenal/.test(t))).toBe(false);
+    expect(screen.getByTestId("today-context").textContent).toMatch(/25.*4/);
+    expect(document.querySelectorAll("main h1")).toHaveLength(1);
+    expect(screen.getByTestId("today-deck").querySelectorAll("li")).toHaveLength(3);
+    expect(screen.getAllByTestId("today-league")).toHaveLength(1);
     expect(screen.getByTestId("today-live")).toBeTruthy();
     // Navigation step 1: the entry-card grid repeated the tab bar; Today is content now.
     expect(screen.queryByTestId("today-entries")).toBeNull();

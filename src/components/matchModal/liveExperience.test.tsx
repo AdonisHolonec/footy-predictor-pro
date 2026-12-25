@@ -31,9 +31,6 @@ const startsWith = (ns: string, key: string) => new RegExp(`^(${esc(E[ns][key])}
 const SRC = join(__dirname, "..", "..");
 const src = (rel: string) => readFileSync(join(SRC, rel), "utf8");
 
-vi.mock("../ux/FeaturedPredictionCard", () => ({
-  default: ({ match }: { match: PredictionRow }) => <div data-testid="featured">{match.teams.home}</div>
-}));
 vi.mock("../PredictionLaboratory", () => ({ default: () => null }));
 vi.mock("../MonteCarloPanel", () => ({ default: () => null }));
 
@@ -90,8 +87,7 @@ function renderHome(matches: PredictionRow[], liveCount = matches.filter((m) => 
   render(
     <HomeSection
       matches={matches}
-      counts={{ total: matches.length, value: 0, highConfidence: matches.length }}
-      analysisMatch={matches.find((m) => m.status === "NS") ?? null}
+      counts={{ total: matches.length }}
       liveCount={liveCount}
       accessTier="ultra"
       marketValidationsByFixtureId={new Map()}

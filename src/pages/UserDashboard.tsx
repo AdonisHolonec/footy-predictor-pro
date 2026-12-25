@@ -24,6 +24,7 @@ export default function UserDashboard() {
     referralBonus,
     navView,
     homeLiveCount,
+    dayStripOpen,
     forecastableDates,
     requestDayUpgrade,
     predictQuota,
@@ -47,6 +48,7 @@ export default function UserDashboard() {
         }}
         forecastableDates={forecastableDates}
         onLockedDay={requestDayUpgrade}
+        dayStripOpen={navView !== "home" || dayStripOpen}
         predictAction={predictAction}
         liveCount={homeLiveCount}
         accountSlot={
@@ -66,7 +68,7 @@ export default function UserDashboard() {
           below, next to the league/day controls — two badges on one screen would
           just be the same number twice.
         */
-        activitySlot={<ActivityIndicator userId={user?.id ?? null} variant="compact" />}
+        activitySlot={navView === "home" ? null : <ActivityIndicator userId={user?.id ?? null} variant="compact" />}
         statusSlot={
           /*
             The EFFECTIVE tier, straight from the server's entitlement. `user.tier`

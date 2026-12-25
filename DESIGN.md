@@ -108,6 +108,7 @@ Values live in `src/design-system/tokens.css`, per theme. Light accent `#5b2be0`
 
 - **Accent** (`--fp-accent`): primary actions, active navigation, the recommended pick. Text on it always uses `--fp-on-accent`: in dark themes the fill is pale and white is unreadable (guarded).
 - **Win Green / Loss Wine / Value Amber**: a pick that hit, a pick that missed, a price above our minimum. One fact each.
+- **Highlight** (`--fp-highlight`, `--fp-on-highlight`): the yellow price strip on Today, nothing else.
 - **Draw** (`--fp-draw`, `--fp-on-draw`): the middle zone of the pitch and the blank shirts.
 - **Chart Violet** (`--fp-purple`): a fourth series in admin charts, nothing else.
 - **Live** (`--fp-live`, `--fp-on-live`): minute, score and the live badge.
@@ -118,6 +119,7 @@ Values live in `src/design-system/tokens.css`, per theme. Light accent `#5b2be0`
 - **No official kit.** No crest, sponsor, maker or season design: those need a licence. A club without an entry gets a neutral shirt, never a guess.
 - `MatchPitch` (zones), `TenMatches` ("out of 10 matches like this one") and `TeamShirt` live in `src/components/match/`. All render nothing when a chance is missing.
 - Pre-match chances disappear at kickoff; the live layer takes over.
+- Today: cards (`DeckCard`) put good prices first, then the clearest favourites; `PriceNewsStrip` says "none" only when prices could be checked; `ChanceRow` lists what is to come by league.
 
 ## Typography
 
@@ -174,7 +176,7 @@ Motion is functional: it confirms an interaction, shows continuity between two s
 - **Ten matches:** the shirts appear one by one, in order.
 - **Goal:** the score bumps once when it changes, never on first render (`ChangeBump`).
 
-Plays once, never loops, and every time value comes from a token, so reduced motion shows the final state at once.
+A scene off screen waits until it is seen (`useSeen`). Plays once, never loops, and every time value comes from a token, so reduced motion shows the final state at once.
 
 ### Named Rules
 **The Split Token Rule.** A duration utility takes a duration token and nothing else. Duration and easing used to share one shorthand token, which was fed into an arbitrary duration utility. The browser rejected it as an invalid `<time>`, and every transition in the app ran at `0s` in production. `motion.guard.test.ts` keeps the two apart.
