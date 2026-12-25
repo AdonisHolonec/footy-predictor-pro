@@ -1,0 +1,54 @@
+name: Daily health
+
+# Asks production once a day whether it still produces predictions. A failed scheduled
+# run makes GitHub email the person who last changed this schedule, so an outage is
+# noticed within a day (the one of autumn 2026 lasted 58). It runs outside Vercel on
+# purpose: it also notices when the site itself is down.
+#
+# GitHub pauses scheduled workflows in a public repository after 60 days without a commit.
+
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        description: "Fail on purpose, to check that the email arrives"
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ask production
+        env:
+          URL: https://footy-predictor-pro.vercel.app/api/backtest?view=service-health
+          TEST_ALERT: ${{ inputs.test_alert }}
+        run: |
+          if [ "$TEST_ALERT" = "true" ]; then
+            echo "::error::Test: alerta funcționează. Nu e nicio problemă."
+            exit 1
+          fi
+          # Three tries a minute apart, so a short hiccup does not send an email.
+          for attempt in 1 2 3; do
+            status=$(curl -sS -m 60 -o body.json -w '%{http_code}' "$URL" || true)
+            echo "Try $attempt: HTTP $status"
+            [ "$status" = "200" ] && { cat body.json; exit 0; }
+            [ "$attempt" = 3 ] || sleep 60
+          done
+          problems=$(jq -r '.problems[]?' body.json 2>/dev/null || true)
+          [ -n "$problems" ] || echo "::error::Site-ul nu răspunde corect (HTTP $status)."
+          for p in $problems; do
+            case "$p" in
+              provider_unavailable) echo "::error::API-Football nu răspunde. Verifică abonamentul și cheia API." ;;
+              no_predictions) echo "::error::Ieri au fost meciuri în ligile noastre, dar nu s-a salvat nicio predicție." ;;
+              sync_stopped) echo "::error::Actualizarea rezultatelor nu a mai rulat de peste 14 ore." ;;
+              database_unavailable) echo "::error::Baza de date (Supabase) nu răspunde." ;;
+              *) echo "::error::Problemă: $p" ;;
+            esac
+          done
+          exit 1
