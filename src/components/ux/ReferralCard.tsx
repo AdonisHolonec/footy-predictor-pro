@@ -6,7 +6,6 @@ import Button from "../../design-system/Button";
 import Card from "../../design-system/Card";
 import SectionHeader from "../../design-system/SectionHeader";
 import Skeleton from "../../design-system/Skeleton";
-import StatTile from "../../design-system/StatTile";
 import { fetchOrCreateReferralCode, fetchReferralStatus, type ReferralStatus } from "../../services/referralService";
 import { buildReferralLink } from "../../utils/referralLink";
 import { REFERRAL_REWARD_DAYS as REWARD_DAYS, describeReferralError } from "../../utils/referralCopy";
@@ -205,7 +204,7 @@ export default function ReferralCard({ userId, now }: Props) {
         </div>
       ) : error && !status ? (
         <div className="space-y-2" data-testid="referral-error">
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm text-[var(--fp-danger)]">
             {error}
           </p>
           <Button variant="secondary" onClick={() => void load()}>
@@ -215,7 +214,7 @@ export default function ReferralCard({ userId, now }: Props) {
       ) : (
         <>
           {alertText ? (
-            <p role="alert" className="text-sm text-red-400">
+            <p role="alert" className="text-sm text-[var(--fp-danger)]">
               {alertText}
             </p>
           ) : null}
@@ -223,15 +222,15 @@ export default function ReferralCard({ userId, now }: Props) {
           {status?.code ? (
             <div className="space-y-2">
               <div>
-                <p className="text-xs uppercase tracking-wide opacity-70">{t("account.referral.codeLabel")}</p>
+                <p className="text-sm text-[var(--fp-text-muted)]">{t("account.referral.codeLabel")}</p>
                 {/* break-all so a long code can never widen the card on a 390px screen */}
-                <p className="font-mono text-lg break-all" data-testid="referral-code">
+                <p className="text-xl font-extrabold tracking-wide break-all" data-testid="referral-code">
                   {status.code}
                 </p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-wide opacity-70">{t("account.referral.linkLabel")}</p>
-                <p className="text-sm break-all opacity-80" data-testid="referral-link">
+                <p className="text-sm text-[var(--fp-text-muted)]">{t("account.referral.linkLabel")}</p>
+                <p className="text-sm break-all" data-testid="referral-link">
                   {link}
                 </p>
               </div>
@@ -247,26 +246,25 @@ export default function ReferralCard({ userId, now }: Props) {
           ) : null}
 
           {inviter ? (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" data-testid="referral-metrics">
-              {/*
-                Every number here is the server's; none is derived locally.
-
-                LABELS NAME THE QUANTITY, THE TILE CARRIES THE NUMBER. StatTile renders
-                the label above the value, so a label that interpolates the count prints
-                it twice — "0 zile Ultra câștigate" sitting on top of a large "0". The
-                cap tile was the worse case: at cap its label swapped to "Limita a fost
-                atinsă" while the value stayed `capRemaining`, leaving a bare, unexplained
-                "0" directly under the news that you had earned fifty days. The cap now
-                announces itself in the notice below, where there is room for a sentence.
-              */}
-              <StatTile label={t("account.referral.successful")} value={String(inviter.successful)} />
-              <StatTile label={t("account.referral.earned")} value={String(inviter.earnedDays)} />
-              <StatTile label={t("account.referral.capRemaining")} value={String(inviter.capRemaining)} />
-            </div>
+            /* Every number is the server's. The label names the quantity, the figure stands beside it. */
+            <dl className="divide-y divide-[var(--fp-border)] border-y border-[var(--fp-border)]" data-testid="referral-metrics">
+              {(
+                [
+                  ["successful", inviter.successful],
+                  ["earned", inviter.earnedDays],
+                  ["capRemaining", inviter.capRemaining]
+                ] as const
+              ).map(([key, value]) => (
+                <div key={key} className="flex min-h-11 items-center justify-between gap-4 text-base">
+                  <dt className="text-[var(--fp-text-muted)]">{t(`account.referral.${key}`)}</dt>
+                  <dd className="text-lg font-extrabold tabular-nums text-[var(--fp-text)]">{value}</dd>
+                </div>
+              ))}
+            </dl>
           ) : null}
 
           {inviter && inviter.attributed + inviter.qualified > 0 ? (
-            <p className="text-sm opacity-70">
+            <p className="text-sm text-[var(--fp-text-muted)]">
               {t("account.referral.pending", { n: inviter.attributed + inviter.qualified })}
             </p>
           ) : null}
@@ -276,7 +274,7 @@ export default function ReferralCard({ userId, now }: Props) {
             // so the fact and the reassurance are stated together, never the fact alone.
             <p className="text-sm">
               <span className="font-semibold">{t("account.referral.capReached")}</span>{" "}
-              <span className="opacity-70">{t("account.referral.capReachedHint", { days: REWARD_DAYS })}</span>
+              <span className="text-[var(--fp-text-muted)]">{t("account.referral.capReachedHint", { days: REWARD_DAYS })}</span>
             </p>
           ) : null}
 
@@ -290,7 +288,7 @@ export default function ReferralCard({ userId, now }: Props) {
                 <>
                   <Badge tone="neutral">{t("account.referral.stateAttributed")}</Badge>
                   {invitee.expiresAt ? (
-                    <span className="text-sm opacity-70">
+                    <span className="text-sm text-[var(--fp-text-muted)]">
                       {t("account.referral.stateExpiresOn", { date: formatDate(invitee.expiresAt, locale) })}
                     </span>
                   ) : null}

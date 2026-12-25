@@ -41,60 +41,19 @@ test.describe("billing", () => {
     // disabled leaked onto the support CTA inside it. See profile.spec.
     await expect(card).not.toHaveAttribute("aria-disabled", /.*/);
 
-    // Its content is unavailable: hidden from assistive technology and visibly
-    // blurred. `aria-hidden` is the half that actually blocks the section —
-    // blur is decoration a screen reader cannot see.
-    const content = page.getByTestId("subscription-content");
-    await expect(content).toHaveAttribute("aria-hidden", "true");
-    await expect(content).toHaveClass(/blur-/);
+    // While the gate is on nothing purchasable is rendered at all.
     await expect(page.getByTestId("subscription-gate")).toBeVisible();
-
-    /*
-      The three billing controls, addressed by accessible name.
-
-      `includeHidden` is not a convenience here, it is the point: these buttons
-      sit inside the aria-hidden subtree, so they are deliberately absent from
-      the accessibility tree and a plain getByRole would report "not found" for
-      a button that is still very much on the page. Asserting them this way
-      proves the stronger thing — each control still EXISTS, still carries its
-      real label, and is disabled — rather than merely that it vanished.
-    */
-    const byName = (name: RegExp) => page.getByRole("button", { name, includeHidden: true }).first();
-    const premium = byName(/abonează-te premium/i);
-    const ultra = byName(/abonează-te ultra/i);
-    const portal = byName(/gestionează facturarea/i);
-
-    await expect(premium).toBeDisabled();
-    await expect(ultra).toBeDisabled();
-    await expect(portal).toBeDisabled();
-
-    /*
-      The negative assertion, and the reason this spec still earns its place.
-
-      A real mouse click, at the real coordinates of the Premium control: the
-      overlay sits above it and the button is disabled underneath, so nothing
-      should reach a handler by either route.
-
-      We deliberately do NOT dispatchEvent() straight at the element. That
-      bypasses both defences at once, and if the gate ever regressed it would
-      open a genuine Stripe session against production — a smoke test must
-      never be the thing that charges someone.
-    */
-    const box = await premium.boundingBox();
-    expect(box, "the Premium control must still occupy space in the card").not.toBeNull();
-    if (box) {
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.getByTestId("subscription-content")).toHaveCount(0);
+    for (const name of [/abonează-te premium/i, /abonează-te ultra/i, /gestionează facturarea/i]) {
+      await expect(page.getByRole("button", { name, includeHidden: true })).toHaveCount(0);
     }
 
     // Absence is the claim, so it needs a settle window rather than something
     // to await: a leaked handler would reach the network well inside this.
     await page.waitForTimeout(2_000);
 
-    expect(billingCalls, "a disabled billing control still reached /api/billing").toEqual([]);
+    expect(billingCalls, "the gated account page still reached /api/billing").toEqual([]);
     await expect(page).toHaveURL(/\/workspace\/account/);
 
-    // The click may have landed on the support CTA in the middle of the
-    // overlay. Leave the page as we found it either way.
-    await page.keyboard.press("Escape");
   });
 });

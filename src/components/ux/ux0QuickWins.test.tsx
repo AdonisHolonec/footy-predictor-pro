@@ -187,7 +187,6 @@ describe("UX-0 · copy: engineering language is gone and every new string exists
       "dash.billingSuccess",
       "dash.billingCancelled",
       "dash.rehydratedLabel",
-      "dash.quotaCallsSuffix",
       "dash.subscriptionSub"
     ]) {
       expect(leaf(dict, key), key).toBeTypeOf("string");
@@ -206,7 +205,6 @@ describe("UX-0 · copy: engineering language is gone and every new string exists
 
   it("no longer says 'calls' / 'Warm/Predict' / 'deploy' / 'API' to end users", () => {
     for (const [, dict] of dicts) {
-      expect(leaf(dict, "dash.quotaCallsSuffix")).not.toMatch(/calls|apeluri/i);
       expect(leaf(dict, "dash.subscriptionSub")).not.toMatch(/Warm\/Predict/);
       expect(leaf(dict, "match.noStandingsBody")).not.toMatch(/API|deploy/i);
       expect(leaf(dict, "dash.billingSuccess")).not.toMatch(/tier|reîncarcă|reload/i);
@@ -221,8 +219,7 @@ describe("UX-0 · copy: engineering language is gone and every new string exists
       "match.noStandingsBody",
       "dash.billingSuccess",
       "dash.billingCancelled",
-      "dash.rehydratedLabel",
-      "dash.quotaCallsSuffix"
+      "dash.rehydratedLabel"
     ]) {
       expect(leaf(dicts[0][1], key), key).not.toBe(leaf(dicts[1][1], key));
     }

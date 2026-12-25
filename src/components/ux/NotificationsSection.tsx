@@ -68,9 +68,9 @@ export default function NotificationsSection({ items, seenIds, onMarkAllSeen, on
   return (
     <section className="space-y-6">
       <header className="flex items-center justify-between gap-3">
-        <SectionHeader as="h1" size="page" eyebrow={t("nav.notifications")} title={t("nav.notifications")} />
+        <SectionHeader as="h1" size="page" title={t("nav.notifications")} />
         {hasUnseen && (
-          <Button variant="ghost" size="sm" onClick={onMarkAllSeen}>
+          <Button variant="ghost" onClick={onMarkAllSeen}>
             {t("dash.notifMarkAllRead")}
           </Button>
         )}
@@ -79,7 +79,7 @@ export default function NotificationsSection({ items, seenIds, onMarkAllSeen, on
       {!items.length ? (
         <EmptyState title={t("dash.notifEmptyTitle")} description={t("dash.notifEmptyDesc")} />
       ) : (
-        <div className="overflow-hidden rounded-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)]">
+        <div className="overflow-hidden rounded-[var(--fp-radius-lg)] bg-[var(--fp-bg-card)] shadow-fp-sm">
           {items.map((item, idx) => {
             const isUnseen = !seen.has(item.id);
             return (
@@ -91,15 +91,15 @@ export default function NotificationsSection({ items, seenIds, onMarkAllSeen, on
                   idx !== items.length - 1 ? "border-b border-[var(--fp-border)]" : ""
                 }`}
               >
-                <span className="mt-0.5 shrink-0 text-base" aria-hidden>
+                <span className="mt-0.5 shrink-0 text-xl" aria-hidden>
                   {iconFor(item)}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
-                    <span className="text-sm font-bold text-[var(--fp-text)]">{titleFor(item)}</span>
-                    {isUnseen && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fp-accent)]" />}
+                    <span className="text-base font-bold text-[var(--fp-text)]">{titleFor(item)}</span>
+                    {isUnseen && <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--fp-accent)]" />}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-[var(--fp-text-muted)]">{bodyFor(item)}</span>
+                  <span className="mt-0.5 block text-sm text-[var(--fp-text-muted)]">{bodyFor(item)}</span>
                 </span>
               </button>
             );

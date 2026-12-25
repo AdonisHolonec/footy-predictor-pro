@@ -4,16 +4,9 @@ import { LocaleProvider } from "../../context/LocaleContext";
 import { ensureCatalog } from "../../i18n";
 
 /**
- * The temporary subscription gate.
- *
- * What is worth protecting is not the blur — it is that the blur is NOT the
- * mechanism. A screen reader cannot see a blur and Tab does not care about
- * opacity, so the tests below check what actually blocks the section:
- * `aria-hidden` on the content and `disabled` on every purchase control, with
- * the support CTA deliberately left reachable.
- *
- * The gate must also stay clear of entitlement: a paying user is still Premium
- * or Ultra everywhere else, and referral is untouched.
+ * The temporary subscription gate: while it is on, nothing that cannot be bought
+ * is rendered, and the way to reach us stays usable. It must also stay clear of
+ * entitlement: a paying user is still Premium or Ultra, and referral is untouched.
  */
 
 const startCheckout = vi.fn();
@@ -66,7 +59,6 @@ async function renderProfile(over: Record<string, unknown> = {}) {
     predictLimitToday: 3,
     logout: vi.fn(),
     activate24hTrial: vi.fn(),
-    updateFilters: vi.fn(),
     setStatus: vi.fn(),
     trialBusy: null,
     setTrialBusy: vi.fn(),
@@ -75,7 +67,7 @@ async function renderProfile(over: Record<string, unknown> = {}) {
     billingConfigured: true,
     formatRemaining: () => "00:00:00",
     handleNav: vi.fn(),
-    showModelInternals: false,
+    onOpenFavourites: vi.fn(),
     ...over
   };
   return render(
@@ -101,76 +93,34 @@ afterEach(() => {
 });
 
 describe("the gated card", () => {
-  it("keeps the subscription card visible rather than removing it", async () => {
+  it("keeps the section and says plainly that subscriptions are closed", async () => {
     await renderProfile();
-    expect(card()).toBeTruthy();
-    // The real content is still mounted — the card keeps its shape.
-    expect(content().textContent).toMatch(/premium/i);
-    expect(content().textContent).toMatch(/ultra/i);
-  });
-
-  it("blurs the content", async () => {
-    await renderProfile();
-    expect(content().className).toContain("blur-");
-  });
-
-  /**
-   * REGRESSION GUARD for the defect this gate shipped with.
-   *
-   * The card used to carry aria-disabled="true". Card renders a plain <div>,
-   * whose implicit role is `generic` and does not support the attribute, so it
-   * described nothing — but ARIA-aware consumers treat a disabled ancestor as
-   * disabling everything inside it, and the support CTA is inside it. The one
-   * action deliberately left available was announced as unavailable, and
-   * Playwright refused to click it.
-   *
-   * Nothing in this card may reintroduce a disabled ancestor above the CTA.
-   */
-  it("never marks the whole card disabled, which would silence the CTA", async () => {
-    await renderProfile();
-    expect(card().getAttribute("aria-disabled")).toBeNull();
-    expect(card().querySelector("[aria-disabled='true']")).toBeNull();
-  });
-
-  it("hides the blurred content from assistive technology", async () => {
-    // Blur is decoration; this is the part a screen reader actually honours.
-    await renderProfile();
-    expect(content().getAttribute("aria-hidden")).toBe("true");
-  });
-
-  it("shows the overlay, sharp, with the explanation", async () => {
-    await renderProfile();
-    const gateEl = screen.getByTestId("subscription-gate");
-    expect(gateEl.className).not.toContain("blur-");
-    expect(gateEl.textContent).toMatch(/indisponibil/i);
-    expect(gateEl.textContent).toMatch(/statistici, analize/i);
+    expect(card().textContent).toMatch(/abonament/i);
+    expect(screen.getByTestId("subscription-gate").textContent).toMatch(/nu sunt deschise/i);
     // Never framed as a payment failure.
-    expect(gateEl.textContent).not.toMatch(/eroare|stripe|expirat/i);
-  });
-});
-
-describe("blocked actions", () => {
-  it("disables subscribe and manage-billing, so Tab skips them", async () => {
-    await renderProfile();
-    const blocked = Array.from(content().querySelectorAll("button"));
-    expect(blocked.length).toBeGreaterThanOrEqual(3);
-    for (const b of blocked) {
-      expect(b.hasAttribute("disabled"), `${b.textContent} is still focusable`).toBe(true);
-    }
+    expect(card().textContent).not.toMatch(/eroare|stripe|expirat/i);
   });
 
-  it("never reaches Stripe even if a blocked control is clicked", async () => {
+  it("renders no price and no purchase control, so nothing can reach Stripe", async () => {
     await renderProfile();
-    for (const b of Array.from(content().querySelectorAll("button"))) fireEvent.click(b);
+    expect(screen.queryByTestId("subscription-content")).toBeNull();
+    const buttons = Array.from(card().querySelectorAll("button"));
+    expect(buttons).toHaveLength(1);
+    expect(card().textContent).not.toMatch(/€|lei|abonează/i);
     expect(startCheckout).not.toHaveBeenCalled();
     expect(openBillingPortal).not.toHaveBeenCalled();
+  });
+
+  it("still tells an account that its subscription expired", async () => {
+    await renderProfile({ isSubscriptionExpired: true });
+    expect(card().textContent).toMatch(/a expirat/i);
   });
 });
 
 describe("the support CTA", () => {
   it("is a real, enabled, keyboard-reachable button", async () => {
     await renderProfile();
-    const cta = screen.getByRole("button", { name: /contacteaz/i });
+    const cta = screen.getByRole("button", { name: /trimite un mesaj/i });
     expect(cta.tagName).toBe("BUTTON");
     expect(cta.hasAttribute("disabled")).toBe(false);
     expect(cta.tabIndex).toBe(0);
@@ -183,22 +133,16 @@ describe("the support CTA", () => {
     // ancestor was not. Walking up is the only way to catch that — asserting
     // the element in isolation passed the whole time it was broken.
     await renderProfile();
-    const cta = screen.getByRole("button", { name: /contacteaz/i });
+    const cta = screen.getByRole("button", { name: /trimite un mesaj/i });
     expect(cta.closest("[aria-disabled='true']")).toBeNull();
     expect(cta.closest("[disabled]")).toBeNull();
     expect(cta.closest("[aria-hidden='true']")).toBeNull();
   });
 
-  it("lives OUTSIDE the aria-hidden region, or it would be unreachable", async () => {
-    await renderProfile();
-    const cta = screen.getByRole("button", { name: /contacteaz/i });
-    expect(content().contains(cta)).toBe(false);
-  });
-
   it("opens the existing support dialog rather than navigating away", async () => {
     const handleNav = vi.fn();
     await renderProfile({ handleNav });
-    fireEvent.click(screen.getByRole("button", { name: /contacteaz/i }));
+    fireEvent.click(screen.getByRole("button", { name: /trimite un mesaj/i }));
     // The same SupportEntry dialog both authenticated trees mount.
     expect(await screen.findByRole("dialog")).toBeTruthy();
     expect(handleNav).not.toHaveBeenCalled();
@@ -210,7 +154,7 @@ describe("nothing else is affected", () => {
     for (const tier of ["free", "premium", "ultra"]) {
       cleanup();
       await renderProfile({ userTier: tier });
-      expect(screen.getAllByText(new RegExp(`^${tier}$`, "i")).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(new RegExp(`^plan ${tier}$`, "i")).length).toBeGreaterThan(0);
     }
   });
 
@@ -226,15 +170,41 @@ describe("nothing else is affected", () => {
 });
 
 describe("turning the gate off", () => {
-  it("restores the original subscription card exactly", async () => {
+  it("shows the plans and the purchase controls again", async () => {
     gate.disabled = false;
     await renderProfile();
     expect(screen.queryByTestId("subscription-gate")).toBeNull();
-    expect(content().className ?? "").not.toContain("blur-");
-    expect(content().getAttribute("aria-hidden")).toBeNull();
     // Purchase controls work again.
     const buttons = Array.from(content().querySelectorAll("button"));
     expect(buttons.some((b) => !b.hasAttribute("disabled"))).toBe(true);
+  });
+});
+
+describe("trials", () => {
+  it("offers only what the account can still try", async () => {
+    await renderProfile();
+    expect(screen.getByTestId("trial-card").querySelectorAll("button")).toHaveLength(2);
+    cleanup();
+    await renderProfile({ user: { id: "u1", email: "ana@example.test", premium_trial_activated_at: "2026-01-01" } });
+    expect(screen.getByTestId("trial-card").textContent).not.toMatch(/Încearcă Premium/);
+    cleanup();
+    await renderProfile({ userTier: "ultra" });
+    expect(screen.queryByTestId("trial-card")).toBeNull();
+  });
+
+  it("shows a running trial instead of an offer", async () => {
+    await renderProfile({ userTier: "ultra", trialRemainingTime: { premiumMs: 0, ultraMs: 5000 }, formatRemaining: () => "00:00:05" });
+    expect(screen.getByTestId("trial-card").textContent).toMatch(/00:00:05/);
+    expect(screen.getByTestId("trial-card").querySelector("button")).toBeNull();
+  });
+});
+
+describe("the way to the favourites", () => {
+  it("opens the favourites themselves, not the whole match list", async () => {
+    const onOpenFavourites = vi.fn();
+    await renderProfile({ onOpenFavourites });
+    fireEvent.click(screen.getByRole("button", { name: /meciuri favorite/i }));
+    expect(onOpenFavourites).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -244,8 +214,8 @@ describe("localisation", () => {
     window.localStorage.setItem("footy:locale", "en");
     await renderProfile();
     const gateEl = screen.getByTestId("subscription-gate");
-    expect(gateEl.textContent).toMatch(/temporarily unavailable/i);
-    expect(gateEl.textContent).toMatch(/contact the administrator/i);
+    expect(gateEl.textContent).toMatch(/not open right now/i);
+    expect(gateEl.textContent).toMatch(/send a message/i);
     // A missing key would render its dotted path.
     expect(gateEl.textContent).not.toContain("account.subscriptionUnavailable");
   });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadBillingConfig } from "../../../services/billingService";
 import type { PredictionRow, User } from "../../../types";
+import { useLocale } from "../../../context/LocaleContext";
 import { beatsMinimumPrice } from "../../../utils/priceComparison";
 
 type NotificationPrefsPatch = Partial<{
@@ -27,6 +28,7 @@ type Args = {
  * returned here — so grouping them changes no observable ordering.
  */
 export function useAccountActions({ user, session, preds, setStatus, updateNotificationPreferences }: Args) {
+  const { t } = useLocale();
   const [notifySafe, setNotifySafe] = useState<boolean>(user?.notificationPrefs?.safe ?? true);
   const [notifyValue, setNotifyValue] = useState<boolean>(user?.notificationPrefs?.value ?? true);
   const [notifyEmail, setNotifyEmail] = useState<boolean>(user?.notificationPrefs?.email ?? false);
@@ -71,7 +73,7 @@ export function useAccountActions({ user, session, preds, setStatus, updateNotif
 
   async function saveNotificationPrefs() {
     if (notifyEmail && !notifyEmailConsent) {
-      setStatus("Pentru e-mail trebuie sa bifezi confirmarea din politica de confidentialitate.");
+      setStatus(t("account.emailConsentNeeded"));
       return;
     }
     setNotifSaveBusy(true);
@@ -82,9 +84,9 @@ export function useAccountActions({ user, session, preds, setStatus, updateNotif
         email: notifyEmail,
         emailConsentAcknowledged: notifyEmail ? true : undefined
       });
-      setStatus("Preferintele de notificare au fost salvate.");
+      setStatus(t("account.alertsSaved"));
     } catch (error) {
-      setStatus((error as { message?: string })?.message || "Nu am putut salva preferintele de notificare.");
+      setStatus((error as { message?: string })?.message || t("account.alertsFailed"));
     } finally {
       setNotifSaveBusy(false);
     }
@@ -92,7 +94,7 @@ export function useAccountActions({ user, session, preds, setStatus, updateNotif
 
   async function downloadPersonalDataExport() {
     if (!session?.access_token) {
-      setStatus("Export indisponibil: nu exista sesiune activa.");
+      setStatus(t("account.exportNoSession"));
       return;
     }
     setExportBusy(true);
@@ -102,7 +104,7 @@ export function useAccountActions({ user, session, preds, setStatus, updateNotif
       });
       const json = await res.json();
       if (!res.ok || !json?.ok) {
-        throw new Error(typeof json?.error === "string" ? json.error : "Export esuat.");
+        throw new Error(typeof json?.error === "string" ? json.error : t("account.exportFailed"));
       }
       const blob = new Blob([JSON.stringify(json, null, 2)], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -111,9 +113,9 @@ export function useAccountActions({ user, session, preds, setStatus, updateNotif
       a.download = `footy-date-personale-${user?.id?.slice(0, 8) ?? "user"}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      setStatus("Am descarcat exportul JSON cu datele disponibile pe server.");
+      setStatus(t("account.exportDone"));
     } catch (error: unknown) {
-      setStatus(error instanceof Error ? error.message : "Export esuat.");
+      setStatus(error instanceof Error ? error.message : t("account.exportFailed"));
     } finally {
       setExportBusy(false);
     }

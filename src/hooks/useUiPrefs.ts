@@ -94,7 +94,7 @@ function readPrefs(userId?: string | null): UiPrefsV3 {
 }
 
 /* Theme application moved to design-system/theme.ts (PR 2): this hook still
-   owns CHANGING the preference — setTheme/cycleTheme below — but every DOM
+   owns CHANGING the preference — setTheme below — but every DOM
    write goes through the app-level single writer, the same one the root
    ThemeBoot and the index.html bootstrap feed. First application no longer
    waits for this hook (i.e. for UserDashboard) to mount. */
@@ -123,14 +123,6 @@ export function useUiPrefs(userId?: string | null) {
   const setLocale = useCallback((locale: Locale) => {
     writeStoredLocale(locale);
     setPrefs((p) => ({ ...p, locale }));
-  }, []);
-
-  const cycleTheme = useCallback(() => {
-    setPrefs((p) => {
-      const order: UiTheme[] = ["light", "dark", "contrast"];
-      const next = order[(order.indexOf(p.theme) + 1) % order.length];
-      return { ...p, theme: next };
-    });
   }, []);
 
   /* The watchlist list still lives here (and in localStorage); for a signed-in user
@@ -219,7 +211,6 @@ export function useUiPrefs(userId?: string | null) {
       setPrefs,
       setTheme,
       setLocale,
-      cycleTheme,
       toggleWatchlist,
       toggleBookmark,
       updateFilters,
@@ -231,7 +222,6 @@ export function useUiPrefs(userId?: string | null) {
       prefs,
       setTheme,
       setLocale,
-      cycleTheme,
       toggleWatchlist,
       toggleBookmark,
       updateFilters,

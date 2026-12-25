@@ -105,7 +105,7 @@ export default function DisplayNameCard({ userId }: { userId: string | null | un
         error under a stream of numbers. The limit is already announced through the
         description above, which is what assistive technology reads on focus.
       */}
-      <p className="text-xs tabular-nums opacity-70" data-testid="display-name-counter">
+      <p className="text-sm tabular-nums text-[var(--fp-text-muted)]" data-testid="display-name-counter">
         {used} / {DISPLAY_NAME_MAX}
       </p>
       {/* Saving IS announced — it is a discrete outcome, not a running total. */}
@@ -122,7 +122,7 @@ export default function DisplayNameCard({ userId }: { userId: string | null | un
           </Button>
         ) : null}
       </div>
-      {saved ? <p className="text-sm opacity-70">{t("account.displayName.saved")}</p> : null}
+      {saved ? <p className="text-sm text-[var(--fp-text-muted)]">{t("account.displayName.saved")}</p> : null}
     </Card>
   );
 }

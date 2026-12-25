@@ -40,7 +40,7 @@ export default function WorkspaceViews() {
     setMatchSearch,
     t,
     prefs,
-    cycleTheme,
+    setTheme,
     toggleWatchlist,
     updateFilters,
     isWatched,
@@ -212,6 +212,7 @@ export default function WorkspaceViews() {
 
     {navView === "notifications" && (
       <NotificationsView
+        userId={user?.id ?? null}
         notificationItems={notificationItems}
         alertsPreview={alertsPreview}
         preds={preds}
@@ -244,7 +245,6 @@ export default function WorkspaceViews() {
         predictLimitToday={predictLimitToday}
         logout={logout}
         activate24hTrial={activate24hTrial}
-        updateFilters={updateFilters}
         setStatus={setStatus}
         trialBusy={trialBusy}
         setTrialBusy={setTrialBusy}
@@ -253,8 +253,10 @@ export default function WorkspaceViews() {
         billingConfigured={billingConfigured}
         formatRemaining={formatRemaining}
         handleNav={handleNav}
-        onOpenLeagues={() => setIsLeaguesOpen(true)}
-        showModelInternals={prefs.showModelInternals}
+        onOpenFavourites={() => {
+          setMatchesFilter("favorites");
+          handleNav("matches");
+        }}
       />
     )}
 
@@ -262,8 +264,8 @@ export default function WorkspaceViews() {
       <SettingsView
         prefs={prefs}
         updateFilters={updateFilters}
-        logout={logout}
-        cycleTheme={cycleTheme}
+        setTheme={setTheme}
+        onOpenLeagues={() => setIsLeaguesOpen(true)}
         downloadPersonalDataExport={downloadPersonalDataExport}
         exportBusy={exportBusy}
         onSupportSubmitted={(key) => setToast(t(key))}

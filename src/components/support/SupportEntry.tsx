@@ -97,8 +97,8 @@ export default function SupportEntry({ variant = "card", label, onSubmitted, cla
 
   return (
     <Card className={className}>
-      <h2 className="font-display text-[length:var(--fp-section)] font-semibold">{t("support.sectionTitle")}</h2>
-      <p className="mt-1 text-sm text-[var(--fp-text-muted)]">{t("support.sectionHint")}</p>
+      <h2 className="font-display text-[length:var(--fp-section)] font-bold text-[var(--fp-text)]">{t("support.sectionTitle")}</h2>
+      <p className="mt-1 text-base text-[var(--fp-text-muted)]">{t("support.sectionHint")}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="secondary" onClick={() => setSupportOpen(true)}>
           {t("support.openSupport")}
