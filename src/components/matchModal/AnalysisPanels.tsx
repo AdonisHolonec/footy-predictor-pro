@@ -61,28 +61,30 @@ export default function AnalysisPanels(props: AnalysisPanelsProps) {
             this row carries the odds alone and spans the full width it already had.
           */}
           <div className={tab(["odds"])}>
-            <section className="rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-6">
-              <h3 className="mb-4 font-mono text-[10px] uppercase tracking-[0.14em] text-fp-accent/80">{tr("match.oddsValue")}</h3>
               <div className="grid grid-cols-3 gap-3 text-center">
                 <div className="rounded-xl border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-3">
-                  <div className="text-[10px] font-semibold uppercase text-[var(--fp-text-muted)]">1</div>
-                  <div className="mt-1 font-mono text-xl font-semibold tabular-nums lg:text-2xl" style={{ color: homeColor }}>
-                    {match.odds?.home ?? "—"}
+                  <div className="text-sm font-semibold text-[var(--fp-text-muted)]">1</div>
+                  <div className="mt-1 font-display text-xl font-bold tabular-nums lg:text-2xl">
+                    {Number(match.odds?.home) > 1 ? Number(match.odds?.home).toFixed(2) : "—"}
                   </div>
                 </div>
                 <div className="rounded-xl border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-3">
-                  <div className="text-[10px] font-semibold uppercase text-[var(--fp-text-muted)]">X</div>
-                  <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-[var(--fp-accent)] lg:text-2xl">{match.odds?.draw ?? "—"}</div>
+                  <div className="text-sm font-semibold text-[var(--fp-text-muted)]">X</div>
+                  <div className="mt-1 font-display text-xl font-bold tabular-nums text-[var(--fp-accent)] lg:text-2xl">{Number(match.odds?.draw) > 1 ? Number(match.odds?.draw).toFixed(2) : "—"}</div>
                 </div>
                 <div className="rounded-xl border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-3">
-                  <div className="text-[10px] font-semibold uppercase text-[var(--fp-text-muted)]">2</div>
-                  <div className="mt-1 font-mono text-xl font-semibold tabular-nums lg:text-2xl" style={{ color: awayColor }}>
-                    {match.odds?.away ?? "—"}
+                  <div className="text-sm font-semibold text-[var(--fp-text-muted)]">2</div>
+                  <div className="mt-1 font-display text-xl font-bold tabular-nums lg:text-2xl">
+                    {Number(match.odds?.away) > 1 ? Number(match.odds?.away).toFixed(2) : "—"}
                   </div>
                 </div>
               </div>
+          </div>
+
+          <div className={tab(["value"])}>
+            <CollapsiblePanel compact title={tr("match.oddsValue")}>
               {match.valueEngine && (
-                <div className="mt-4">
+                <div>
                   <ValueCard engine={match.valueEngine} bookmaker={match.odds?.bookmaker} />
                 </div>
               )}
@@ -153,14 +155,12 @@ export default function AnalysisPanels(props: AnalysisPanelsProps) {
               {!match.valueEngine && !match.valueBet?.detected && (
                 <p className="mt-4 text-[10px] text-[var(--fp-text-muted)]">{tr("match.valueNotDetected")}</p>
               )}
-            </section>
+            </CollapsiblePanel>
           </div>
 
           {match.explanation && (match.explanation.reasons?.length || match.explanation.reasoning?.length) ? (
             <div className={tab(["explanation"])}>
-              <CollapsiblePanel compact title={tr("panels.predictionExplanation")}>
-                <ExplanationCard explanation={match.explanation} framed={false} />
-              </CollapsiblePanel>
+              <ExplanationCard explanation={match.explanation} framed={false} />
             </div>
           ) : null}
 

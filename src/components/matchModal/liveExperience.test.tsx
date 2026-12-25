@@ -324,8 +324,8 @@ describe("UX-D · Match Detail › Live layer", () => {
   it("[23] accessibility: the live heading names the state, event icons carry labels, disclosures are wired", () => {
     renderDetail(LIVE[0]);
     const live = layer("live")!;
-    expect(live.getAttribute("aria-labelledby")).toBe("detail-live-title");
-    expect(live.querySelector("#detail-live-title")!.textContent).toMatch(/67'/);
+    expect(live.getAttribute("aria-label")).toBeTruthy();
+    expect(live.querySelector("[data-slot='live-summary'] h2")!.textContent).toMatch(/67'/);
     for (const img of live.querySelectorAll("[role='img']")) {
       expect(img.getAttribute("aria-label")?.length).toBeGreaterThan(0);
     }

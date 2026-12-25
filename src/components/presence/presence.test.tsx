@@ -120,8 +120,8 @@ describe("ActivityIndicator", () => {
 
     // Same reserved floor in both states: swapping between "25 online" and
     // "74 azi" must move nothing in the app bar.
-    expect(live).toContain("min-w-[5.25rem]");
-    expect(idle).toContain("min-w-[5.25rem]");
+    expect(live).toContain("min-w-[7rem]");
+    expect(idle).toContain("min-w-[7rem]");
     // Only the colour may differ between states — never the geometry, which is
     // what would move the logo and the menu around it.
     const geometry = (cls: string) => cls.replace(/text-\[var\(--fp-[a-z-]+\)\]/g, "").trim();

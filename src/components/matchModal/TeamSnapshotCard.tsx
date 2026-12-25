@@ -1,66 +1,50 @@
 /**
- * TeamSnapshotCard — moved verbatim from MatchModal.tsx (Sprint 7). Behavior unchanged.
+ * TeamSnapshotCard: a side's place in the table and its recent results.
  */
 
 import { useLocale } from "../../context/LocaleContext";
+import { localForm } from "../../i18n/reasonText";
 import type { TeamStandingsFormSnapshot } from "../../types";
 
 export default function TeamSnapshotCard({
   title,
-  snap,
-  accent
+  snap
 }: {
   title: string;
   snap?: TeamStandingsFormSnapshot | null;
-  accent: string;
 }) {
   const { t } = useLocale();
   if (!snap) {
     return (
       <div className="rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-3 text-center shadow-fp-sm">
-        <div className="text-[10px] font-bold uppercase text-[var(--fp-text-muted)]">{title}</div>
+        <div className="text-base font-bold text-[var(--fp-text)]">{title}</div>
         <p className="mt-1.5 text-sm text-[var(--fp-text-muted)]">{t("match.noStandings")}</p>
       </div>
     );
   }
   return (
     <div className="rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-3 shadow-fp-sm">
-      <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)]">{title}</div>
-      <div className="flex flex-wrap items-baseline gap-2">
+      <div className="mb-1.5 text-base font-bold text-[var(--fp-text)]">{title}</div>
+      <div className="space-y-0.5 text-sm tabular-nums text-[var(--fp-text-muted)]">
         {snap.rank != null && (
-          <span className="font-display text-xl font-bold tabular-nums" style={{ color: accent }}>
-            #{snap.rank}
-          </span>
+          <p>
+            <span className="font-bold text-[var(--fp-text)]">{t("match.snapRank", { n: snap.rank })}</span>
+            {snap.points != null && `, ${t("match.snapPoints", { n: snap.points })}`}
+          </p>
         )}
-        {snap.points != null && (
-          <span className="text-sm font-bold tabular-nums text-[var(--fp-text)]">
-            {snap.points} {t("match.points")}
-          </span>
-        )}
-        {snap.played != null && (
-          <span className="text-xs font-medium text-[var(--fp-text-muted)]">
-            · {snap.played} {t("match.matches")}
-          </span>
-        )}
-      </div>
-      <div className="mt-1.5 text-sm font-semibold tabular-nums text-[var(--fp-text)]">
-        GF {snap.goalsFor ?? "—"} · GA {snap.goalsAgainst ?? "—"}
-        {snap.goalsDiff != null && (
-          <span className="text-[var(--fp-text-muted)]">
-            {" "}
-            · GD {snap.goalsDiff > 0 ? "+" : ""}
-            {snap.goalsDiff}
-          </span>
+        {snap.played != null && <p>{t("match.snapPlayed", { n: snap.played })}</p>}
+        {snap.goalsFor != null && snap.goalsAgainst != null && (
+          <p>{t("match.snapGoals", { f: snap.goalsFor, a: snap.goalsAgainst })}</p>
         )}
       </div>
       {snap.form ? (
         <div className="mt-2">
-          <div className="mb-1 text-[10px] font-bold uppercase text-[var(--fp-text-muted)]">{t("match.form")}</div>
+          <div className="mb-1 text-sm text-[var(--fp-text-muted)]">{t("match.lastMatches")}</div>
           <div className="flex flex-wrap gap-1">
             {snap.form.split("").map((ch, i) => (
               <span
                 key={`${ch}-${i}`}
-                className={`inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-md border text-[10px] font-bold ${
+                className={`inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-md border text-xs font-bold ${
                   ch === "W"
                     ? "border-fp-success/40 bg-fp-success/15 text-[var(--fp-success)]"
                     : ch === "L"
@@ -68,7 +52,7 @@ export default function TeamSnapshotCard({
                       : "border-[var(--fp-border)] bg-[var(--fp-bg-muted)] text-[var(--fp-text-muted)]"
                 }`}
               >
-                {ch}
+                {localForm(ch, t)}
               </span>
             ))}
           </div>

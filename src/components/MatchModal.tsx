@@ -24,11 +24,13 @@ import DerivedMarketsPanels from "./matchModal/DerivedMarketsPanels";
 import XgCard from "./matchModal/XgCard";
 import ChangeBump from "./match/ChangeBump";
 import MatchPitch from "./match/MatchPitch";
+import { TeamMark } from "./match/MatchTeams";
 import TenMatches from "./match/TenMatches";
 import StakePolicyLine from "./matchModal/StakePolicyLine";
 import LiveLayer from "./matchModal/LiveLayer";
 import { partsGate, type DetailPart } from "./matchModal/detailParts";
 import { formatLiveMinute } from "./matchCard/derivations";
+import { pitchFields } from "../../server-utils/teamKits.js";
 import { readChances } from "../utils/matchChances";
 import { matchFacts, matchHeadline } from "../utils/matchFacts";
 import { useLocale } from "../context/LocaleContext";
@@ -129,8 +131,6 @@ export default function MatchModal({
     const table = match.leagueStandings;
     const ctx = match.teamContext;
     const hasRich = Boolean((table && table.length > 0) || ctx?.home || ctx?.away);
-    const homeColor = logoColors[match.logos?.home || ""] || hashColor(match.teams.home);
-    const awayColor = logoColors[match.logos?.away || ""] || hashColor(match.teams.away);
     const hid = match.fixtureTeamIds?.home;
     const aid = match.fixtureTeamIds?.away;
 
@@ -190,8 +190,8 @@ export default function MatchModal({
 
           {(ctx?.home || ctx?.away) && (
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <TeamSnapshotCard title={tr("match.home")} snap={ctx?.home} accent={homeColor} />
-              <TeamSnapshotCard title={tr("match.away")} snap={ctx?.away} accent={awayColor} />
+              <TeamSnapshotCard title={tr("match.home")} snap={ctx?.home} />
+              <TeamSnapshotCard title={tr("match.away")} snap={ctx?.away} />
             </div>
           )}
 
@@ -239,6 +239,7 @@ export default function MatchModal({
           ? `${tr("list.fullTimeShort")} · ${tr("history.loss")}`
           : tr("list.fullTimeShort")
       : kickoffDate.toLocaleDateString([], { day: "2-digit", month: "2-digit" });
+  const fields = pitchFields(match.teams.home, match.teams.away);
   const facts = matchFacts(match, tr, locale);
   const hasTicket = canShowSpecialBet && hasExactConfidence && specialBetLegs.length >= 2;
   const specialBetPreview =
@@ -307,14 +308,14 @@ export default function MatchModal({
           </p>
           {!chances && (
             <div className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-x-1.5">
-              <img src={match.logos?.home} alt="" className="h-6 w-6 shrink-0 object-contain" />
-              <span className="truncate text-[13px] font-semibold text-[var(--fp-text)] sm:text-sm" data-slot="home">
+              <span className="w-8 shrink-0"><TeamMark team={match.teams.home} logo={match.logos?.home} /></span>
+              <span className="line-clamp-2 text-sm font-semibold leading-tight text-[var(--fp-text)] sm:text-base" data-slot="home">
                 {match.teams.home}
               </span>
               <span className="flex flex-col items-center px-1 leading-none">
                 <span
                   data-slot="centre"
-                  className={`font-mono text-sm font-bold tabular-nums sm:text-base ${
+                  className={`font-display text-xl font-extrabold tabular-nums ${
                     isInPlay ? "text-[var(--fp-live)]" : "text-[var(--fp-text)]"
                   }`}
                 >
@@ -322,7 +323,7 @@ export default function MatchModal({
                 </span>
                 <span
                   data-slot="status"
-                  className={`mt-0.5 flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tabular-nums ${
+                  className={`mt-1 flex items-center gap-1 whitespace-nowrap text-xs font-semibold tabular-nums ${
                     isInPlay ? "text-[var(--fp-live)]" : "text-[var(--fp-text-muted)]"
                   }`}
                 >
@@ -330,10 +331,10 @@ export default function MatchModal({
                   {statusLabel}
                 </span>
               </span>
-              <span className="truncate text-right text-[13px] font-semibold text-[var(--fp-text)] sm:text-sm" data-slot="away">
+              <span className="line-clamp-2 text-right text-sm font-semibold leading-tight text-[var(--fp-text)] sm:text-base" data-slot="away">
                 {match.teams.away}
               </span>
-              <img src={match.logos?.away} alt="" className="h-6 w-6 shrink-0 object-contain" />
+              <span className="w-8 shrink-0"><TeamMark team={match.teams.away} logo={match.logos?.away} /></span>
             </div>
           )}
           <IconButton
@@ -422,37 +423,37 @@ export default function MatchModal({
             >
               <div className="space-y-2">
                 <CollapsiblePanel compact title={tr("panels.model1x2")}>
-                  <ProbBar label={tr("panels.homeWin")} val={match.probs.p1} color={homeColor} />
-                  <ProbBar label={tr("panels.draw")} val={match.probs.pX} color="#475569" />
-                  <ProbBar label={tr("panels.awayWin")} val={match.probs.p2} color={awayColor} />
+                  <ProbBar label={match.teams.home} val={match.probs.p1} color={fields.home.field} />
+                  <ProbBar label={tr("panels.draw")} val={match.probs.pX} color="var(--fp-border-strong)" />
+                  <ProbBar label={match.teams.away} val={match.probs.p2} color={fields.away.field} />
                 </CollapsiblePanel>
                 <CollapsiblePanel compact title={tr("panels.doubleChance")} subtitle={tr("match.dcSubtitle")}>
-                  <ProbBar label={tr("match.dc1x")} val={ext.pDC1X} color={homeColor} />
-                  <ProbBar label={tr("match.dc12")} val={ext.pDC12} color="#6d28d9" />
-                  <ProbBar label={tr("match.dcx2")} val={ext.pDCX2} color={awayColor} />
+                  <ProbBar label={tr("match.dc1x")} val={ext.pDC1X} />
+                  <ProbBar label={tr("match.dc12")} val={ext.pDC12} />
+                  <ProbBar label={tr("match.dcx2")} val={ext.pDCX2} />
                 </CollapsiblePanel>
                 <CollapsiblePanel compact title={tr("panels.goalsMarkets")}>
-                  <ProbBar label={tr("match.over15")} val={match.probs.pO15} color="#0e7490" />
-                  <ProbBar label={tr("match.under15")} val={ext.pU15} color="#334155" />
-                  <ProbBar label={tr("match.over25")} val={match.probs.pO25} color="#0369a1" />
-                  <ProbBar label={tr("match.under25")} val={ext.pU25} color="#1d4ed8" />
-                  <ProbBar label={tr("match.over35")} val={clamp100(100 - match.probs.pU35)} color="#0f766e" />
-                  <ProbBar label={tr("match.under35")} val={match.probs.pU35} color="#15803d" />
-                  <ProbBar label={tr("match.bttsYes")} val={match.probs.pGG} color="#92400e" />
-                  <ProbBar label={tr("match.bttsNo")} val={ext.pNGG} color="#475569" />
+                  <ProbBar label={tr("match.over15")} val={match.probs.pO15} />
+                  <ProbBar label={tr("match.under15")} val={ext.pU15} />
+                  <ProbBar label={tr("match.over25")} val={match.probs.pO25} />
+                  <ProbBar label={tr("match.under25")} val={ext.pU25} />
+                  <ProbBar label={tr("match.over35")} val={clamp100(100 - match.probs.pU35)} />
+                  <ProbBar label={tr("match.under35")} val={match.probs.pU35} />
+                  <ProbBar label={tr("match.bttsYes")} val={match.probs.pGG} />
+                  <ProbBar label={tr("match.bttsNo")} val={ext.pNGG} />
                 </CollapsiblePanel>
                 <DerivedMarketsPanels
                   match={match} tr={tr} tab={partsGate(["derived"])}
-                  homeColor={homeColor} awayColor={awayColor}
                   xgData={xgData} hasExactConfidence={hasExactConfidence}
                   isPremiumLike={isPremiumLike}
                   firstHalfPick={firstHalfPick} firstHalfVerdict={firstHalfVerdict}
                   htGoalsActual={htGoalsActual}
                   showInternals={showModelInternals}
                 />
+                {match.odds && [match.odds.home, match.odds.draw, match.odds.away].some((o) => Number(o) > 1) && (
                 <CollapsiblePanel compact title={tr("detail.oddsValue")}>
               <AnalysisPanels
-                match={match} tr={tr} tab={partsGate(["odds", "marketPicks"])}
+                match={match} tr={tr} tab={partsGate(["odds"])}
                 homeColor={homeColor} awayColor={awayColor}
                 xgData={xgData} hasFinalScore={hasFinalScore}
                 recommendedLabel={recommendedLabel}
@@ -460,6 +461,7 @@ export default function MatchModal({
                 correctScoreCandidates={correctScoreCandidates}
               />
                 </CollapsiblePanel>
+                )}
                 {lockedFamilies.length > 0 && (
                   <div
                     data-slot="markets-boundary"
@@ -486,7 +488,7 @@ export default function MatchModal({
             <CollapsiblePanel compact title={tr("detail.whyTitle")} subtitle={tr("detail.dataQuality", { n: Math.round(Math.max(0, Math.min(1, dq)) * 100) })}>
               <div className="space-y-3">
                 <AnalysisPanels
-                  match={match} tr={tr} tab={partsGate(["explanation", "keyFactors", "whyPrediction", "confidence"])}
+                  match={match} tr={tr} tab={partsGate(["explanation"])}
                   homeColor={homeColor} awayColor={awayColor}
                   xgData={xgData} hasFinalScore={hasFinalScore}
                   recommendedLabel={recommendedLabel}
@@ -499,7 +501,7 @@ export default function MatchModal({
 
           {/* SPECIAL BET — a secondary product: one collapsed row with a preview. */}
           <div data-layer="specialBet">
-            <CollapsiblePanel compact title={tr("detail.ticketTitle")} subtitle={specialBetPreview}>
+            <CollapsiblePanel compact title={tr(started ? "detail.ticketTitleStarted" : "detail.ticketTitle")} subtitle={specialBetPreview}>
               <OverviewHero
                 match={match} tr={tr} tab={partsGate(["specialBet"])}
                 homeColor={homeColor} awayColor={awayColor}
@@ -580,7 +582,7 @@ export default function MatchModal({
               <CollapsiblePanel compact title={tr("detail.advancedTitle")} subtitle={tr("detail.advancedSub")}>
                 <div className="space-y-3">
               <AnalysisPanels
-                match={match} tr={tr} tab={partsGate(["lab", "monteCarlo"])}
+                match={match} tr={tr} tab={partsGate(["value", "marketPicks", "keyFactors", "whyPrediction", "confidence", "lab", "monteCarlo"])}
                 homeColor={homeColor} awayColor={awayColor}
                 xgData={xgData} hasFinalScore={hasFinalScore}
                 recommendedLabel={recommendedLabel}

@@ -115,14 +115,14 @@ describe("UX-C · order and defaults", () => {
     expect(layer("decision")!.textContent).toMatch(new RegExp(`${R.price.before}|${E.price.before}`));
   });
 
-  it("[1] header is compact: crests, names, score-or-kickoff, status — no referee, no pick, no odds", () => {
+  it("[1] header is compact: shirts, names, score-or-kickoff, status — no referee, no pick, no odds", () => {
     renderDetail();
     const h = layer("header")!;
     const tokens = h.className.split(/\s+/);
     expect(tokens).toContain("h-14"); // fixed 56 px on mobile (sm: 64) — never a min-height that can wrap taller
     expect(tokens).not.toContain("flex-wrap");
     expect(tokens.some((c) => /^min-h-/.test(c))).toBe(false);
-    expect(h.querySelectorAll("img")).toHaveLength(2);
+    expect([...h.querySelectorAll("[data-shirt]")].map((e) => e.getAttribute("data-shirt"))).toEqual(["Arsenal", "Chelsea"]);
     expect(h.textContent).toMatch(/Arsenal/);
     expect(h.textContent).toMatch(/Chelsea/);
     expect(h.textContent).not.toMatch(/Michael Oliver|2\.5|72|1\.80/);
@@ -163,7 +163,7 @@ describe("UX-C · order and defaults", () => {
     renderDetail();
     openDetails();
     expect(disclosure("detail", "marketsTitle").getAttribute("aria-expanded")).toBe("true");
-    for (const key of ["whyTitle", "ticketTitle", "contextTitle"]) expect(disclosure("detail", key).getAttribute("aria-expanded")).toBe("false");
+    for (const key of ["whyTitle", "ticketTitleStarted", "contextTitle"]) expect(disclosure("detail", key).getAttribute("aria-expanded")).toBe("false");
     expect(document.querySelector("table")).toBeNull();
     const families = [...layer("markets")!.querySelectorAll("button[aria-expanded]")].slice(1);
     expect(families.length).toBeGreaterThanOrEqual(3);
@@ -207,6 +207,45 @@ describe("UX-C · Live layer", () => {
     expect(layer("live")!.querySelector("[data-testid='momentum-root']")).toBeTruthy();
     expect(layer("header")!.textContent).toMatch(/67'/);
     expect(layer("header")!.textContent).toMatch(/1–0/);
+  });
+});
+
+describe("one price verdict on screen", () => {
+  const VALUE = {
+    odds: { home: 2.1, draw: 3.3, away: 3.4 },
+    valueEngine: { type: "Over 11.5", family: "Corners", detected: true, recommendable: true, positiveEV: true, signal: "positive", expectedValue: 83.12, kellyPct: 1.9, valueScore: 99 },
+    valueBet: { detected: true, type: "Over 11.5", ev: 83.12, kelly: 1.9, stakePlan: "S:1.90% • E:83.1%" }
+  };
+  const openAll = () => {
+    openDetails();
+    for (let pass = 0; pass < 4; pass++) for (const b of visibleDisclosures()) fireEvent.click(b);
+  };
+  const shown = (text: RegExp) => [...document.querySelectorAll("body *")].some((e) => !e.children.length && !e.closest(".hidden") && text.test(e.textContent || ""));
+
+  it("never advises another bet or a stake in the public layers", () => {
+    renderDetail(VALUE);
+    openAll();
+    expect(shown(/83\.1|Over 11\.5|1\.90?%/)).toBe(false);
+    expect(shown(/^3\.30$/)).toBe(true);
+  });
+
+  it("keeps the value engine for whoever turned the model details on", () => {
+    renderDetail(VALUE, { showModelInternals: true });
+    openAll();
+    expect(shown(/83\.12/)).toBe(true);
+  });
+
+  it("says that market percentages are not adjusted, next to the pick's own confidence", () => {
+    renderDetail({
+      probs: {
+        p1: 50, pX: 28, p2: 22, pGG: 50, pO25: 55, pU35: 70, pO15: 78,
+        corners: { total: { o9_5: 95.6 }, home: {}, away: {}, lambdaHome: 5.4, lambdaAway: 4.9, expectedTotal: 10.3, mostProbableTotal: 10 }
+      }
+    });
+    openAll();
+    const line = new RegExp(`${esc(R.match.overLine.replace("{line}", "9.5"))}|${esc(E.match.overLine.replace("{line}", "9.5"))}`);
+    expect(shown(line)).toBe(true);
+    expect(document.querySelector("[data-slot='raw-note']")).toBeTruthy();
   });
 });
 
@@ -261,7 +300,7 @@ describe("UX-C · single source for each fact", () => {
   it("[13] Special Bet: one collapsed row, the builder only on expand", () => {
     renderDetail();
     openDetails();
-    const row = disclosure("detail", "ticketTitle");
+    const row = disclosure("detail", "ticketTitleStarted");
     expect(row.getAttribute("aria-expanded")).toBe("false");
     expect(layer("specialBet")!.querySelectorAll("button")).toHaveLength(1);
   });

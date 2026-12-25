@@ -1,7 +1,8 @@
+import { useLocale } from "../../context/LocaleContext";
 import { usePresence } from "../../hooks/usePresence";
 
 /**
- * "🟢 25 online", or "👁️ 74 accesări astăzi" when nobody else is here.
+ * "🟢 25 online", or "👁️ 74 vizite azi" when nobody else is here.
  *
  * ONE COMPONENT, TWO PLACEMENTS. The mobile app bar and the desktop toolbar show
  * the same fact at different sizes, so this takes a `variant` rather than being
@@ -28,6 +29,7 @@ export default function ActivityIndicator({
   variant = "compact",
   className = ""
 }: ActivityIndicatorProps) {
+  const { t } = useLocale();
   const { stats } = usePresence(userId);
 
   if (!stats) return null;
@@ -35,13 +37,11 @@ export default function ActivityIndicator({
   const isLive = stats.onlineCount > 0;
   const value = isLive ? stats.onlineCount : stats.accessesToday;
   /*
-    The visible contract, identical in both placements: "X online" when anyone is
-    here, "Y azi" when nobody is. "azi" rather than "accesări astăzi" because the
-    56px app bar cannot carry the sentence — the full wording is the accessible
-    name instead, so screen readers still hear what the number means.
+    "azi" alone read as a mystery number, so the visible text says what is counted.
+    The full wording is the accessible name.
   */
-  const text = isLive ? "online" : "azi";
-  const label = isLive ? `${value} online` : `${value} accesări astăzi`;
+  const text = t(isLive ? "presence.online" : "presence.today");
+  const label = `${value} ${t(isLive ? "presence.online" : "presence.todayFull")}`;
 
   const compact = variant === "compact";
 
@@ -58,17 +58,12 @@ export default function ActivityIndicator({
         "border-[var(--fp-border)] bg-[var(--fp-bg-muted)]",
         isLive ? "text-[var(--fp-accent)]" : "text-[var(--fp-text-muted)]",
         /*
-          RESERVED WIDTH, NOT CONTENT WIDTH. "🟢 25 online" and "👁️ 74 azi" are
-          very different lengths, and on mobile this sits between the wordmark and
-          the menu in a fixed 56px row whose zones already sum to ~395px of
-          min-content against 366px usable at 390px — the reason its gap is 1.5
-          rather than 2. A floor wide enough for the longer state means swapping
-          between them moves nothing, and the brand column (which truncates)
-          absorbs a narrow viewport rather than the menu being pushed off-screen.
+          RESERVED WIDTH, NOT CONTENT WIDTH: wide enough for the longer state, so
+          swapping between the two moves nothing beside it.
         */
         compact
-          ? "min-w-[5.25rem] justify-center px-1.5 py-0.5 text-[10px] font-semibold"
-          : "min-w-[6rem] justify-center px-2.5 py-1 text-[11px] font-semibold",
+          ? "min-w-[7rem] justify-center px-2 py-0.5 text-xs font-semibold"
+          : "min-w-[7rem] justify-center px-2.5 py-1 text-xs font-semibold",
         className
       ]
         .filter(Boolean)

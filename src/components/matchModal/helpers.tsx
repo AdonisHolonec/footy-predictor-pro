@@ -1,3 +1,4 @@
+import type { TranslateFn } from "../../i18n";
 /**
  * Pure market/score helpers — moved verbatim from MatchModal.tsx (Sprint 7). Behavior unchanged.
  */
@@ -52,10 +53,17 @@ export function fallbackTierFromProb(pickLabel: string, probForPick: number | nu
 }
 
 /** Etichetă prietenoasă pentru un key de linie stil "o8_5" → "Over 8.5". */
-export function formatLineKey(key: string): string {
+export function formatLineKey(key: string, tr: TranslateFn): string {
   const m = key.match(/^o(\d+)_(\d+)$/);
   if (!m) return key;
-  return `Over ${m[1]}.${m[2]}`;
+  return tr("match.overLine", { line: `${m[1]}.${m[2]}` });
+}
+
+/** "Over 9.5" / "Under 9.5" (the canonical pick) in the reader's language. */
+export function localPick(pick: string, tr: TranslateFn): string {
+  return pick
+    .replace(/\bOver (?=\d)/, `${tr("match.overLine", { line: "" }).trim()} `)
+    .replace(/\bUnder (?=\d)/, `${tr("match.underLine", { line: "" }).trim()} `);
 }
 
 export function parseLineThreshold(key: string): number | null {
@@ -110,50 +118,19 @@ export function marketResultBadge(
   predicted: string,
   probability: number,
   verdict: boolean | null,
-  odd?: number | null,
-  source?: string | null,
-  tone: "corners" | "shots" | "cards" | "ht" | "neutral" = "neutral",
-  noBookOddLabel = "No book odd"
+  odd: number | null | undefined,
+  tr: TranslateFn
 ) {
-  const base =
-    "inline-flex max-w-full flex-wrap items-center rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide sm:text-[11px]";
-  const oddText =
-    Number.isFinite(Number(odd)) && Number(odd) > 1
-      ? ` · ${Number(odd).toFixed(2)}`
-      : ` · ${noBookOddLabel}`;
-  const srcText = source ? ` · ${source}` : "";
-  const pred = `${predicted} · ${Math.round(probability)}%${oddText}${srcText}`;
-  const isHot = probability >= 85;
-  const toneClass =
-    tone === "corners"
-      ? "border-fp-accent/45 bg-[var(--fp-accent-muted)] text-[var(--fp-text)]"
-      : tone === "shots"
-        ? "border-violet-500/40 bg-violet-500/10 text-[var(--fp-text)]"
-        : tone === "cards"
-          ? "border-amber-500/45 bg-amber-500/10 text-[var(--fp-text)]"
-          : tone === "ht"
-            ? "border-fp-warning/45 bg-fp-warning/10 text-[var(--fp-text)]"
-            : "border-[var(--fp-border)] bg-[var(--fp-bg-muted)] text-[var(--fp-text)]";
-  const pulseClass = isHot ? " animate-pulse motion-reduce:animate-none ring-1 ring-white/35" : "";
-  if (verdict === true) {
-    return (
-      <span
-        className={`${base} border-fp-success/60 bg-fp-success/20 text-[var(--fp-success)]${pulseClass}`}
-      >
-        {pred} · WIN
-      </span>
-    );
-  }
-  if (verdict === false) {
-    return (
-      <span
-        className={`${base} border-fp-danger/60 bg-fp-danger/20 text-[var(--fp-danger)]${pulseClass}`}
-      >
-        {pred} · LOSE
-      </span>
-    );
-  }
-  return <span className={`${base} ${toneClass}${pulseClass}`}>{pred} · OPEN</span>;
+  const parts = [`${localPick(predicted, tr)}: ${Math.round(probability)}%`];
+  if (Number(odd) > 1) parts.push(tr("match.oddShort", { odd: Number(odd).toFixed(2) }));
+  if (verdict != null) parts.push(tr(verdict ? "history.win" : "history.loss"));
+  const tone =
+    verdict == null
+      ? "bg-[var(--fp-bg-muted)] text-[var(--fp-text)]"
+      : verdict
+        ? "bg-fp-success/15 text-[var(--fp-success)]"
+        : "bg-fp-danger/15 text-[var(--fp-danger)]";
+  return <span className={`inline-flex max-w-full rounded-[var(--fp-radius-sm)] px-3 py-2 text-sm font-semibold tabular-nums ${tone}`}>{parts.join(" · ")}</span>;
 }
 
 /**

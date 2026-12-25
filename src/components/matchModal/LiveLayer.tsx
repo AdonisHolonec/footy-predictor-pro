@@ -73,22 +73,22 @@ export default function LiveLayer({ match, tr, hasLiveScore, confidenceLabel, re
           : null;
   const hasMinute = Number.isFinite(Number(match.score?.minute));
   const minute = hasMinute ? formatMinute(Number(match.score?.minute), match.score?.extra) : "";
+  const hasSummary = Boolean(dominantLabel) || recent.length > 0;
   const hasStats = Boolean(raw && Object.values({ ...raw.home, ...raw.away }).some((v) => v != null));
 
   return (
-    <section data-layer="live" aria-labelledby="detail-live-title" className="space-y-2">
-      {/* 1 · STATUS — the compact summary, always visible. */}
-      <div
+    <section data-layer="live" aria-label={tr("detail.liveTitle")} className="space-y-2">
+      {/* 1 · STATUS — the header already says minute and score; an empty box would add nothing. */}
+      {hasSummary && <div
         data-slot="live-summary"
         className="rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-3 shadow-fp-sm"
       >
         <h2
-          id="detail-live-title"
-          className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--fp-live)]"
+          className="flex items-center gap-2 text-sm font-bold text-[var(--fp-live)]"
         >
           <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--fp-live)] motion-safe:animate-pulse" />
           {tr("detail.liveTitle")}
-          {inPlay && hasMinute && <span className="font-mono tabular-nums">· {minute}</span>}
+          {inPlay && hasMinute && <span className="tabular-nums">· {minute}</span>}
         </h2>
         <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
           {dominantLabel && (
@@ -118,7 +118,7 @@ export default function LiveLayer({ match, tr, hasLiveScore, confidenceLabel, re
             </>
           )}
         </dl>
-      </div>
+      </div>}
 
       {/* 2 · LIVE LEAN — the existing strip, its compact density, visible by default. */}
       {hasLiveScore && <LiveWinProbabilityStrip match={match} compact />}
@@ -142,7 +142,7 @@ export default function LiveLayer({ match, tr, hasLiveScore, confidenceLabel, re
         </CollapsiblePanel>
       )}
       {inPlay && !momentum && (
-        <p data-slot="momentum-unavailable" className="px-1 text-[11px] text-[var(--fp-text-muted)]">
+        <p data-slot="momentum-unavailable" className="text-sm text-[var(--fp-text-muted)]">
           {tr("match.momentumUnavailable")}
         </p>
       )}

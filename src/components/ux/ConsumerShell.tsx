@@ -332,7 +332,7 @@ export default function ConsumerShell({
               type="button"
               onClick={() => pressTab(item.id)}
               data-nav={item.id}
-              className="relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-semibold transition-colors duration-fp ease-fp focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]"
+              className="relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-xs font-semibold transition-colors duration-fp ease-fp focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]"
               aria-current={isActive ? "page" : undefined}
             >
               <span

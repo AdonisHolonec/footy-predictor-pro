@@ -19,8 +19,6 @@ type DerivedMarketsPanelsProps = {
   tab: (ids: DetailPart[]) => string;
   /** Account › Model internals. Off: λ / scale / sample lines stay out of the market rows. */
   showInternals?: boolean;
-  homeColor: string;
-  awayColor: string;
   xgData: XGData | null;
   hasExactConfidence: boolean;
   isPremiumLike: boolean;
@@ -31,7 +29,7 @@ type DerivedMarketsPanelsProps = {
 
 export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
   const {
-    match, tr, tab, homeColor, awayColor, xgData, hasExactConfidence,
+    match, tr, tab, xgData, hasExactConfidence,
     isPremiumLike, firstHalfPick, firstHalfVerdict, htGoalsActual, showInternals = false
   } = props;
   return (
@@ -59,27 +57,27 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
               )}
               <div className="grid gap-5 lg:grid-cols-2">
                 <div>
-                  <div className="mb-3 font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">
+                  <div className="mb-3 text-sm font-semibold text-[var(--fp-text)]">
                     {tr("match.htResult")}
                   </div>
-                  <ProbBar label={tr("match.htHomeLead")} val={match.probs.firstHalf.p1} color={homeColor} />
-                  <ProbBar label={tr("match.htDraw")} val={match.probs.firstHalf.pX} color="#475569" />
-                  <ProbBar label={tr("match.htAwayLead")} val={match.probs.firstHalf.p2} color={awayColor} />
+                  <ProbBar label={tr("match.htHomeLead")} val={match.probs.firstHalf.p1} />
+                  <ProbBar label={tr("match.htDraw")} val={match.probs.firstHalf.pX} />
+                  <ProbBar label={tr("match.htAwayLead")} val={match.probs.firstHalf.p2} />
                 </div>
                 <div>
-                  <div className="mb-3 font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">
+                  <div className="mb-3 text-sm font-semibold text-[var(--fp-text)]">
                     {tr("match.htGoals")}
                   </div>
-                  <ProbBar label={tr("match.htOver05")} val={match.probs.firstHalf.pO05} color="#0e7490" />
-                  <ProbBar label={tr("match.htOver15")} val={match.probs.firstHalf.pO15} color="#0369a1" />
-                  <ProbBar label={tr("match.htOver25")} val={match.probs.firstHalf.pO25} color="#1d4ed8" />
-                  <ProbBar label={tr("match.htBtts")} val={match.probs.firstHalf.pGG} color="#92400e" />
+                  <ProbBar label={tr("match.htOver05")} val={match.probs.firstHalf.pO05} />
+                  <ProbBar label={tr("match.htOver15")} val={match.probs.firstHalf.pO15} />
+                  <ProbBar label={tr("match.htOver25")} val={match.probs.firstHalf.pO25} />
+                  <ProbBar label={tr("match.htBtts")} val={match.probs.firstHalf.pGG} />
                 </div>
               </div>
               {match.probs.firstHalf.bestScore && match.probs.firstHalf.bestScoreProb > 0 ? (
-                <div className="mt-4 rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 font-mono text-[10px] text-[var(--fp-text-muted)]">
-                  <span className="text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">{tr("match.htBestScore")}</span>
-                  <span className="ml-2 text-[var(--fp-warning)] tabular-nums">
+                <div className="mt-2 text-base text-[var(--fp-text)]">
+                  <span>{tr("match.htBestScore")}</span>
+                  <span className="ml-2 font-bold tabular-nums">
                     {match.probs.firstHalf.bestScore} · {match.probs.firstHalf.bestScoreProb.toFixed(0)}%
                   </span>
                 </div>
@@ -94,13 +92,11 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
                       match.marketOdds?.firstHalfGoals,
                       firstHalfPick.side,
                       firstHalfPick.line
-                    ) ?? match.marketOdds?.firstHalfGoals?.odd,
-                    match.marketOdds?.firstHalfGoals?.bookmaker,
-                    "ht",
-                    tr("card.noBookOdd")
+                    ),
+                    tr
                   )}
                   {htGoalsActual != null && (
-                    <span className="ml-2 font-mono text-[10px] text-[var(--fp-text-muted)]">
+                    <span className="ml-2 text-sm text-[var(--fp-text-muted)]">
                       {tr("match.htGoalsLabel", { n: htGoalsActual })}
                     </span>
                   )}
@@ -137,8 +133,6 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
                     awayLabel={match.teams.away}
                     actualTotal={xgData?.marketResults?.cornersTotal ?? null}
                     quotedOdd={match.marketOdds?.corners?.odd ?? null}
-                    quoteSource={match.marketOdds?.corners?.bookmaker ?? null}
-                    badgeTone="corners"
                     framed={false}
                   />
                 </CollapsiblePanel>
@@ -170,12 +164,6 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
                       if (!pick) return null;
                       return shotsDisplayOdd(match, pick.side, pick.line);
                     })()}
-                    quoteSource={
-                      match.marketOdds?.shotsOnTarget?.bookmaker ||
-                      match.marketOdds?.shotsTotal?.bookmaker ||
-                      null
-                    }
-                    badgeTone="shots"
                     framed={false}
                   />
                 </CollapsiblePanel>
@@ -202,8 +190,6 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
                       // tolerance here reliably priced the wrong bet.
                       return matchingMarketOdd(match.marketOdds?.shotsTotal, pick.side, pick.line);
                     })()}
-                    quoteSource={match.marketOdds?.shotsTotal?.bookmaker ?? null}
-                    badgeTone="shots"
                     framed={false}
                   />
                 </CollapsiblePanel>
@@ -226,8 +212,6 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
                         : null
                     }
                     quotedOdd={match.marketOdds?.cards?.odd ?? null}
-                    quoteSource={match.marketOdds?.cards?.bookmaker ?? null}
-                    badgeTone="cards"
                     framed={false}
                   />
                 </CollapsiblePanel>

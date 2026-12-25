@@ -15,7 +15,7 @@ function sliceForm(form, max = 10) {
     .toUpperCase()
     .replace(/[^WDL]/g, "");
   if (!s) return null;
-  return s.slice(0, max);
+  return s.slice(-max);
 }
 
 /** Count BTTS from H2H / recent match goal pairs when available. */
