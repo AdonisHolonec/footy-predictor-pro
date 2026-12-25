@@ -94,6 +94,9 @@ function normalize(html: string): string {
 
 async function renderAt(path: string) {
   const { default: UserDashboard } = await import("../UserDashboard");
+  // Statistics loads this one lazily. Loaded up front, it is always drawn; otherwise
+  // the snapshot held whichever came first, the section or its placeholder.
+  await import("../../components/TrackRecordSection");
   const utils = render(
     <LocaleProvider>
       <MemoryRouter initialEntries={[path]}>
@@ -108,6 +111,12 @@ async function renderAt(path: string) {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(50);
   });
+  // setImmediate is not faked: it lets the lazy component resolve and its request land.
+  for (let i = 0; i < 10; i++) {
+    await act(async () => {
+      await new Promise((resolve) => setImmediate(resolve));
+    });
+  }
   return utils;
 }
 
