@@ -405,6 +405,7 @@ export const en: Dict = {
     momentumInsightBadge: "Live Insight",
     liveWinTitle: "Live outcome chances",
     liveWinDraw: "Draw",
+    tenMatches: "Out of 10 matches like this one",
     liveWinShift: "{label} {delta} pp since kickoff",
     liveWinStable: "Largely unchanged since kickoff",
     eventGoal: "Goal",

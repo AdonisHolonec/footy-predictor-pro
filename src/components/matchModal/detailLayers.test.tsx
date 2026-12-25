@@ -99,10 +99,10 @@ const visibleDisclosures = () =>
 const LIVE = { status: "2H", score: { home: 1, away: 0, minute: 67 } };
 
 describe("UX-C · order and defaults", () => {
-  it("[2] renders the layers in the approved order, Decision immediately after the header", () => {
+  it("[2] renders the layers in the approved order: header, the chances, then the decision", () => {
     renderDetail();
     const order = layers();
-    expect(order.slice(0, 3)).toEqual(["header", "decision", "xg"]);
+    expect(order.slice(0, 4)).toEqual(["header", "chances", "decision", "xg"]);
     // WHY is no longer a layer of its own. It is the same three tiers, now a disclosure
     // the Decision card owns, so the reason never competes with the pick it explains.
     expect(order).not.toContain("why");

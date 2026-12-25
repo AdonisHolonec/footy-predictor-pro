@@ -23,7 +23,7 @@ const variantClass: Record<Variant, string> = {
   ghost:
     "text-[var(--fp-text-muted)] hover:bg-[var(--fp-bg-muted)] hover:text-[var(--fp-text)] disabled:opacity-50 disabled:cursor-not-allowed",
   solid:
-    "bg-[var(--fp-accent)] text-white hover:bg-[var(--fp-accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed"
+    "bg-[var(--fp-accent)] text-[var(--fp-on-accent)] hover:bg-[var(--fp-accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed"
 };
 
 const sizeClass: Record<Size, string> = {

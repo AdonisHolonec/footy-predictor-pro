@@ -82,7 +82,7 @@ export default function GuestHeaderControls({
                 type="button"
                 onClick={onPredict}
                 disabled={!user}
-                className="touch-manipulation col-span-2 w-full rounded-xl bg-[var(--fp-accent)] px-6 py-2.5 text-sm font-semibold text-white shadow-atelier transition-all hover:bg-[var(--fp-accent-hover)] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-1 sm:w-auto"
+                className="touch-manipulation col-span-2 w-full rounded-xl bg-[var(--fp-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--fp-on-accent)] shadow-atelier transition-all hover:bg-[var(--fp-accent-hover)] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-1 sm:w-auto"
               >
                 Predict
               </button>

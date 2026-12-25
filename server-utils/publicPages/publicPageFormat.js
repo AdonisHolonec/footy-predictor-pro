@@ -7,30 +7,34 @@ export const esc = (v) =>
 
 export const scoreText = (s) => `${s.home}–${s.away}`;
 
-/** Whole percentages that still add up to 100 (largest remainder). */
-export function wholePercents(p) {
+/** Whole shares of `total` that keep the proportions of `p` and add up exactly (largest remainder). */
+export function apportion(p, total) {
   const keys = Object.keys(p);
-  const out = Object.fromEntries(keys.map((k) => [k, Math.floor(p[k])]));
-  const missing = 100 - keys.reduce((s, k) => s + out[k], 0);
+  const sum = keys.reduce((s, k) => s + p[k], 0);
+  const exact = Object.fromEntries(keys.map((k) => [k, (p[k] * total) / sum]));
+  const out = Object.fromEntries(keys.map((k) => [k, Math.floor(exact[k])]));
+  const missing = total - keys.reduce((s, k) => s + out[k], 0);
   keys
     .slice()
-    .sort((a, b) => (p[b] % 1) - (p[a] % 1))
+    .sort((a, b) => (exact[b] % 1) - (exact[a] % 1))
     .slice(0, Math.max(0, missing))
     .forEach((k) => (out[k] += 1));
   return out;
 }
 
+export const wholePercents = (p) => apportion(p, 100);
+
 /** Light-theme values from src/design-system/tokens.css; a test keeps the two in step. */
 export const TOKENS = {
-  "--fp-bg": "#f3f2f2",
+  "--fp-bg": "#f7f4fe",
   "--fp-bg-card": "#ffffff",
-  "--fp-bg-muted": "#eae7e7",
-  "--fp-border": "rgba(32, 30, 29, 0.12)",
-  "--fp-border-strong": "rgba(32, 30, 29, 0.24)",
-  "--fp-accent": "#ec3013",
-  "--fp-accent-text": "#d22b11",
-  "--fp-text": "#201e1d",
-  "--fp-text-muted": "#605d5d",
+  "--fp-bg-muted": "#eee9fc",
+  "--fp-border": "rgba(42, 20, 88, 0.12)",
+  "--fp-border-strong": "rgba(42, 20, 88, 0.26)",
+  "--fp-accent": "#5b2be0",
+  "--fp-accent-text": "#5b2be0",
+  "--fp-text": "#2a1458",
+  "--fp-text-muted": "#5a5370",
   "--fp-success": "#157a4a",
   "--fp-danger": "#9d174d"
 };

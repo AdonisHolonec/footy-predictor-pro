@@ -77,7 +77,7 @@ export default function ProfileView(props: ProfileViewProps) {
           </header>
 
           <div className="flex items-center gap-3.5 rounded-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-4 shadow-fp-sm">
-            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-[var(--fp-radius)] bg-[var(--fp-accent)] font-display text-xl font-bold text-white">
+            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-[var(--fp-radius)] bg-[var(--fp-accent)] font-display text-xl font-bold text-[var(--fp-on-accent)]">
               {(user?.email?.[0] || "?").toUpperCase()}
             </div>
             <div className="min-w-0">
@@ -89,15 +89,15 @@ export default function ProfileView(props: ProfileViewProps) {
           </div>
 
           {!tierQuotaExempt && predictLimitToday != null && (
-            <div className="rounded-[var(--fp-radius-lg)] bg-[var(--fp-accent)] p-4 text-white shadow-fp-sm">
+            <div className="rounded-[var(--fp-radius-lg)] bg-[var(--fp-accent)] p-4 text-[var(--fp-on-accent)] shadow-fp-sm">
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] opacity-85">{t("dash.dailyQuota")}</p>
               <p className="mt-1.5 font-display text-3xl font-bold tracking-tight">
                 {predictCountToday}
                 <span className="text-base font-semibold opacity-70"> / {predictLimitToday} {t("dash.quotaCallsSuffix")}</span>
               </p>
-              <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-white/25">
+              <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-[color-mix(in_srgb,currentColor_25%,transparent)]">
                 <div
-                  className="h-full rounded-full bg-white"
+                  className="h-full rounded-full bg-current"
                   style={{ width: `${Math.max(0, Math.min(100, (predictCountToday / predictLimitToday) * 100))}%` }}
                 />
               </div>
@@ -345,7 +345,7 @@ export default function ProfileView(props: ProfileViewProps) {
                     onClick={() => setLocale(code)}
                     aria-pressed={locale === code}
                     className={`min-w-11 px-3 text-xs font-bold ${
-                      locale === code ? "bg-[var(--fp-accent)] text-white" : "bg-[var(--fp-bg-card)] text-[var(--fp-text-muted)]"
+                      locale === code ? "bg-[var(--fp-accent)] text-[var(--fp-on-accent)]" : "bg-[var(--fp-bg-card)] text-[var(--fp-text-muted)]"
                     }`}
                   >
                     {code === "ro" ? t("shell.langRo") : t("shell.langEn")}

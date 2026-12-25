@@ -50,7 +50,7 @@ type Props<V extends string> = {
 
 const activeClass: Record<"tinted" | "solid", string> = {
   tinted: "bg-[var(--fp-accent-muted)] text-[var(--fp-accent)]",
-  solid: "bg-[var(--fp-accent)] text-white shadow-sm"
+  solid: "bg-[var(--fp-accent)] text-[var(--fp-on-accent)] shadow-sm"
 };
 
 const idleClass = "text-[var(--fp-text-muted)] hover:bg-[var(--fp-bg-muted)] hover:text-[var(--fp-text)]";

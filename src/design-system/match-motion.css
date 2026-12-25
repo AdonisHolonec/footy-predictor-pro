@@ -1,0 +1,49 @@
+/**
+ * Motion of the match visuals. Each one shows a fact: which side gains ground,
+ * how the ten matches split, that the score has just changed. Plays once, never
+ * loops, and every time value derives from a token that reduced motion sets to 0.
+ */
+.fp-zone {
+  flex: var(--share) 1 0;
+  contain: layout paint;
+  animation: fp-zone-open var(--fp-dur-scene) var(--fp-ease-emphasized) backwards;
+}
+
+.fp-zone-number {
+  animation: fp-rise var(--fp-dur-slow) var(--fp-ease-out) calc(var(--fp-dur-scene) * 0.35) backwards;
+}
+
+.fp-zone-shirt {
+  transform-origin: 50% 0;
+  animation: fp-swing var(--fp-dur-scene) var(--fp-ease-out) calc(var(--fp-dur-scene) * 0.35) backwards;
+}
+
+.fp-pop {
+  animation: fp-pop var(--fp-dur-slow) var(--fp-ease-emphasized) calc(var(--fp-dur-scene) * 0.08 * var(--i)) backwards;
+}
+
+.fp-bump {
+  animation: fp-bump var(--fp-dur-scene) var(--fp-ease-out);
+}
+
+@keyframes fp-zone-open {
+  from { flex-grow: 33.3; }
+}
+
+@keyframes fp-rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@keyframes fp-swing {
+  from { rotate: 14deg; translate: 0 -10px; }
+  55% { rotate: -5deg; translate: 0 0; }
+  80% { rotate: 2deg; }
+}
+
+@keyframes fp-pop {
+  from { opacity: 0; transform: scale(0.4); }
+}
+
+@keyframes fp-bump {
+  30% { transform: scale(1.35); }
+}

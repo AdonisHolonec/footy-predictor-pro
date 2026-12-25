@@ -132,7 +132,7 @@ export default function ConsumerShell({
             <span>{label}</span>
             {item.id === "matches" && liveCount > 0 && (
               <span
-                className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--fp-live)] px-1 font-mono text-[10px] font-bold leading-none text-white"
+                className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--fp-live)] px-1 font-mono text-[10px] font-bold leading-none text-[var(--fp-on-live)]"
                 aria-label={t("nav.liveCount", { n: liveCount })}
               >
                 {liveCount}
@@ -340,7 +340,7 @@ export default function ConsumerShell({
                 <NavIcon id={item.id} />
                 {item.id === "matches" && liveCount > 0 && (
                   <span
-                    className="absolute -right-0.5 -top-0.5 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[var(--fp-live)] px-0.5 font-mono text-[10px] font-bold leading-none text-white"
+                    className="absolute -right-0.5 -top-0.5 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[var(--fp-live)] px-0.5 font-mono text-[10px] font-bold leading-none text-[var(--fp-on-live)]"
                     aria-label={t("nav.liveCount", { n: liveCount })}
                   >
                     {liveCount}

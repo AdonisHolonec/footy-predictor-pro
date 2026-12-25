@@ -405,6 +405,7 @@ export const ro: Dict = {
     momentumInsightBadge: "Analiză live",
     liveWinTitle: "Șanse rezultat live",
     liveWinDraw: "Egal",
+    tenMatches: "Din 10 meciuri ca acesta",
     liveWinShift: "{label} {delta} pp față de kickoff",
     liveWinStable: "Aproape neschimbat față de kickoff",
     eventGoal: "Gol",

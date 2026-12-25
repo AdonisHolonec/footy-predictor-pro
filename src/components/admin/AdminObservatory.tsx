@@ -232,7 +232,7 @@ export function AdminToolbarStrip({
           type="button"
           onClick={onPredict}
           disabled={!user}
-          className="touch-manipulation rounded-xl bg-[var(--fp-accent)] px-4 py-2 text-xs font-semibold text-white shadow-fp-sm hover:bg-[var(--fp-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="touch-manipulation rounded-xl bg-[var(--fp-accent)] px-4 py-2 text-xs font-semibold text-[var(--fp-on-accent)] shadow-fp-sm hover:bg-[var(--fp-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           Predict
         </button>

@@ -1,4 +1,6 @@
 @import "./design-system/tokens.css";
+@import "./design-system/fonts.css";
+@import "./design-system/match-motion.css";
 
 @tailwind base;
 @tailwind components;
@@ -85,12 +87,6 @@
 
   html.theme-light body {
     @apply text-slate-900;
-  }
-
-  html.theme-light .lab-bg {
-    background-color: #f4f6f8 !important;
-    background-image: radial-gradient(ellipse 80% 45% at 10% -5%, rgba(13, 148, 136, 0.08), transparent 55%),
-      linear-gradient(180deg, #ffffff 0%, #f4f6f8 100%) !important;
   }
 
   html.theme-light .lab-card,
@@ -221,24 +217,12 @@
     background-color: color-mix(in srgb, var(--fp-accent) 20%, transparent);
   }
 
-  /* Cleaner dark canvas — soft depth, less neon grid */
   .lab-bg {
     pointer-events: none;
     position: fixed;
     inset: 0;
     z-index: 0;
-    background-color: #0b0f14;
-    background-image: radial-gradient(ellipse 80% 45% at 10% -5%, rgba(62, 207, 191, 0.08), transparent 55%),
-      radial-gradient(ellipse 55% 35% at 95% 0%, rgba(61, 214, 140, 0.05), transparent 50%),
-      linear-gradient(180deg, #111821 0%, #0b0f14 42%, #0b0f14 100%);
-  }
-
-  .lab-bg::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(ellipse 70% 50% at 50% 120%, rgba(0, 0, 0, 0.35), transparent 60%);
-    pointer-events: none;
+    background-color: var(--fp-bg);
   }
 
   .lab-glass {

@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type { PredictionRow } from "../../types";
 import { useLocale } from "../../context/LocaleContext";
-import { ConfidenceAura } from "../SignalLab";
 import PredictionContributionsChart from "../PredictionContributionsChart";
 import { formatRecommendedPick } from "../../utils/formatRecommendation";
 import { comparePrice } from "../../utils/priceComparison";
 import PriceVerdict from "../PriceVerdict";
 import MarketFamilyIcon from "../icons/MarketFamilyIcon";
+import MatchPitch from "../match/MatchPitch";
 
 type Props = {
   match: PredictionRow | null;
@@ -34,40 +34,34 @@ export default function FeaturedPredictionCard({ match, onOpenAnalysis }: Props)
 
   return (
     <div className="rounded-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] shadow-fp overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-[var(--fp-border)] px-4 py-2.5">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fp-accent)]" />
-        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--fp-accent)]">
-          {t("dash.featuredKicker")}
-        </span>
-        <span className="ml-auto min-w-0 truncate text-[11px] font-semibold text-[var(--fp-text-muted)]">
-          {match.league}
-        </span>
-      </div>
-
-      {/* The hero's primary action is the analysis — the whole verdict area opens it,
-          matching every other card's tap-to-open contract; the "why" toggle below stays
-          a separate, secondary interaction. */}
+      {/* The whole verdict area opens the analysis, like every other match card;
+          the "why" toggle below stays a separate, secondary interaction. */}
       <button
         type="button"
         onClick={onOpenAnalysis}
-        className="flex w-full items-center gap-4 px-4 pb-1 pt-4 text-left transition-colors hover:bg-fp-bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--fp-accent)]"
+        className="block w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--fp-accent)]"
       >
-        <ConfidenceAura value={confPct} className="shrink-0" />
-        <div className="min-w-0 flex-1">
-          <div className="text-[length:var(--fp-body)] font-bold leading-tight text-[var(--fp-text)]">
-            {match.teams.home}
-            <br />
-            {match.teams.away}
-          </div>
-          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--fp-accent-muted)] px-2.5 py-1 text-xs font-extrabold text-[var(--fp-accent)]">
-            <MarketFamilyIcon familyKey={recommendedLabel.familyKey} />
-            {recommendedLabel.label}
-          </div>
-          <div className="mt-1.5 text-xs text-[var(--fp-text-muted)]">
-            {kickoffTime}
-            {oddLine ? ` · ${oddLine}` : ""}
-          </div>
-        </div>
+        <MatchPitch match={match} />
+        <span className="block px-4 pb-1 pt-3">
+          <span className="flex justify-between gap-3 text-sm text-[var(--fp-text-muted)]">
+            <span className="min-w-0 truncate">{match.league}</span>
+            <span className="shrink-0">
+              {kickoffTime}
+              {oddLine ? ` · ${oddLine}` : ""}
+            </span>
+          </span>
+          <span className="mt-1 block font-display text-xl font-extrabold leading-tight tracking-tight text-[var(--fp-text)]">
+            {match.teams.home} – {match.teams.away}
+          </span>
+          <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <span className="text-[var(--fp-text-muted)]">{t("dash.featuredKicker")}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--fp-accent-muted)] px-2.5 py-1 font-bold text-[var(--fp-accent-text)]">
+              <MarketFamilyIcon familyKey={recommendedLabel.familyKey} />
+              {recommendedLabel.label}
+              {hasExactConfidence && <span className="tabular-nums">{confPct}%</span>}
+            </span>
+          </span>
+        </span>
       </button>
       {price ? <PriceVerdict price={price} className="mx-4 mt-3" /> : null}
 

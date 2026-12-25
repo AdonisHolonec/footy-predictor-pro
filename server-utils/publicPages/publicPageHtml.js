@@ -18,10 +18,14 @@ const TONE = { win: "win", half_win: "win", loss: "loss", half_loss: "loss", pus
 const dec = (t, n, digits = 2) => Number(n).toFixed(digits).replace(".", t.decimal);
 const signed = (t, n, digits) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${dec(t, Math.abs(n), digits)}`;
 
+const FONT = '"Bricolage Grotesque",system-ui,sans-serif';
+
 const CSS = `
+@font-face{font-family:"Bricolage Grotesque";font-display:swap;font-weight:200 800;font-stretch:75% 100%;src:url(/fonts/bricolage-grotesque-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4}
+@font-face{font-family:"Bricolage Grotesque";font-display:swap;font-weight:200 800;font-stretch:75% 100%;src:url(/fonts/bricolage-grotesque-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
 :root{${Object.entries(TOKENS).map(([k, v]) => `${k}:${v}`).join(";")}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--fp-bg);color:var(--fp-text);font:400 1rem/1.55 Archivo,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--fp-bg);color:var(--fp-text);font:400 1rem/1.55 ${FONT};-webkit-font-smoothing:antialiased}
 .wrap{max-width:44rem;margin:0 auto;padding:0 16px}
 a{color:var(--fp-accent-text);text-underline-offset:3px}
 :focus-visible{outline:2px solid var(--fp-accent);outline-offset:3px;border-radius:4px}
@@ -39,7 +43,7 @@ h2{font-size:1.125rem;line-height:1.3;margin:0 0 12px}
 p{margin:0 0 12px}
 .muted{color:var(--fp-text-muted)}
 .small{font-size:.875rem}
-.num{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
 .score{font-size:clamp(2.5rem,12vw,3.5rem);font-weight:600;line-height:1;margin:12px 0}
 section{background:var(--fp-bg-card);border:1px solid var(--fp-border);border-radius:16px;padding:20px 16px;margin:20px 0}
 @media(min-width:40rem){section{padding:24px}}
@@ -116,9 +120,7 @@ ${addresses}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="${TOKENS["--fp-bg"]}">
 <link rel="icon" href="/icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&amp;family=Archivo:wght@400;500;600;700;800&amp;display=swap">
+<link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>${CSS}</style>
 ${ld}
 </head>

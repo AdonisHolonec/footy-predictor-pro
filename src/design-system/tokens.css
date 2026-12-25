@@ -1,39 +1,33 @@
 /**
- * Footy Predictor Pro — UI Sprint 2 tokens.
- * Light-first · warm neutral paper · single red-orange brand accent, three
- * independent semantic accents (win-green / loss-wine / value-amber) that
- * never share a hue with the brand accent so they stay visually distinct.
- * Every variable name below is unchanged from the previous token set (31
- * --fp-* vars, verified against every consumer in src/) — only values change.
- * No component was touched.
+ * Footy Predictor Pro tokens · direction D (2026-12): white and lilac surfaces,
+ * deep violet ink, one violet accent.
+ * Win green, loss wine and value amber stay independent of the accent.
  */
 
 :root {
-  /* Surfaces — warm off-white paper, not stark white, not cool grey */
-  --fp-bg: #f3f2f2;
-  --fp-bg-elevated: #eae9e9;
+  /* Surfaces: white cards on a lilac page */
+  --fp-bg: #f7f4fe;
+  --fp-bg-elevated: #f1ecfd;
   --fp-bg-card: #ffffff;
-  --fp-bg-muted: #eae7e7;
-  --fp-border: rgba(32, 30, 29, 0.12);
-  --fp-border-strong: rgba(32, 30, 29, 0.24);
+  --fp-bg-muted: #eee9fc;
+  --fp-border: rgba(42, 20, 88, 0.12);
+  --fp-border-strong: rgba(42, 20, 88, 0.26);
 
-  /* Brand — single warm red-orange accent carries CTA/interactive weight;
-     success/danger/warning below are deliberately different hues so a
-     "value detected" badge never reads as a win/loss badge or vice versa */
-  --fp-navy: #201e1d;
-  --fp-accent: #ec3013;
-  --fp-accent-hover: #dd2b0f;
-  --fp-accent-muted: rgba(236, 48, 19, 0.12);
-  /* Darker than --fp-accent for small/bold TEXT use only (~5:1 on white vs. --fp-accent's ~4.2:1);
-     keep --fp-accent for large text, borders, and non-text UI fills. */
-  --fp-accent-text: #d22b11;
+  /* Brand: one violet accent for actions. Success/danger/warning are different
+     hues, so the accent never reads as a result. */
+  --fp-navy: #2a1458;
+  --fp-accent: #5b2be0;
+  --fp-accent-hover: #4a1fc2;
+  --fp-accent-muted: rgba(91, 43, 224, 0.1);
+  --fp-accent-text: #5b2be0;
 
   /* ON-FILL PAIRS. A solid coloured chip needs an ink that flips with the
      theme: --fp-accent-text exists for coloured TEXT on paper and falls back
      to --fp-accent in dark, so it cannot carry white text on a fill. These
      three do. Light themes use deep fills + white; dark themes use bright
-     fills + near-black, because the dark palette's greens are luminous.
+     fills + near-black, because the dark accents are luminous.
      Every pair below clears 4.5:1, the threshold for small bold labels. */
+  --fp-on-live: #ffffff;
   --fp-on-accent: #ffffff;
   --fp-on-value: #ffffff;
   /*
@@ -45,41 +39,41 @@
      borrowed from --fp-border-strong (undeclared in high contrast, where it
      inherits a dark rgba and measures 1.03:1 on black).
   */
-  --fp-disabled-surface: #d6d3d3;
-  --fp-disabled-border: #5f5f5f;
-  --fp-disabled-ink: #3d3d3d;
+  --fp-disabled-surface: #d9d4e6;
+  --fp-disabled-border: #665e7d;
+  --fp-disabled-ink: #403857;
   /* Teal, not emerald/green. In dark --fp-success is #22d06e and in high
      contrast --fp-accent is #3ddc84 — an ACTIV chip on either value is a
      solid block of "this bet hit" / brand accent sitting in permanent
      chrome. Teal still reads active and belongs to no semantic ink. */
   --fp-chip-active: #0f766e;
-  --fp-chip-free: #d22b11;
+  --fp-chip-free: #5b2be0;
   --fp-tier-free: #854d0e;   /* yellow-800, NOT Value Amber #b45309 */
   --fp-tier-premium: #047857;
   --fp-tier-ultra: #0369a1;
-  --fp-purple: #7c3aed;
+  --fp-purple: #c026d3;
 
-  /* Text — near-black ink, never stark #000 */
-  --fp-text: #201e1d;
-  --fp-text-muted: #605d5d;
-  --fp-text-faint: #7d7979;
+  /* Text: violet ink */
+  --fp-text: #2a1458;
+  --fp-text-muted: #5a5370;
+  --fp-text-faint: #6d6684;
 
-  /* Semantic — own hues, independent of --fp-accent's red-orange */
+  /* Semantic: own hues, independent of the accent */
   --fp-success: #157a4a;
   --fp-danger: #9d174d;
   --fp-warning: #b45309;
 
   /* Elevation — soft, warm-neutral, low-opacity (paper doesn't need dense shadow) */
-  --fp-shadow-sm: 0 1px 2px rgba(45, 43, 43, 0.14);
-  --fp-shadow: 0 3px 10px rgba(45, 43, 43, 0.16);
-  --fp-shadow-lg: 0 12px 32px rgba(45, 43, 43, 0.22);
+  --fp-shadow-sm: 0 1px 2px rgba(42, 20, 88, 0.12);
+  --fp-shadow: 0 3px 10px rgba(42, 20, 88, 0.14);
+  --fp-shadow-lg: 0 12px 32px rgba(42, 20, 88, 0.2);
 
   /* Glass + gradient — discreet, used sparingly on hero/highlight surfaces only */
   --fp-glass-bg: rgba(255, 255, 255, 0.72);
-  --fp-glass-border: rgba(32, 30, 29, 0.08);
+  --fp-glass-border: rgba(42, 20, 88, 0.08);
   --fp-glass-blur: 14px;
-  --fp-gradient-primary: linear-gradient(135deg, rgba(236, 48, 19, 0.1), rgba(180, 83, 9, 0.06));
-  --fp-gradient-surface: linear-gradient(180deg, rgba(32, 30, 29, 0.02), rgba(32, 30, 29, 0));
+  --fp-gradient-primary: linear-gradient(135deg, rgba(91, 43, 224, 0.1), rgba(255, 216, 77, 0.12));
+  --fp-gradient-surface: linear-gradient(180deg, rgba(42, 20, 88, 0.02), rgba(42, 20, 88, 0));
 
   /* Bridge to legacy vars */
   --bg: var(--fp-bg);
@@ -126,6 +120,8 @@
   --fp-dur-fast: 120ms;
   --fp-dur: 200ms;
   --fp-dur-slow: 320ms;
+  /* One entrance of the match pitch (DESIGN.md, Motion). Never a loop. */
+  --fp-dur-scene: 640ms;
   --fp-ease-out: cubic-bezier(0.33, 1, 0.68, 1);
   --fp-ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
   --fp-touch: 44px;
@@ -149,18 +145,18 @@
      shipped as no-ops; `rgb(var(--fp-x-rgb) / <alpha-value>)` in
      tailwind.config.js is the root fix. A guard test asserts each triplet
      matches its hex twin per theme, so the two spellings cannot drift. */
-  --fp-bg-rgb: 243 242 242;
-  --fp-bg-elevated-rgb: 234 233 233;
+  --fp-bg-rgb: 247 244 254;
+  --fp-bg-elevated-rgb: 241 236 253;
   --fp-bg-card-rgb: 255 255 255;
-  --fp-bg-muted-rgb: 234 231 231;
-  --fp-navy-rgb: 32 30 29;
-  --fp-accent-rgb: 236 48 19;
-  --fp-accent-hover-rgb: 221 43 15;
-  --fp-accent-text-rgb: 210 43 17;
-  --fp-purple-rgb: 124 58 237;
-  --fp-text-rgb: 32 30 29;
-  --fp-text-muted-rgb: 96 93 93;
-  --fp-text-faint-rgb: 125 121 121;
+  --fp-bg-muted-rgb: 238 233 252;
+  --fp-navy-rgb: 42 20 88;
+  --fp-accent-rgb: 91 43 224;
+  --fp-accent-hover-rgb: 74 31 194;
+  --fp-accent-text-rgb: 91 43 224;
+  --fp-purple-rgb: 192 38 211;
+  --fp-text-rgb: 42 20 88;
+  --fp-text-muted-rgb: 90 83 112;
+  --fp-text-faint-rgb: 109 102 132;
   --fp-success-rgb: 21 122 74;
   --fp-danger-rgb: 157 23 77;
   --fp-warning-rgb: 180 83 9;
@@ -193,6 +189,8 @@
      ignored all three themes. Two intensities mirror the old 0.55/0.4 pair. */
   --fp-focus-ring: color-mix(in srgb, var(--fp-accent) 55%, transparent);
   --fp-focus-ring-soft: color-mix(in srgb, var(--fp-accent) 40%, transparent);
+  --fp-draw: #e4dbfb;
+  --fp-on-draw: #2a1458;
 }
 
 /* Light — mirrors :root explicitly so the theme block is self-contained
@@ -203,8 +201,9 @@ html.theme-light {
      theme: --fp-accent-text exists for coloured TEXT on paper and falls back
      to --fp-accent in dark, so it cannot carry white text on a fill. These
      three do. Light themes use deep fills + white; dark themes use bright
-     fills + near-black, because the dark palette's greens are luminous.
+     fills + near-black, because the dark accents are luminous.
      Every pair below clears 4.5:1, the threshold for small bold labels. */
+  --fp-on-live: #ffffff;
   --fp-on-accent: #ffffff;
   --fp-on-value: #ffffff;
   /*
@@ -216,56 +215,56 @@ html.theme-light {
      borrowed from --fp-border-strong (undeclared in high contrast, where it
      inherits a dark rgba and measures 1.03:1 on black).
   */
-  --fp-disabled-surface: #d6d3d3;
-  --fp-disabled-border: #5f5f5f;
-  --fp-disabled-ink: #3d3d3d;
+  --fp-disabled-surface: #d9d4e6;
+  --fp-disabled-border: #665e7d;
+  --fp-disabled-ink: #403857;
   /* Teal, not emerald/green. In dark --fp-success is #22d06e and in high
      contrast --fp-accent is #3ddc84 — an ACTIV chip on either value is a
      solid block of "this bet hit" / brand accent sitting in permanent
      chrome. Teal still reads active and belongs to no semantic ink. */
   --fp-chip-active: #0f766e;
-  --fp-chip-free: #d22b11;
+  --fp-chip-free: #5b2be0;
   --fp-tier-free: #854d0e;   /* yellow-800, NOT Value Amber #b45309 */
   --fp-tier-premium: #047857;
   --fp-tier-ultra: #0369a1;
-  --fp-bg: #f3f2f2;
-  --fp-bg-elevated: #eae9e9;
+  --fp-bg: #f7f4fe;
+  --fp-bg-elevated: #f1ecfd;
   --fp-bg-card: #ffffff;
-  --fp-bg-muted: #eae7e7;
-  --fp-border: rgba(32, 30, 29, 0.12);
-  --fp-border-strong: rgba(32, 30, 29, 0.24);
-  --fp-navy: #201e1d;
-  --fp-accent: #ec3013;
-  --fp-accent-hover: #dd2b0f;
-  --fp-accent-muted: rgba(236, 48, 19, 0.12);
-  --fp-accent-text: #d22b11;
-  --fp-purple: #7c3aed;
-  --fp-text: #201e1d;
-  --fp-text-muted: #605d5d;
-  --fp-text-faint: #7d7979;
+  --fp-bg-muted: #eee9fc;
+  --fp-border: rgba(42, 20, 88, 0.12);
+  --fp-border-strong: rgba(42, 20, 88, 0.26);
+  --fp-navy: #2a1458;
+  --fp-accent: #5b2be0;
+  --fp-accent-hover: #4a1fc2;
+  --fp-accent-muted: rgba(91, 43, 224, 0.1);
+  --fp-accent-text: #5b2be0;
+  --fp-purple: #c026d3;
+  --fp-text: #2a1458;
+  --fp-text-muted: #5a5370;
+  --fp-text-faint: #6d6684;
   --fp-success: #157a4a;
   --fp-danger: #9d174d;
   --fp-warning: #b45309;
-  --fp-shadow-sm: 0 1px 2px rgba(45, 43, 43, 0.14);
-  --fp-shadow: 0 3px 10px rgba(45, 43, 43, 0.16);
-  --fp-shadow-lg: 0 12px 32px rgba(45, 43, 43, 0.22);
+  --fp-shadow-sm: 0 1px 2px rgba(42, 20, 88, 0.12);
+  --fp-shadow: 0 3px 10px rgba(42, 20, 88, 0.14);
+  --fp-shadow-lg: 0 12px 32px rgba(42, 20, 88, 0.2);
   --fp-glass-bg: rgba(255, 255, 255, 0.72);
-  --fp-glass-border: rgba(32, 30, 29, 0.08);
-  --fp-gradient-primary: linear-gradient(135deg, rgba(236, 48, 19, 0.1), rgba(180, 83, 9, 0.06));
-  --fp-gradient-surface: linear-gradient(180deg, rgba(32, 30, 29, 0.02), rgba(32, 30, 29, 0));
+  --fp-glass-border: rgba(42, 20, 88, 0.08);
+  --fp-gradient-primary: linear-gradient(135deg, rgba(91, 43, 224, 0.1), rgba(255, 216, 77, 0.12));
+  --fp-gradient-surface: linear-gradient(180deg, rgba(42, 20, 88, 0.02), rgba(42, 20, 88, 0));
 
-  --fp-bg-rgb: 243 242 242;
-  --fp-bg-elevated-rgb: 234 233 233;
+  --fp-bg-rgb: 247 244 254;
+  --fp-bg-elevated-rgb: 241 236 253;
   --fp-bg-card-rgb: 255 255 255;
-  --fp-bg-muted-rgb: 234 231 231;
-  --fp-navy-rgb: 32 30 29;
-  --fp-accent-rgb: 236 48 19;
-  --fp-accent-hover-rgb: 221 43 15;
-  --fp-accent-text-rgb: 210 43 17;
-  --fp-purple-rgb: 124 58 237;
-  --fp-text-rgb: 32 30 29;
-  --fp-text-muted-rgb: 96 93 93;
-  --fp-text-faint-rgb: 125 121 121;
+  --fp-bg-muted-rgb: 238 233 252;
+  --fp-navy-rgb: 42 20 88;
+  --fp-accent-rgb: 91 43 224;
+  --fp-accent-hover-rgb: 74 31 194;
+  --fp-accent-text-rgb: 91 43 224;
+  --fp-purple-rgb: 192 38 211;
+  --fp-text-rgb: 42 20 88;
+  --fp-text-muted-rgb: 90 83 112;
+  --fp-text-faint-rgb: 109 102 132;
   --fp-success-rgb: 21 122 74;
   --fp-danger-rgb: 157 23 77;
   --fp-warning-rgb: 180 83 9;
@@ -290,15 +289,18 @@ html.theme-light {
   --fp-value-rgb: 180 83 9;
   --fp-focus-ring: color-mix(in srgb, var(--fp-accent) 55%, transparent);
   --fp-focus-ring-soft: color-mix(in srgb, var(--fp-accent) 40%, transparent);
+  --fp-draw: #e4dbfb;
+  --fp-on-draw: #2a1458;
 }
 
 /* Dark — now the opt-in alternative (was default pre-Sprint-2), reachable via Settings */
 html.theme-dark {
 
-  /* See the on-fill note in :root. Dark greens are luminous, so the ink
+  /* See the on-fill note in :root. The dark accent is luminous, so the ink
      inverts to near-black rather than the fill darkening. */
-  --fp-on-accent: #0a0d0b;
-  --fp-on-value: #0a0d0b;
+  --fp-on-live: #1b0e3b;
+  --fp-on-accent: #1b0e3b;
+  --fp-on-value: #1b0e3b;
   /*
      DISABLED SURFACE. A control that is aria-disabled stays focusable, so it
      must keep a visible boundary: WCAG 1.4.11 asks 3:1 for a UI component's
@@ -308,57 +310,57 @@ html.theme-dark {
      borrowed from --fp-border-strong (undeclared in high contrast, where it
      inherits a dark rgba and measures 1.03:1 on black).
   */
-  --fp-disabled-surface: #2b332c;
-  --fp-disabled-border: #8a9a90;
-  --fp-disabled-ink: #cddad2;
+  --fp-disabled-surface: #3a2b66;
+  --fp-disabled-border: #a093c9;
+  --fp-disabled-ink: #ded4f7;
   --fp-chip-active: #2dd4bf;
-  --fp-chip-free: #ededed; /* true neutral: the dark accent is green and would collide */
+  --fp-chip-free: #ededed;
   --fp-tier-free: #fbbf24;
   --fp-tier-premium: #34d399;
   --fp-tier-ultra: #7dd3fc;
-  --fp-bg: #0a0d0b;
-  --fp-bg-elevated: #10140f;
-  --fp-bg-card: #161b17;
-  --fp-bg-muted: #1d231e;
-  --fp-border: rgba(255, 255, 255, 0.08);
-  --fp-border-strong: rgba(255, 255, 255, 0.16);
-  --fp-navy: #0d1512;
-  --fp-accent: #1fae6b;
-  --fp-accent-hover: #29c97a;
-  --fp-accent-muted: rgba(31, 174, 107, 0.16);
+  --fp-bg: #150a30;
+  --fp-bg-elevated: #1c0f3e;
+  --fp-bg-card: #241449;
+  --fp-bg-muted: #32205f;
+  --fp-border: rgba(255, 255, 255, 0.1);
+  --fp-border-strong: rgba(255, 255, 255, 0.2);
+  --fp-navy: #0f0724;
+  --fp-accent: #b9a2ff;
+  --fp-accent-hover: #cdbdff;
+  --fp-accent-muted: rgba(185, 162, 255, 0.18);
   --fp-accent-text: var(--fp-accent);
-  --fp-purple: #a78bfa;
-  --fp-text: #f3f5f3;
-  --fp-text-muted: #9fafa6;
-  --fp-text-faint: #a8b5ac;
+  --fp-purple: #f0abfc;
+  --fp-text: #f5f1ff;
+  --fp-text-muted: #c3b7e2;
+  --fp-text-faint: #b1a4d2;
   --fp-success: #22d06e;
-  --fp-danger: #f0453a;
+  --fp-danger: #ff7a70;
   --fp-warning: #f0b23d;
   --fp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --fp-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   --fp-shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.55);
-  --fp-glass-bg: rgba(22, 27, 23, 0.72);
+  --fp-glass-bg: rgba(36, 20, 73, 0.72);
   --fp-glass-border: rgba(255, 255, 255, 0.1);
-  --fp-gradient-primary: linear-gradient(135deg, rgba(31, 174, 107, 0.16), rgba(240, 178, 61, 0.08));
+  --fp-gradient-primary: linear-gradient(135deg, rgba(185, 162, 255, 0.16), rgba(255, 216, 77, 0.08));
   --fp-gradient-surface: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0));
 
-  --fp-bg-rgb: 10 13 11;
-  --fp-bg-elevated-rgb: 16 20 15;
-  --fp-bg-card-rgb: 22 27 23;
-  --fp-bg-muted-rgb: 29 35 30;
-  --fp-navy-rgb: 13 21 18;
-  --fp-accent-rgb: 31 174 107;
-  --fp-accent-hover-rgb: 41 201 122;
-  --fp-accent-text-rgb: 31 174 107;
-  --fp-purple-rgb: 167 139 250;
-  --fp-text-rgb: 243 245 243;
-  --fp-text-muted-rgb: 159 175 166;
-  --fp-text-faint-rgb: 168 181 172;
+  --fp-bg-rgb: 21 10 48;
+  --fp-bg-elevated-rgb: 28 15 62;
+  --fp-bg-card-rgb: 36 20 73;
+  --fp-bg-muted-rgb: 50 32 95;
+  --fp-navy-rgb: 15 7 36;
+  --fp-accent-rgb: 185 162 255;
+  --fp-accent-hover-rgb: 205 189 255;
+  --fp-accent-text-rgb: 185 162 255;
+  --fp-purple-rgb: 240 171 252;
+  --fp-text-rgb: 245 241 255;
+  --fp-text-muted-rgb: 195 183 226;
+  --fp-text-faint-rgb: 177 164 210;
   --fp-success-rgb: 34 208 110;
-  --fp-danger-rgb: 240 69 58;
+  --fp-danger-rgb: 255 122 112;
   --fp-warning-rgb: 240 178 61;
-  --fp-live: #f0453a;
-  --fp-live-rgb: 240 69 58;
+  --fp-live: #ff7a70;
+  --fp-live-rgb: 255 122 112;
   /* Momentum chart identities (presentation only — no engine or data meaning).
      Gold is the home/Team A identity in every theme; the away/Team B partner is the
      "light neutral" of the reference, which MUST invert per theme — a white bar on
@@ -378,11 +380,14 @@ html.theme-dark {
   --fp-value-rgb: 240 178 61;
   --fp-focus-ring: color-mix(in srgb, var(--fp-accent) 55%, transparent);
   --fp-focus-ring-soft: color-mix(in srgb, var(--fp-accent) 40%, transparent);
+  --fp-draw: #4a3587;
+  --fp-on-draw: #ffffff;
 }
 
 html.theme-contrast {
 
   /* See the on-fill note in :root. */
+  --fp-on-live: #000000;
   --fp-on-accent: #000000;
   --fp-on-value: #ffffff;
   /*
@@ -415,18 +420,10 @@ html.theme-contrast {
   --fp-text: #ffffff;
   --fp-text-muted: #e2e8f0;
   --fp-text-faint: #d4d4d4;
-  --fp-accent: #3ddc84;
-  /* DECLARED, not inherited. Without this the block fell through to :root's
-     #dd2b0f, so the Predict CTA — and every primary button in the app — turned
-     red-orange on hover inside the high-contrast theme, at 4.43:1.
-
-     A LIGHTER GREEN, not a teal. The first attempt here used #2dd4bf, which
-     cleared contrast but made hover a HUE change in this one theme — light and
-     dark both shift value within the accent's own hue — and landed in the
-     family reserved for --fp-chip-active. Hover lifts the accent; it does not
-     rename it. */
-  --fp-accent-hover: #5ef09b;
-  --fp-accent-muted: rgba(61, 220, 132, 0.25);
+  --fp-accent: #c4b2ff;
+  /* Declared, not inherited: :root's hover is far too dark on black. */
+  --fp-accent-hover: #dcd0ff;
+  --fp-accent-muted: rgba(196, 178, 255, 0.25);
   --fp-accent-text: var(--fp-accent);
 
   /* Triplets mirror the values this theme actually RESOLVES to today: tokens
@@ -443,19 +440,19 @@ html.theme-contrast {
   --fp-bg-elevated-rgb: 10 10 10;
   --fp-bg-card-rgb: 17 17 17;
   --fp-bg-muted-rgb: 28 28 28;
-  --fp-navy-rgb: 32 30 29;
-  --fp-accent-rgb: 61 220 132;
-  --fp-accent-hover-rgb: 94 240 155;
-  --fp-accent-text-rgb: 61 220 132;
-  --fp-purple-rgb: 124 58 237;
+  --fp-navy-rgb: 42 20 88;
+  --fp-accent-rgb: 196 178 255;
+  --fp-accent-hover-rgb: 220 208 255;
+  --fp-accent-text-rgb: 196 178 255;
+  --fp-purple-rgb: 192 38 211;
   --fp-text-rgb: 255 255 255;
   --fp-text-muted-rgb: 226 232 240;
   --fp-text-faint-rgb: 212 212 212;
   --fp-success-rgb: 21 122 74;
   --fp-danger-rgb: 157 23 77;
   --fp-warning-rgb: 180 83 9;
-  --fp-live: #9d174d;
-  --fp-live-rgb: 157 23 77;
+  --fp-live: #ff9a90;
+  --fp-live-rgb: 255 154 144;
   /* Momentum chart identities (presentation only — no engine or data meaning).
      Gold is the home/Team A identity in every theme; the away/Team B partner is the
      "light neutral" of the reference, which MUST invert per theme — a white bar on
@@ -478,6 +475,8 @@ html.theme-contrast {
   /* Contrast theme: ring stays near-opaque so it never washes out on black. */
   --fp-focus-ring: color-mix(in srgb, var(--fp-accent) 85%, transparent);
   --fp-focus-ring-soft: color-mix(in srgb, var(--fp-accent) 70%, transparent);
+  --fp-draw: #3a3a3a;
+  --fp-on-draw: #ffffff;
 }
 
 /* A theme switch repaints every surface at once (theme.ts applyTheme). */
@@ -492,6 +491,7 @@ html.fp-theme-switching *::after {
     --fp-dur-fast: 0ms;
     --fp-dur: 0ms;
     --fp-dur-slow: 0ms;
+    --fp-dur-scene: 0ms;
   }
 }
 

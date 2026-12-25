@@ -118,7 +118,7 @@ export default function AccountMenu({
           data-testid="account-avatar-face"
           data-tier={tier ?? undefined}
           className={`flex h-8 w-8 items-center justify-center rounded-full font-display text-sm font-bold ring-offset-2 ring-offset-[var(--fp-bg-card)] transition-colors duration-fp ease-fp ${
-            isActive ? "bg-[var(--fp-accent)] text-white" : "bg-[var(--fp-accent-muted)] text-[var(--fp-accent)]"
+            isActive ? "bg-[var(--fp-accent)] text-[var(--fp-on-accent)]" : "bg-[var(--fp-accent-muted)] text-[var(--fp-accent)]"
           } ${tier ? TIER_RING[tier] : ""}`}
         >
           {initial}
@@ -181,7 +181,7 @@ export default function AccountMenu({
                       <span
                         data-testid="account-unread-count"
                         aria-label={t("shell.unreadNotifications", { n: unseenNotifications })}
-                        className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--fp-live)] px-1.5 font-mono text-[11px] font-bold leading-none text-white"
+                        className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--fp-live)] px-1.5 font-mono text-[11px] font-bold leading-none text-[var(--fp-on-live)]"
                       >
                         {badgeText(unseenNotifications)}
                       </span>
