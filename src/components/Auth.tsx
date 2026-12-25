@@ -207,7 +207,7 @@ export default function Auth({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full rounded-xl bg-[var(--fp-accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-frost transition hover:bg-[var(--fp-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fp-accent/45"
+              className="w-full rounded-xl bg-[var(--fp-accent)] px-4 py-2.5 text-sm font-semibold text-[var(--fp-on-accent)] shadow-frost transition hover:bg-[var(--fp-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fp-accent/45"
             >
               {isSubmitting
                 ? "Se proceseaza..."

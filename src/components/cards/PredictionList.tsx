@@ -71,7 +71,7 @@ export default function PredictionList({
               type="button"
               onClick={() => setFilterMode("ALL")}
               className={`snap-start whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-all touch-manipulation sm:py-1.5 ${
-                filterMode === "ALL" ? "bg-[var(--fp-accent)] text-white shadow-sm" :"bg-fp-bg/45 text-[var(--fp-text-muted)] hover:bg-fp-bg-muted/60"
+                filterMode === "ALL" ? "bg-[var(--fp-accent)] text-[var(--fp-on-accent)] shadow-sm" :"bg-fp-bg/45 text-[var(--fp-text-muted)] hover:bg-fp-bg-muted/60"
               }`}
             >
               Toate ({preds.length}
@@ -144,7 +144,7 @@ export default function PredictionList({
             <button
               type="button"
               onClick={onOpenAuth}
-              className="mt-4 rounded-xl bg-[var(--fp-accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--fp-accent-hover)]"
+              className="mt-4 rounded-xl bg-[var(--fp-accent)] px-4 py-2 text-sm font-semibold text-[var(--fp-on-accent)] hover:bg-[var(--fp-accent-hover)]"
             >
               Deschide autentificarea
             </button>

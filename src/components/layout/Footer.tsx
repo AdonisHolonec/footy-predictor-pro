@@ -11,7 +11,7 @@ export default function Footer({ onPredict, disabled, selectedLeagueCount }: Foo
         <button
           type="button"
           onClick={onPredict}
-          className="touch-manipulation w-full rounded-[var(--fp-radius)] bg-[var(--fp-accent)] px-6 py-3.5 text-sm font-semibold text-white shadow-atelier transition-all hover:bg-[var(--fp-accent-hover)] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50"
+          className="touch-manipulation w-full rounded-[var(--fp-radius)] bg-[var(--fp-accent)] px-6 py-3.5 text-sm font-semibold text-[var(--fp-on-accent)] shadow-atelier transition-all hover:bg-[var(--fp-accent-hover)] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50"
           disabled={disabled}
         >
           Predict {selectedLeagueCount ? `(${selectedLeagueCount} ligi)` : ""}

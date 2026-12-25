@@ -18,7 +18,7 @@ import tailwindConfig from "../../tailwind.config.js";
 const SRC = join(__dirname, "..");
 const TOKENS = readFileSync(join(__dirname, "tokens.css"), "utf8");
 
-const DURATION_TOKENS = ["--fp-dur-fast", "--fp-dur", "--fp-dur-slow"] as const;
+const DURATION_TOKENS = ["--fp-dur-fast", "--fp-dur", "--fp-dur-slow", "--fp-dur-scene"] as const;
 const EASING_TOKENS = ["--fp-ease-out", "--fp-ease-emphasized"] as const;
 
 function walk(dir: string, out: string[] = []): string[] {

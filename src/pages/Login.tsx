@@ -435,7 +435,7 @@ export default function Login() {
                     <button
                       type="button"
                       onClick={() => setMode("forgot")}
-                      className="text-fp-warning/90 transition hover:text-[var(--fp-warning)]"
+                      className="text-[var(--fp-text-muted)] underline underline-offset-2 transition hover:text-[var(--fp-text)]"
                     >
                       {t("auth.forgotLink")}
                     </button>

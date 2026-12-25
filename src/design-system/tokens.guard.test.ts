@@ -59,6 +59,9 @@ const THEMED_SURFACE_TOKENS = [
   "--fp-disabled-ink",
   "--fp-on-accent",
   "--fp-on-value",
+  "--fp-on-live",
+  "--fp-draw",
+  "--fp-on-draw",
   "--fp-chip-active",
   "--fp-chip-free",
   "--fp-accent",
@@ -115,6 +118,14 @@ describe("colour foundation guards", () => {
       const matches = source.match(/[a-z-]+-\[var\(--[a-z-]+\)\]\/[0-9]+/g);
       if (matches) offenders.push(`${file}: ${matches.join(", ")}`);
     }
+    expect(offenders).toEqual([]);
+  });
+
+  it("text on a solid accent or live fill uses its on-fill ink, never a fixed white", () => {
+    // The dark themes use pale fills, where white is unreadable.
+    const offenders = walk(SRC).filter((file) =>
+      /bg-\[var\(--fp-(?:accent|live)\)\][^"`]*\btext-white(?![/\w-])/.test(readFileSync(file, "utf8"))
+    );
     expect(offenders).toEqual([]);
   });
 

@@ -222,7 +222,7 @@ export default function DaySelector({
                   }}
                   className={`relative flex h-[3.25rem] w-12 shrink-0 snap-center flex-col items-center justify-center gap-1 rounded-[var(--fp-radius)] transition-colors duration-fp ease-fp motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] sm:w-14 ${
                     selected
-                      ? "bg-[var(--fp-accent)] text-white shadow-fp-sm"
+                      ? "bg-[var(--fp-accent)] text-[var(--fp-on-accent)] shadow-fp-sm"
                       : locked
                         ? "text-[var(--fp-text-faint)]"
                         : "text-[var(--fp-text-muted)] hover-fine:bg-[var(--fp-bg-muted)] hover-fine:text-[var(--fp-text)]"

@@ -22,10 +22,14 @@ import AnalysisPanels from "./matchModal/AnalysisPanels";
 import DerivedMarketsPanels from "./matchModal/DerivedMarketsPanels";
 import WhyThisPickPanel from "./matchModal/WhyThisPickPanel";
 import XgCard from "./matchModal/XgCard";
+import ChangeBump from "./match/ChangeBump";
+import MatchPitch from "./match/MatchPitch";
+import TenMatches from "./match/TenMatches";
 import StakePolicyLine from "./matchModal/StakePolicyLine";
 import LiveLayer from "./matchModal/LiveLayer";
 import { partsGate, type DetailPart } from "./matchModal/detailParts";
 import { formatLiveMinute } from "./matchCard/derivations";
+import { readChances } from "../utils/matchChances";
 import { isFixtureInPlay } from "../utils/appUtils";
 
 export type MatchModalProps = {
@@ -202,6 +206,7 @@ export default function MatchModal({
   }
 
   const isInPlay = isFixtureInPlay(match.status);
+  const showChances = !isInPlay && !hasFinalScore && !hasLiveScore && readChances(match.probs) != null;
   const liveMinute = formatLiveMinute(match.score?.minute, match.score?.extra);
   const kickoffTime = new Date(match.kickoff).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   // In play with no score yet: "vs", never the kickoff time — the match has started.
@@ -300,7 +305,7 @@ export default function MatchModal({
                   isInPlay ? "text-[var(--fp-live)]" : "text-[var(--fp-text)]"
                 }`}
               >
-                {centreLabel}
+                <ChangeBump value={centreLabel}>{centreLabel}</ChangeBump>
               </span>
               <span
                 data-slot="status"
@@ -337,6 +342,16 @@ export default function MatchModal({
             </IconButton>
           </div>
         </header>
+
+        {/* Pre-match chances: once the match starts they are history, and LIVE takes over. */}
+        {showChances && (
+          <div data-layer="chances">
+            <MatchPitch match={match} size="hero" />
+            <div className="px-4 pt-4">
+              <TenMatches match={match} />
+            </div>
+          </div>
+        )}
 
         <div className="space-y-3 p-3 sm:space-y-4 sm:p-4">
           {/* 2 · DECISION — recommendation, confidence, odds, value: stated here and

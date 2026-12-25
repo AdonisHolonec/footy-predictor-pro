@@ -50,9 +50,10 @@ export default {
         "fp-value": "rgb(var(--fp-value-rgb) / <alpha-value>)"
       },
       fontFamily: {
-        display: ["Archivo", "system-ui", "sans-serif"],
-        sans: ["Archivo", "system-ui", "sans-serif"],
-        mono: ["JetBrains Mono", "ui-monospace", "monospace"]
+        display: ["Bricolage Grotesque", "system-ui", "sans-serif"],
+        sans: ["Bricolage Grotesque", "system-ui", "sans-serif"],
+        /* One family: `font-mono` now means "aligned figures", not a second typeface. */
+        mono: [["Bricolage Grotesque", "system-ui", "sans-serif"], { fontFeatureSettings: '"tnum"' }]
       },
       borderRadius: {
         card: "0.875rem",

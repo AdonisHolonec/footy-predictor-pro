@@ -10,6 +10,7 @@ import { formatRecommendedPick, type MarketFamilyKey } from "../../utils/formatR
 import { isSettledOutcome, resolveCardMarketOutcome, type MarketOutcome } from "../../utils/cardMarketOutcome";
 import { formatLiveMinute, isFinalStatus } from "../matchCard/derivations";
 import MarketFamilyIcon from "../icons/MarketFamilyIcon";
+import ChangeBump from "../match/ChangeBump";
 
 /**
  * MatchListRow — the consumer list unit for Home and Matches (UX-A).
@@ -255,7 +256,7 @@ export default function MatchListRow({
                 : "text-[10px] font-bold uppercase tracking-wide text-[var(--fp-text-faint)]"
             }`}
           >
-            {scoreLabel}
+            {hasScore ? <ChangeBump value={scoreLabel}>{scoreLabel}</ChangeBump> : scoreLabel}
           </span>
           <span className="truncate text-right" data-slot="away">
             {row.teams.away}

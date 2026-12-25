@@ -1,43 +1,43 @@
 ---
 name: Footy Predictor Pro
-description: A serious bettor's ledger for match predictions — warm paper, one disciplined ember accent, and plain-spoken win/loss/value states.
+description: A friendly football guide for the general public. Match cards on white and lilac, a pitch split by the chances, real club colours, one violet accent.
 colors:
-  primary: "#ec3013"
-  primary-hover: "#dd2b0f"
-  primary-muted: "rgba(236, 48, 19, 0.12)"
+  primary: "#5b2be0"
+  primary-hover: "#4a1fc2"
+  primary-muted: "rgba(91, 43, 224, 0.1)"
   win-green: "#157a4a"
   loss-wine: "#9d174d"
   value-amber: "#b45309"
-  chart-violet: "#7c3aed"
-  paper: "#f3f2f2"
-  paper-elevated: "#eae9e9"
+  chart-violet: "#c026d3"
+  paper: "#f7f4fe"
+  paper-elevated: "#f1ecfd"
   surface-card: "#ffffff"
-  paper-muted: "#eae7e7"
-  ink: "#201e1d"
-  ink-muted: "#605d5d"
-  ink-faint: "#7d7979"
-  line: "rgba(32, 30, 29, 0.12)"
-  line-strong: "rgba(32, 30, 29, 0.24)"
-  scrim: "#201e1d"
+  paper-muted: "#eee9fc"
+  ink: "#2a1458"
+  ink-muted: "#5a5370"
+  ink-faint: "#6d6684"
+  line: "rgba(42, 20, 88, 0.12)"
+  line-strong: "rgba(42, 20, 88, 0.26)"
+  scrim: "#2a1458"
 typography:
   display:
-    fontFamily: "Archivo, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
     fontSize: "clamp(1.75rem, 2.5vw, 2.25rem)"
     fontWeight: 700
     lineHeight: 1.1
     letterSpacing: "-0.01em"
   body:
-    fontFamily: "Archivo, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
     fontSize: "0.6875rem"
     fontWeight: 600
     letterSpacing: "0.08em"
   micro:
-    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
     fontSize: "0.625rem"
     fontWeight: 700
     letterSpacing: "0.05em"
@@ -94,58 +94,34 @@ components:
 
 ## Overview
 
-**Creative North Star: "The Sharp's Ledger"**
+**Direction D (2026-12), "The split pitch".** The audience is the general public. A visitor should see who has the better chance before reading a number, in a screen that feels like football and not like a betting slip or an analyst's tool. Advanced data stays one tap away.
 
-Footy Predictor Pro is built like a serious bettor's private tracking sheet, not a tipster's billboard. Warm paper tones carry the surface; one disciplined ember-red accent is spent sparingly on the things that deserve attention (the pick headline, the primary action, the active nav item); three independent semantic inks — win-green, loss-wine, value-amber — carry outcome and edge information without borrowing the brand accent's weight. Nothing shouts. The interface states a probability, a result, or an edge plainly and gets out of the way; accuracy history and a calm presentation are what earn trust, not confident-sounding copy or decorative flourish.
-
-The voice is confident and unembellished: no exclamation-point energy, no "guaranteed" language, no gamified flourish. This is explicitly not a flashy tipster-site look — restraint is the differentiator from that category, in the same way live in-match intelligence is the product differentiator.
-
-**Key Characteristics:**
-- Warm neutral paper background, not stark white or cool gray — the surface itself feels like a physical ledger page.
-- A single brand accent (ember red-orange in light mode, shifting to green in dark mode) used only for signal: primary actions, the active nav state, the pick headline's emphasis.
-- Three semantic inks (win-green, loss-wine, value-amber) are structurally independent from the brand accent — a loss is never rendered in the same hue as the brand, and a value-bet callout is never confused with a generic warning.
-- Structural, flat-by-default elevation: shadows are nearly invisible at rest and deepen only on hover, focus, or true stacking (modals).
-- One typeface family (Archivo) carries both display and body text through weight and size alone, with JetBrains Mono reserved for numeric/label contexts (odds, stats, badges) — a ledger's columnar precision, not a second decorative face.
+- White cards on a lilac page, deep violet ink, one violet accent for actions.
+- The pitch, split by the three chances, is the signature. The bigger zone holds the bigger shirt.
+- Club colour appears only on match visuals. It never colours buttons, text or states.
+- Win green, loss wine and value amber report facts and never borrow the accent.
+- No crests drawn by us, no countdowns, no urgency, no celebration of a bet.
 
 ## Colors
 
-The palette reads as a warm paper ledger: neutral warm grays for surface and structure, one ember accent for action, three independent inks for outcome.
+Values live in `src/design-system/tokens.css`, per theme. Light accent `#5b2be0`; dark `#b9a2ff`; high contrast `#c4b2ff`.
 
-### Primary
-- **Signal Ember** (`#ec3013`): The single brand accent. Used only for primary CTAs, the active navigation state, focus rings, and the recommended-pick headline's emphasis glow. In dark theme this hue shifts to a green (`#1fae6b`) — the accent's *role* (signal/action) is the invariant, not its literal hue.
-- **Signal Ember, Hover** (`#dd2b0f`): Pressed/hover state for primary actions.
-- **Signal Ember, Muted** (`rgba(236, 48, 19, 0.12)`): Active-state backgrounds (selected nav item, highlighted chip) where a full-strength fill would be too loud.
+- **Accent** (`--fp-accent`): primary actions, active navigation, the recommended pick. Text on it always uses `--fp-on-accent`: in dark themes the fill is pale and white is unreadable (guarded).
+- **Win Green / Loss Wine / Value Amber**: a pick that hit, a pick that missed, a price above our minimum. One fact each.
+- **Draw** (`--fp-draw`, `--fp-on-draw`): the middle zone of the pitch and the blank shirts.
+- **Chart Violet** (`--fp-purple`): a fourth series in admin charts, nothing else.
+- **Live** (`--fp-live`, `--fp-on-live`): minute, score and the live badge.
 
-### Secondary (semantic, not decorative)
-- **Win Green** (`#157a4a`): A settled prediction that hit. Success states, "win" chips, positive stat tiles.
-- **Loss Wine** (`#9d174d`): A settled prediction that missed. Deliberately a muted wine/maroon, not a bright alarm red — losses are reported matter-of-factly, not punished visually.
-- **Value Amber** (`#b45309`): A detected value bet / positive-EV signal. Distinct from both the brand accent and from warning-as-error — amber here means "an edge exists," not "something is wrong."
+### Match visuals
 
-### Tertiary
-- **Chart Violet** (`#7c3aed`): Reserved for analytics/backtest chart series (`AnalyticsCharts`, `BacktestCharts`, `HealthDashboard`) where a fourth hue is needed to distinguish a data series from the semantic three. Not used in product chrome or CTAs.
-
-### Neutral
-- **Paper** (`#f3f2f2`): Base app background — the ledger page itself.
-- **Paper, Elevated** (`#eae9e9`): Sidebar/shell surfaces that sit one level above the base page.
-- **Surface Card** (`#ffffff`): Card and panel fills — the brightest neutral, reserved for content containers.
-- **Paper, Muted** (`#eae7e7`): Recessed surfaces (track behind a probability bar, skeleton loading fill).
-- **Ink** (`#201e1d`): Primary text and the modal scrim color (`scrim`, at reduced opacity).
-- **Ink, Muted** (`#605d5d`): Secondary text, inactive nav labels.
-- **Ink, Faint** (`#7d7979`): Tertiary/caption text.
-- **Line** (`rgba(32, 30, 29, 0.12)`) / **Line, Strong** (`rgba(32, 30, 29, 0.24)`): Card borders and dividers; the strong variant is for hover/focus emphasis only, never a resting state.
-
-### Named Rules
-**The One Accent Rule.** Signal Ember appears on primary actions, the active nav item, and the pick headline's emphasis only — never as a background fill for informational content, and never for a settled win/loss outcome (those belong to Win Green / Loss Wine).
-
-**The Independent Ink Rule.** Win Green, Loss Wine, and Value Amber never borrow each other's role. A value-bet callout is not a "warning," and a loss is not rendered as if it were an error state — each ink reports exactly one kind of fact.
+- `server-utils/teamKits.js` holds each club's traditional shirt (base, pattern, second colour, trim) and picks the two grounds. A test checks all 136 clubs against each other: numbers reach 4.5:1 and the grounds differ.
+- **No official kit.** No crest, sponsor, maker or season design: those need a licence. A club without an entry gets a neutral shirt, never a guess.
+- `MatchPitch` (zones), `TenMatches` ("out of 10 matches like this one") and `TeamShirt` live in `src/components/match/`. All render nothing when a chance is missing.
+- Pre-match chances disappear at kickoff; the live layer takes over.
 
 ## Typography
 
-**Display Font:** Archivo (with system-ui, sans-serif fallback)
-**Body Font:** Archivo (same family)
-**Label/Mono Font:** JetBrains Mono (with ui-monospace, monospace fallback)
-
-**Character:** A single grotesque (Archivo) carries the entire hierarchy through weight and size rather than a display/body pairing — deliberate, ledger-like columnar consistency rather than typographic flourish. JetBrains Mono is reserved for anything numeric or tabular (odds, confidence percentages, stat values, badges), so figures always align and read as data, not prose.
+**Bricolage Grotesque** carries everything, self-hosted in `public/fonts/` (the Content-Security-Policy blocks font stylesheets from other origins). The pitch numbers use its condensed width (75%). `font-mono` means aligned figures in the same family, not a second typeface.
 
 ### Hierarchy
 - **Display** (700, `clamp(1.75rem, 2.5vw, 2.25rem)`, 1.1 line-height): Page-level headings and the recommended-pick headline (`font-display text-xl sm:text-2xl font-bold`).
@@ -153,12 +129,12 @@ The palette reads as a warm paper ledger: neutral warm grays for surface and str
 - **Card Title** (600, 1.05rem): Card/panel headings (team names, modal titles).
 - **Body** (400, 0.9375rem, 1.5 line-height): Default running text and stat descriptions.
 - **Caption** (400, 0.75rem): Secondary metadata, timestamps, helper text.
-- **Label** (600, 0.6875rem, 0.08em tracking, uppercase, JetBrains Mono): Badges, status chips, section eyebrows.
+- **Label** (600, 0.6875rem, 0.08em tracking, uppercase): Badges, status chips, section eyebrows.
 - **Micro-label** (600–700, 0.625rem / **10px**): The floor, and the only step below Label. Reserved for dense permanent chrome where a whole zone must fit a fixed height — the 56px header strip (tier, countdown, quota, corner chip, the Predict CTA) and the referral campaign strip below it and the match-card / match-modal chrome. `geometry.guard.test.ts` enforces 10px as a hard minimum for all UI text, so this is the smallest step that will ever exist; nothing may go below it to win layout space. It was already the most-used step in the codebase before it was in this ramp — **516 `text-[10px]` classes across 77 files** — which is precisely why leaving it undeclared was expensive. It is now declared in this file's `typography:` frontmatter as `micro`, which is the only place the detector reads — so 10px is a real step it recognises, not a value suppressed by the project's ignore list. Prose alone would not have done it.
-- **Numeric** (600, 1.25rem, tabular-nums): Stat tile values, odds, confidence figures — always JetBrains Mono or `tabular-nums` so columns of numbers align.
+- **Numeric** (600, 1.25rem, tabular-nums): Stat tile values, odds, confidence figures — always `tabular-nums` or `font-mono` so columns of numbers align.
 
 ### Named Rules
-**The Tabular Numbers Rule.** Any figure a user compares against another figure (odds, probabilities, stat values) renders with `tabular-nums` or JetBrains Mono — never proportional digits, which drift out of alignment in a column.
+**The Tabular Numbers Rule.** Any figure a user compares against another figure (odds, probabilities, stat values) renders with `tabular-nums` or `font-mono` — never proportional digits, which drift out of alignment in a column.
 
 ## Layout
 
@@ -191,6 +167,15 @@ Motion is functional: it confirms an interaction, shows continuity between two s
 - **Easing:** `ease-fp` (`--fp-ease-out`) is the default deceleration curve. `ease-fp-emphasized` (`--fp-ease-emphasized`) is for larger entrances.
 - **Reduced motion:** all three duration tokens resolve to `0ms` under `prefers-reduced-motion: reduce`, so every token-driven transition stops at once without a per-component override.
 
+### Match motion
+`match-motion.css`, one entrance token: `--fp-dur-scene` (640ms). Each movement states a fact.
+
+- **Opening the pitch:** zones go from equal thirds to their real share, so the favourite visibly gains ground; the shirts settle after them.
+- **Ten matches:** the shirts appear one by one, in order.
+- **Goal:** the score bumps once when it changes, never on first render (`ChangeBump`).
+
+Plays once, never loops, and every time value comes from a token, so reduced motion shows the final state at once.
+
 ### Named Rules
 **The Split Token Rule.** A duration utility takes a duration token and nothing else. Duration and easing used to share one shorthand token, which was fed into an arbitrary duration utility. The browser rejected it as an invalid `<time>`, and every transition in the app ran at `0s` in production. `motion.guard.test.ts` keeps the two apart.
 
@@ -200,11 +185,11 @@ Buttons and cards feel precise and restrained: small, deliberate feedback (a sub
 
 ### Buttons
 - **Shape:** 10px radius (`rounded-sm` token), 44px minimum height on the default size — every button is a full touch target regardless of visual density.
-- **Primary:** Signal Ember fill, white text, hover darkens to Signal Ember Hover; press state scales to 98%.
+- **Primary:** The accent fill, white text, hover darkens to The accent Hover; press state scales to 98%.
 - **Secondary:** Card-surface fill with a hairline border, text in Ink; hover strengthens the border and shifts to Paper Muted.
 - **Ghost:** No fill or border at rest; text in Ink Muted, hover fills Paper Muted and text darkens to Ink.
 - **Danger:** Loss Wine at 15% opacity fill with Loss Wine text; hover/press step up in opacity rather than changing hue.
-- All variants share the same focus-visible treatment: a 2px Signal Ember outline, 2px offset.
+- All variants share the same focus-visible treatment: a 2px The accent outline, 2px offset.
 - **Blocked (`aria-disabled`, still focusable):** `--fp-disabled-surface` fill, `--fp-disabled-ink` label, `--fp-disabled-border` edge, no shadow. **Never `opacity`.** A control kept focusable so it can explain itself is not an "inactive component", so WCAG's contrast exemption does not apply to it: the label must clear 4.5:1 and the boundary 3:1 (1.4.11). Blanket opacity fails both — it faded the Predict CTA's label to 1.55:1 — and a card-coloured fill fails the boundary on its own, because the header bar is itself `--fp-bg-card`. That is why the boundary lives in a declared token rather than in the fill.
 
   **The primitive owns this skin, not each caller.** `aria-disabled` matches none of Tailwind's `disabled:` utilities — the browser still considers the control enabled — so for a while every `Button` handed `predictSurfaceProps(action)` rendered a blocked action at full primary fill, normal cursor, working press animation, with an `onClick` that did nothing. The Banner retry shipped exactly that. `design-system/Button` now carries an `aria-disabled:` recipe beside its `disabled:` one, spelling out `aria-disabled:hover:` and `aria-disabled:active:` explicitly because those have equal specificity to the variant's own and would otherwise be decided by emission order.
@@ -331,25 +316,25 @@ They exist because the reusable neutrals could not do this job. `--fp-bg-muted` 
 ### Cards / Containers
 - **Corner Style:** 16px radius.
 - **Background:** Surface Card (white) on Paper/Paper Elevated page backgrounds — cards are always the brightest neutral in view.
-- **Shadow Strategy:** Resting → Hover on interaction (see Elevation & Depth); a subtle top hairline gradient in Signal Ember at 25% opacity marks a card as interactive/tappable.
+- **Shadow Strategy:** Resting → Hover on interaction (see Elevation & Depth); a subtle top hairline gradient in The accent at 25% opacity marks a card as interactive/tappable.
 - **Border:** 1px Line at rest.
 - **Internal Padding:** 16px default (14px on the smallest mobile breakpoint), 12px for compact variants.
 
 ### Inputs / Fields
 - **Style:** Card-surface fill at 90% opacity over a hairline light border, 16px radius in current usage (a mismatch worth resolving — see Don'ts).
-- **Focus:** A 2px ring in Signal Ember at ~35% opacity.
+- **Focus:** A 2px ring in The accent at ~35% opacity.
 
 ### Navigation
-- Desktop: fixed 240px sidebar, Paper Elevated background, hairline right border. Items are 44px-tall buttons at 10px radius; active state is Signal Ember Muted fill with Signal Ember text; inactive is Ink Muted text. The Live nav item carries a small pulsing Loss Wine dot to signal "something is happening now."
+- Desktop: fixed 240px sidebar, Paper Elevated background, hairline right border. Items are 44px-tall buttons at 10px radius; active state is The accent Muted fill with The accent text; inactive is Ink Muted text. The Live nav item carries a small pulsing Loss Wine dot to signal "something is happening now."
 - Mobile: sticky blurred top header (56px) plus a fixed bottom tab bar showing a 5-item subset (home / matches / live / history / profile), same 44px touch-target and active/inactive treatment as desktop.
 
 ### Prediction Card (signature component)
-The product's defining surface. A 16px-radius card with a near-invisible resting shadow that lifts on hover with a small upward translate and an ember-tinted border; a hairline top gradient in Signal Ember signals interactivity. Team identity renders as circular, team-color-bordered avatar chips. The 1/X/2 outcome distribution renders as three thin pill-track bars (Paper Muted track, solid-color fill sized by percentage) rather than a chart — scanability over visual richness. The recommended pick is set in Display type, and gains a soft glow when confidence is high (≥85%), the one place the system allows an emphasis effect beyond color and weight. Status chips (win/loss/live/value) reuse the Badge tone system exactly. An "insufficient data" state swaps the card's border and background tint to Value Amber at low opacity rather than hiding the card or rendering an error.
+The product's defining surface. A 16px-radius card with a near-invisible resting shadow that lifts on hover with a small upward translate and an ember-tinted border; a hairline top gradient in The accent signals interactivity. Team identity renders as circular, team-color-bordered avatar chips. The 1/X/2 outcome distribution renders as three thin pill-track bars (Paper Muted track, solid-color fill sized by percentage) rather than a chart — scanability over visual richness. The recommended pick is set in Display type, and gains a soft glow when confidence is high (≥85%), the one place the system allows an emphasis effect beyond color and weight. Status chips (win/loss/live/value) reuse the Badge tone system exactly. An "insufficient data" state swaps the card's border and background tint to Value Amber at low opacity rather than hiding the card or rendering an error.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** spend Signal Ember only on primary actions, the active nav state, and the pick headline's emphasis — treat it as the scarcest resource in the palette.
+- **Do** spend The accent only on primary actions, the active nav state, and the pick headline's emphasis — treat it as the scarcest resource in the palette.
 - **Do** keep Win Green / Loss Wine / Value Amber structurally independent — never substitute one for another even when a "generic warning" or "generic success" would be easier to reach for.
 - **Do** use JetBrains Mono or `tabular-nums` for any figure the user will compare against another figure.
 - **Do** keep shadows flat at rest and let hover/focus/stacking earn depth (The Earned Depth Rule).
@@ -360,7 +345,7 @@ The product's defining surface. A 16px-radius card with a near-invisible resting
 
 ### Don't:
 - **Don't** introduce the legacy `--lab-*` token set, the plain unprefixed `--bg`/`--accent`/`--border` variables in `src/index.css`, or the Tailwind-config `atelier`/`frost`/`card-hover` shadow tokens in new work — these are dead remnants of an earlier blue/teal "lab" direction that `--fp-*` has already superseded everywhere it's actually rendered. Treat `--fp-*` as the only canonical token source.
-- **Don't** reuse the teal `rgba(62, 207, 191, *)` focus-ring color still hardcoded on global input/select focus-visible states and the login shell's glow effects — it doesn't match either theme's Signal Ember accent and is a leftover from the same superseded direction; new focus states should use Signal Ember.
+- **Don't** reuse the teal `rgba(62, 207, 191, *)` focus-ring color still hardcoded on global input/select focus-visible states and the login shell's glow effects — it doesn't match either theme's The accent accent and is a leftover from the same superseded direction; new focus states should use The accent.
 - **Don't** let `rounded-xl`/`rounded-2xl` Tailwind defaults slip into new components as a substitute for the tokenized 10/16/20px scale — this already happens accidentally on auth-form inputs, where an inline `rounded-xl` silently overrides `.glass-input`'s own `rounded-lg`.
 - **Don't** apply a resting shadow heavier than the Resting token to an in-flow card "for visual interest" — depth must be earned by an actual state per the Earned Depth Rule.
 - **Don't** brighten Loss Wine toward a pure alarm red or brighten Win Green toward a saturated neon — both are deliberately muted inks, not alert colors.

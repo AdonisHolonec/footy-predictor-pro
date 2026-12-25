@@ -62,7 +62,7 @@ export default function LeagueSelector({
       <button
         type="button"
         onClick={onOpenAuth}
-        className="mt-4 w-full rounded-xl bg-[var(--fp-accent)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--fp-accent-hover)]"
+        className="mt-4 w-full rounded-xl bg-[var(--fp-accent)] px-4 py-2.5 text-sm font-semibold text-[var(--fp-on-accent)] transition hover:bg-[var(--fp-accent-hover)]"
       >
         Login / Signup
       </button>
