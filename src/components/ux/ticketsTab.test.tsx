@@ -50,7 +50,7 @@ describe("Command palette · tab names", () => {
         <CommandPalette open onClose={noop} matches={[]} onSelectMatch={noop} onNavigate={onNavigate} />
       </LocaleProvider>
     );
-    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "Istoric" } });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Istoric" } });
     const row = screen.getAllByRole("button").find((b) => (b.textContent ?? "").trim() === "Istoric");
     expect(row).toBeTruthy();
     fireEvent.click(row!);

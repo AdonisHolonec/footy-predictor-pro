@@ -39,7 +39,7 @@ function open(state: PredictState = "idle") {
       />
     </LocaleProvider>
   );
-  return { run, onClose, input: screen.getByLabelText("Search") as HTMLInputElement };
+  return { run, onClose, input: screen.getByRole("textbox") as HTMLInputElement };
 }
 
 /** The Predict row, found by its own name rather than by index. */

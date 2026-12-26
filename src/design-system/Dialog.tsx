@@ -1,5 +1,6 @@
 import IconButton from "./IconButton";
 import Overlay from "./Overlay";
+import { useLocale } from "../context/LocaleContext";
 import { useId } from "react";
 import type { ReactNode } from "react";
 
@@ -60,6 +61,7 @@ export default function Dialog({
   className = "",
   presentation = "center"
 }: Props) {
+  const { t } = useLocale();
   const generatedId = useId();
   const titleId = `fp-dialog-${generatedId}-title`;
   const descriptionId = `fp-dialog-${generatedId}-description`;
@@ -73,12 +75,12 @@ export default function Dialog({
       busy={busy}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
-      backdropClassName="bg-fp-navy/88 backdrop-blur-md"
-      panelClassName={`max-h-[90vh] w-full ${sizeClass[size]} overflow-y-auto rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-fp-bg-card/95 p-5 shadow-fp-lg backdrop-blur-xl sm:p-8 ${className}`}
+      backdropClassName="bg-fp-navy/45 backdrop-blur-[2px]"
+      panelClassName={`max-h-[90vh] w-full ${sizeClass[size]} overflow-y-auto rounded-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-5 shadow-fp-lg sm:p-8 ${className}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={titleId} className="font-display text-lg font-semibold text-[var(--fp-text)]">
+          <h2 id={titleId} className="font-display text-xl font-bold leading-tight text-[var(--fp-text)]">
             {title}
           </h2>
           {description ? (
@@ -90,7 +92,7 @@ export default function Dialog({
         <IconButton
           shape="round"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={t("common.close")}
           disabled={busy}
           className="shrink-0 !text-sm"
         >

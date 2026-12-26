@@ -40,7 +40,7 @@ export default function FeatureImportanceChart({
     const top = items.slice(0, 4);
     return (
       <div className="mt-2 space-y-1 border-t border-white/[0.06] pt-2">
-        <div className="tabular-nums text-sm text-fp-accent/75">
+        <div className="text-sm font-semibold text-[var(--fp-text)]">
           {t("panels.keyFactors")}
         </div>
         {top.map((item, i) => (

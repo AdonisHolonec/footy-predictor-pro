@@ -52,7 +52,7 @@ describe("PredictPromoDialog", () => {
     expect(screen.getByText(hint)).toBeTruthy();
     expect(screen.getByRole("button", { name: either("dash", "predictPromoCta") })).toBeTruthy();
     expect(screen.getByRole("button", { name: either("dash", "predictPromoLater") })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^(Close|Închide)$/ })).toBeTruthy();
   });
 
   it("carries no prediction content — no featured card, no pick, no analysis hand-off", () => {
@@ -77,7 +77,7 @@ describe("PredictPromoDialog", () => {
 
   it("X closes", () => {
     const { onClose } = mount();
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: /^(Close|Închide)$/ }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

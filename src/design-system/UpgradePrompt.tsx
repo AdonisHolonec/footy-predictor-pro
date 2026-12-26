@@ -35,16 +35,15 @@ export default function UpgradePrompt({ open, feature, requiredTier, onClose, on
       aria-labelledby="upgrade-prompt-title"
       zClassName="z-[var(--fp-z-prompt)]"
       backdropClassName="bg-fp-navy/45 backdrop-blur-[2px]"
-      panelClassName="max-h-[min(90dvh,40rem)] w-full max-w-md overflow-y-auto rounded-t-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-5 shadow-fp-lg sm:rounded-[var(--fp-radius-lg)] sm:p-6"
+      panelClassName="max-h-[min(90dvh,40rem)] w-full max-w-md overflow-y-auto rounded-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-5 shadow-fp-lg sm:p-6"
     >
       <div>
-        <p className="text-sm font-bold text-[var(--fp-accent)]">{t("upgrade.required")}</p>
-        <h2 id="upgrade-prompt-title" className="mt-2 font-display text-xl font-semibold text-[var(--fp-text)]">
-          {t("upgrade.unlock", { feature })}
+        <h2 id="upgrade-prompt-title" className="font-display text-xl font-bold leading-tight text-[var(--fp-text)]">
+          {t("upgrade.title", { feature, plan: planLabel })}
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-[var(--fp-text-muted)]">{t("upgrade.body", { plan: planLabel })}</p>
+        <p className="mt-2 text-base leading-relaxed text-[var(--fp-text-muted)]">{t("upgrade.body")}</p>
         {PRICING_CAMPAIGN.active ? <PricingCampaignBanner compact className="mt-3" /> : null}
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap">
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <Button
             className="w-full sm:w-auto"
             onClick={() => {

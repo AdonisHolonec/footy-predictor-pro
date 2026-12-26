@@ -20,6 +20,7 @@ import { useMatchModalModel } from "./matchModal/useMatchModalModel";
 import MatchTicket from "./matchModal/MatchTicket";
 import LockedBox from "./matchModal/LockedBox";
 import Badge from "../design-system/Badge";
+import Dialog from "../design-system/Dialog";
 import OverviewHero from "./matchModal/OverviewHero";
 import AnalysisPanels from "./matchModal/AnalysisPanels";
 import DerivedMarketsPanels from "./matchModal/DerivedMarketsPanels";
@@ -137,82 +138,38 @@ export default function MatchModal({
     const hid = match.fixtureTeamIds?.home;
     const aid = match.fixtureTeamIds?.away;
 
-    if (!hasRich) {
-      return (
-        <Overlay
-          open
-          onClose={onClose}
-          presentation="center"
-          closeOnBackdrop
-          zClassName="z-[var(--fp-z-overlay)]"
-          aria-label={tr("match.insufficientTitle")}
-          initialFocusRef={closeBtnRef}
-          backdropClassName="bg-fp-navy/85 backdrop-blur-md"
-          panelClassName="w-full max-w-md rounded-[var(--fp-radius)] border border-fp-warning/25 bg-fp-bg-card/90 p-8 text-center shadow-fp-lg backdrop-blur-xl"
-        >
-          <p className="font-display text-lg font-semibold text-[var(--fp-text)]">{tr("match.insufficientTitle")}</p>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--fp-text-muted)]">{translateInsufficientReason(tr, match.insufficientReason)}</p>
-          <button
-            ref={closeBtnRef}
-            type="button"
-            onClick={onClose}
-            className="mt-6 min-h-[var(--fp-touch)] rounded-xl border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-4 py-2.5 text-sm font-semibold text-[var(--fp-accent)] hover:bg-[var(--fp-border)] hover:text-[var(--fp-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fp-accent/45"
-          >
-            {tr("match.close")}
-          </button>
-        </Overlay>
-      );
-    }
-
     return (
-      <Overlay
+      <Dialog
         open
         onClose={onClose}
-        presentation="center"
-        closeOnBackdrop
-        zClassName="z-[var(--fp-z-overlay)]"
-        aria-labelledby="match-modal-insufficient-title"
-        aria-describedby="match-modal-insufficient-desc"
-        initialFocusRef={closeBtnRef}
-        backdropClassName="bg-fp-navy/88 backdrop-blur-md"
-        panelClassName="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[var(--fp-radius)] border border-fp-warning/25 bg-fp-bg-card/95 p-5 shadow-fp-lg backdrop-blur-xl sm:max-w-2xl sm:p-8"
+        title={tr("match.insufficientTitle")}
+        description={translateInsufficientReason(tr, match.insufficientReason)}
+        size={hasRich ? "lg" : "sm"}
+        footer={<Button variant="secondary" onClick={onClose}>{tr("match.close")}</Button>}
       >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p id="match-modal-insufficient-title" className="font-display text-lg font-semibold text-[var(--fp-text)]">{tr("match.insufficientTitle")}</p>
-              <p id="match-modal-insufficient-desc" className="mt-1 text-sm text-[var(--fp-text-muted)]">{translateInsufficientReason(tr, match.insufficientReason)}</p>
-            </div>
-            <IconButton ref={closeBtnRef} shape="round" onClick={onClose} aria-label={tr("match.close")} className="shrink-0 !text-sm">
-              ✕
-            </IconButton>
-          </div>
-          <p className="mt-4 text-center font-display text-base font-semibold text-[var(--fp-text)]">
-            {match.teams.home} <span className="text-[var(--fp-text-muted)]">vs</span> {match.teams.away}
-          </p>
-          <p className="mt-1 text-center tabular-nums text-sm text-fp-accent/70">{match.league}</p>
+        {hasRich && (
+          <>
+            <p className="text-base font-bold text-[var(--fp-text)]">
+              {match.teams.home} <span className="font-normal text-[var(--fp-text-muted)]">{tr("common.vs")}</span> {match.teams.away}
+            </p>
+            <p className="mt-0.5 text-sm text-[var(--fp-text-muted)]">{match.league}</p>
 
-          {(ctx?.home || ctx?.away) && (
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <TeamSnapshotCard title={tr("match.home")} snap={ctx?.home} />
-              <TeamSnapshotCard title={tr("match.away")} snap={ctx?.away} />
-            </div>
-          )}
+            {(ctx?.home || ctx?.away) && (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <TeamSnapshotCard title={tr("match.home")} snap={ctx?.home} />
+                <TeamSnapshotCard title={tr("match.away")} snap={ctx?.away} />
+              </div>
+            )}
 
-          {table && table.length > 0 ? (
-            <div className="mt-6">
-              <h3 className="mb-2 tabular-nums text-sm text-fp-accent/80">{tr("match.standings")}</h3>
-              <LeagueStandingsTable rows={table} highlightHomeId={hid} highlightAwayId={aid} />
-            </div>
-          ) : null}
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="mt-8 w-full rounded-xl border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] py-2.5 text-sm font-semibold text-[var(--fp-accent)] hover:bg-[var(--fp-border)] hover:text-[var(--fp-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fp-accent/45"
-          >
-            {tr("match.close")}
-          </button>
-      </Overlay>
+            {table && table.length > 0 ? (
+              <div className="mt-6">
+                <h3 className="mb-2 text-base font-bold text-[var(--fp-text)]">{tr("match.standings")}</h3>
+                <LeagueStandingsTable rows={table} highlightHomeId={hid} highlightAwayId={aid} />
+              </div>
+            ) : null}
+          </>
+        )}
+      </Dialog>
     );
   }
 
@@ -586,7 +543,7 @@ export default function MatchModal({
               match.modelMeta.stakeBucket ||
               match.evaluation) && (
               <details className="group rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-4 sm:p-5">
-                <summary className="cursor-pointer list-none tabular-nums text-sm text-fp-accent/90 outline-none marker:content-none [&::-webkit-details-marker]:hidden">
+                <summary className="cursor-pointer list-none text-sm font-semibold text-[var(--fp-text)] outline-none marker:content-none [&::-webkit-details-marker]:hidden">
                   <span className="inline-flex items-center gap-2">
                     {tr("match.modelAudit")}
                     <span className="text-[var(--fp-text-muted)] transition group-open:rotate-90">›</span>
@@ -615,7 +572,7 @@ export default function MatchModal({
                   {/* === Probabilităţile la fiecare strat (doar dacă avem raw) === */}
                   {match.evaluation?.rawPoissonProbs1x2Pct && (
                     <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-3">
-                      <div className="mb-2 tabular-nums text-sm text-fp-accent/80">{tr("match.probsPipeline")}</div>
+                      <div className="mb-2 text-sm font-semibold text-[var(--fp-text)]">{tr("match.probsPipeline")}</div>
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="text-left tabular-nums text-sm text-[var(--fp-text-muted)]">
@@ -666,7 +623,7 @@ export default function MatchModal({
                     (match.modelMeta.topPickAlternates && match.modelMeta.topPickAlternates.length > 0)) && (
                     <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-3 tabular-nums text-sm text-[var(--fp-text-muted)]">
                       <div className="mb-1 flex items-center justify-between text-sm">
-                        <span className="text-fp-accent/80">{tr("match.whyThisPick")}</span>
+                        <span className="text-[var(--fp-text)]">{tr("match.whyThisPick")}</span>
                         {match.modelMeta.topPickLift != null && (
                           <span
                             className={
@@ -711,7 +668,7 @@ export default function MatchModal({
                   {/* === League profile + derived params === */}
                   {(match.leagueProfile || match.modelMeta.leagueParams) && (
                     <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-3 tabular-nums text-sm text-[var(--fp-text-muted)]">
-                      <div className="mb-1 text-sm text-fp-accent/80">
+                      <div className="mb-1 text-sm font-semibold text-[var(--fp-text)]">
                         League profile
                         {match.leagueProfile?.name ? ` · ${match.leagueProfile.name}` : ""}
                         {match.leagueProfile?.fromCatalog === false ? " · default" : ""}
@@ -766,7 +723,7 @@ export default function MatchModal({
                   {/* === Shin info (market) === */}
                   {match.odds?.marginMethod && (
                     <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-3 tabular-nums text-sm text-[var(--fp-text-muted)]">
-                      <div className="mb-1 text-sm text-fp-accent/80">{tr("match.marketDebiasing")}</div>
+                      <div className="mb-1 text-sm font-semibold text-[var(--fp-text)]">{tr("match.marketDebiasing")}</div>
                       <div className="flex flex-wrap gap-x-3 tabular-nums">
                         <span>method · {match.odds.marginMethod}</span>
                         {match.odds.shinZ != null && <span>z · {match.odds.shinZ.toFixed(4)}</span>}
@@ -778,7 +735,7 @@ export default function MatchModal({
                   {/* === Strength ratings (atk/def shrinkage) === */}
                   {match.modelMeta.strengthMeta && (
                     <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-3 tabular-nums text-sm text-[var(--fp-text-muted)]">
-                      <div className="mb-1 text-sm text-fp-accent/80">{tr("match.strengthRatings")}</div>
+                      <div className="mb-1 text-sm font-semibold text-[var(--fp-text)]">{tr("match.strengthRatings")}</div>
                       <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 tabular-nums sm:grid-cols-4">
                         {match.modelMeta.strengthMeta.atkH != null && <span>atk H {match.modelMeta.strengthMeta.atkH.toFixed(2)}</span>}
                         {match.modelMeta.strengthMeta.defH != null && <span>def H {match.modelMeta.strengthMeta.defH.toFixed(2)}</span>}
@@ -794,7 +751,7 @@ export default function MatchModal({
                   {/* === Elo details === */}
                   {match.modelMeta.elo && (
                     <div className={`rounded-lg border p-3 text-sm tabular-nums ${match.modelMeta.elo.thin ? "border-fp-warning/25 bg-fp-warning/8 text-[var(--fp-warning)]" : "border-[var(--fp-border)] bg-[var(--fp-bg-muted)] text-[var(--fp-text-muted)]"}`}>
-                      <div className="mb-1 text-sm text-fp-accent/80">
+                      <div className="mb-1 text-sm font-semibold text-[var(--fp-text)]">
                         Elo {match.modelMeta.elo.thin ? "· thin sample" : ""}
                       </div>
                       <div className="flex flex-wrap gap-x-3">

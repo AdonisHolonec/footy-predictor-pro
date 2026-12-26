@@ -211,7 +211,7 @@ describe("accepting", () => {
 describe("dismissing", () => {
   it.each([
     ["Not now", () => fireEvent.click(decline())],
-    ["X", () => fireEvent.click(screen.getByRole("button", { name: "Close" }))],
+    ["X", () => fireEvent.click(screen.getByRole("button", { name: /^(Close|Închide)$/ }))],
     ["Escape", () => fireEvent.keyDown(document, { key: "Escape" })],
     ["backdrop", () => fireEvent.click(screen.getByRole("dialog").parentElement as HTMLElement)]
   ])("via %s closes without claiming and keeps the code for later", async (_label, close) => {

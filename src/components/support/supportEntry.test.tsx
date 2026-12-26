@@ -90,7 +90,7 @@ describe("SupportEntry", () => {
     render(<SupportEntry />);
     fireEvent.click(screen.getByRole("button", { name: "support.openSupport" }));
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
     fireEvent.click(screen.getByRole("button", { name: "support.openFeedback" }));
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });

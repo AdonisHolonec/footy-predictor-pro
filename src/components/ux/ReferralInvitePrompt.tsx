@@ -47,11 +47,11 @@ export default function ReferralInvitePrompt({ variant, claiming, canAccept, err
 
   if (variant === "inline") {
     return (
-      <div className="space-y-2 rounded-lg border border-white/10 p-3" data-testid="referral-invite-prompt">
-        <p className="text-sm font-semibold">{t("account.referral.inviteTitle")}</p>
-        <p className="text-sm opacity-80">{t("account.referral.inviteBody", { days: REFERRAL_REWARD_DAYS })}</p>
+      <div className="space-y-2 rounded-[var(--fp-radius)] bg-[var(--fp-bg-muted)] p-4" data-testid="referral-invite-prompt">
+        <p className="text-base font-bold">{t("account.referral.inviteTitle")}</p>
+        <p className="text-base">{t("account.referral.inviteBody", { days: REFERRAL_REWARD_DAYS })}</p>
         {/* Stated plainly, not as an alarm: accepting cannot be undone. */}
-        <p className="text-sm opacity-70">{t("account.referral.inviteOnce")}</p>
+        <p className="text-sm text-[var(--fp-text-muted)]">{t("account.referral.inviteOnce")}</p>
         {actions}
       </div>
     );
@@ -64,7 +64,7 @@ export default function ReferralInvitePrompt({ variant, claiming, canAccept, err
       </p>
       <p className="text-sm text-[var(--fp-text-muted)]">{t("account.referral.inviteOnce")}</p>
       {error ? (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm font-medium text-[var(--fp-danger)]">
           {error}
         </p>
       ) : null}

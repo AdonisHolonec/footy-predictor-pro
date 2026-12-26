@@ -293,7 +293,7 @@ export const ro: Dict = {
     strongSignalTip: "Semnal puternic (>85%)",
     hot: "HOT",
     topPick: "Top pick",
-    specialBet: "Construiește bilet · semnale top",
+    specialBet: "Biletul meciului",
     specialBetLocked: "Biletele sunt disponibile pe planul Ultra.",
     legs: "{n} selecții",
     combinedOdd: "cotă combinată {odd}",
@@ -451,7 +451,7 @@ export const ro: Dict = {
     filterCards: "Cartonașe",
     filterSubs: "Schimbări",
     filterVar: "VAR",
-    insufficientTitle: "Date insuficiente pentru model",
+    insufficientTitle: "Nu avem destule date pentru acest meci",
     unsupportedNationalCompetition: "Competițiile echipelor naționale nu sunt încă suportate de model. Meciul este lăsat intenționat fără predicție până există un adaptor de date dedicat.",
     openFocus: "Mod focus",
     h2hContext: "Context H2H",
@@ -473,7 +473,7 @@ export const ro: Dict = {
     htLockedTitle: "Prima repriză · blocat",
     htLocked: "Pronosticurile pentru prima repriză sunt în planurile superioare.",
     htLockedUltra: "Pronosticurile pentru prima repriză sunt în planul Ultra.",
-    specialBet: "Construiește bilet · semnale top",
+    specialBet: "Biletul meciului",
     specialBetLegs: "{n} selecții",
     combinedOdd: "cotă combinată {odd}",
     marketGgNgg: "Ambele marchează",
@@ -560,11 +560,15 @@ export const ro: Dict = {
     tierLeanOff: "Contra",
     tierStrongOff: "Opus clar"
   },
+  palette: {
+    title: "Caută",
+    placeholder: "Caută echipe, competiții sau pagini…",
+    empty: "Niciun rezultat. Încearcă altă echipă sau competiție."
+  },
   upgrade: {
-    required: "Upgrade necesar",
-    unlock: "Deblochează {feature}",
-    body: "Această funcție este disponibilă pe planul {plan} (sau superior). Fă upgrade pentru încredere completă, semnale avansate și piețe.",
-    go: "Mergi la upgrade",
+    title: "{feature}, în planul {plan}",
+    body: "Vezi ce include fiecare plan și cum îl activezi.",
+    go: "Vezi planurile",
     notNow: "Nu acum"
   },
   pricing: {
@@ -1477,9 +1481,8 @@ export const ro: Dict = {
       other: "Altceva"
     },
     details: "Mai multe detalii",
-    detailsPlaceholder: "Opțional — orice ne ajută să reproducem problema.",
+    detailsPlaceholder: "Orice ne ajută să înțelegem problema.",
     detailsHint: "Opțional.",
-    contextPick: "Pick",
     contextNote: "Detaliile meciului, ligii și predicției sunt trimise odată cu raportul.",
     send: "Trimite raportul",
     successMessage: "Raport trimis. Îți mulțumim că ne ajuți să îmbunătățim.",

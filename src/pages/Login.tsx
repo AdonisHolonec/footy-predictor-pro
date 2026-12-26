@@ -333,7 +333,7 @@ export default function Login() {
                         type="checkbox"
                         checked={privacyAccepted}
                         onChange={(event) => setPrivacyAccepted(event.target.checked)}
-                        className="mt-1 h-3.5 w-3.5 rounded border-white/20 bg-[var(--fp-bg-card)] accent-[var(--fp-accent)] focus:ring-fp-accent/40"
+                        className="mt-0.5 h-5 w-5 shrink-0 rounded border-[var(--fp-border)] bg-[var(--fp-bg-card)] accent-[var(--fp-accent)] focus:ring-fp-accent/40"
                       />
                       <span>
                         {t("auth.privacyPrefix")}

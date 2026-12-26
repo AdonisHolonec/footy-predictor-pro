@@ -25,7 +25,7 @@ export function SignalLens({ confidence, edge, className = "" }: SignalLensProps
   return (
     <div className={`space-y-2 ${className}`}>
       <div className="flex items-center justify-between text-sm text-[var(--fp-text-muted)]">
-        <span className="font-semibold text-fp-accent/90">{t("panels.signalLens")}</span>
+        <span className="font-semibold text-[var(--fp-text)]">{t("panels.signalLens")}</span>
         <span className="text-[var(--fp-text)] tabular-nums">
           C {Math.round(c)}% · E {Math.round(e)}%
         </span>
@@ -69,7 +69,7 @@ export function FormRibbon({ p1, pX, p2, homeTint, awayTint, className = "" }: F
   return (
     <div className={`space-y-1.5 ${className}`}>
       <div className="flex items-center justify-between text-sm text-[var(--fp-text-muted)]">
-        <span className="font-semibold text-fp-accent/80">{t("panels.formRibbon")}</span>
+        <span className="font-semibold text-[var(--fp-text)]">{t("panels.formRibbon")}</span>
         <span className="tabular-nums text-[var(--fp-text)]">1 · X · 2</span>
       </div>
       <div className="flex h-2 w-full overflow-hidden rounded-md bg-[var(--fp-bg-muted)] ring-1 ring-[var(--fp-border)]">
@@ -178,7 +178,7 @@ export function ModelPulseStrip({ status, tone = "healthy", className = "" }: Mo
       title={status}
     >
       <span className={`h-2 w-2 shrink-0 rounded-full ${dot} motion-reduce:animate-none animate-pulse-soft`} />
-      <span className="tabular-nums text-sm text-fp-accent/90">Model pulse</span>
+      <span className="text-sm font-semibold text-[var(--fp-text)]">Model pulse</span>
       <span className="truncate text-[var(--fp-text)]">{status}</span>
     </div>
   );
@@ -273,7 +273,7 @@ export function SignalScanStrip({
       <div>
         <div className="mb-1 flex items-center justify-between gap-1">
           <span className="tabular-nums text-sm text-[var(--fp-text-muted)]">Edge</span>
-          <span className="text-sm tabular-nums text-fp-accent/90">{Math.round(e)}</span>
+          <span className="text-sm tabular-nums text-[var(--fp-text)]">{Math.round(e)}</span>
         </div>
         <div className="h-1 overflow-hidden rounded-full bg-[var(--fp-bg-muted)] ring-1 ring-[var(--fp-border)]">
           <div
