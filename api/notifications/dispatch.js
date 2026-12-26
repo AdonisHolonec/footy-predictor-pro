@@ -1,49 +1,41 @@
+import { SETTINGS_URL, buildAlertEmail, rowPrice, selectAlerts } from "../../server-utils/alertEmail.js";
+import { CONTACT_EMAIL } from "../../server-utils/contact.js";
 import { isAuthorizedCronOrInternalRequest } from "../../server-utils/cronRequestAuth.js";
+import { loadEntitlement } from "../../server-utils/entitlement.js";
+import { read, readInChunks } from "../../server-utils/push/pushRecipients.js";
 import { assertSupabaseConfigured, getSupabaseAdmin } from "../../server-utils/supabaseAdmin.js";
-import { passesMinDisplayOdds } from "../../server-utils/predictionDisplayGate.js";
 
-function buildEmailHtml(items, type) {
-  const title = type === "safe" ? "Safe Picks Alerts" : "Value Bets Alerts";
-  const rows = items
-    .map((item) => {
-      const kick = item.kickoff_at ? new Date(item.kickoff_at).toLocaleString("ro-RO") : "-";
-      const confidence = Number(item.recommended_confidence || 0).toFixed(1);
-      const pick = item.recommended_pick || "-";
-      return `<li><strong>${item.home_team} vs ${item.away_team}</strong> · ${item.league_name} · ${kick} · Pick ${pick} · Confidence ${confidence}%</li>`;
-    })
-    .join("");
-  return `
-    <div style="font-family:Arial,sans-serif;line-height:1.5;color:#0f172a">
-      <h2 style="color:#065f46">${title}</h2>
-      <p>Ai predictii noi care corespund preferintelor tale.</p>
-      <ul>${rows}</ul>
-      <p style="margin-top:12px;color:#334155">Footy Predictor Notifications</p>
-    </div>
-  `;
-}
+const HOUR = 60 * 60 * 1000;
+/** A match is re-saved many times before kickoff: remember what was announced for a week. */
+const LOG_LOOKBACK_HOURS = 24 * 7;
+const MAX_PREDICTIONS = 800;
 
-async function sendEmail({ to, subject, html }) {
+/** Promoted columns only: bulk reads of raw_payload have exhausted the database before. */
+const COLUMNS =
+  "fixture_id, league_id, league_name, home_team, away_team, kickoff_at, recommended_pick, recommended_family, recommended_period, recommended_book_line, recommended_confidence, recommended_odd, prob_1, prob_x, prob_2";
+
+async function sendEmail({ to, subject, html, text }) {
   const apiKey = process.env.RESEND_API_KEY;
   const fromEmail = process.env.NOTIFY_FROM_EMAIL;
   if (!apiKey || !fromEmail) {
-    return { ok: false, skipped: true, reason: "Lipsesc RESEND_API_KEY sau NOTIFY_FROM_EMAIL." };
+    return { ok: false, reason: "Lipsesc RESEND_API_KEY sau NOTIFY_FROM_EMAIL." };
   }
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json"
-    },
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: fromEmail,
       to: [to],
+      reply_to: CONTACT_EMAIL,
       subject,
-      html
+      html,
+      text,
+      headers: { "List-Unsubscribe": `<${SETTINGS_URL}>` }
     })
   });
   if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`Trimiterea prin Resend a eșuat: ${text || response.status}`);
+    const detail = await response.text();
+    throw new Error(`Trimiterea prin Resend a eșuat: ${detail || response.status}`);
   }
   return { ok: true };
 }
@@ -54,6 +46,19 @@ async function getUserEmail(supabase, userId) {
   return data?.user?.email || null;
 }
 
+/** How many bookmakers stand behind the price: kept only in raw_payload, so read only for prices that look good. */
+async function withBookmakers(supabase, rows) {
+  const ids = rows.filter((row) => rowPrice(row)?.status === "edge").map((row) => row.fixture_id);
+  const counts = await readInChunks(
+    ids,
+    (chunk) => supabase.from("predictions_history").select("fixture_id, books:raw_payload->recommended->bookmakersUsed").in("fixture_id", chunk),
+    "predictions_history"
+  );
+  const byId = new Map(counts.map((row) => [Number(row.fixture_id), row.books]));
+  return rows.map((row) => ({ ...row, bookmakers_used: byId.get(Number(row.fixture_id)) ?? null }));
+}
+
+/** Email alerts, called by the external scheduler. At most one email per person and call. */
 export default async function handler(req, res) {
   if (req.method && req.method !== "GET" && req.method !== "POST") {
     return res.status(405).json({ ok: false, error: "Metodă nepermisă." });
@@ -61,7 +66,6 @@ export default async function handler(req, res) {
   if (!isAuthorizedCronOrInternalRequest(req)) {
     return res.status(401).json({ ok: false, error: "Cerere de notificări neautorizată." });
   }
-
   const config = assertSupabaseConfigured();
   if (!config.ok) {
     return res.status(500).json({ ok: false, error: config.error });
@@ -69,140 +73,87 @@ export default async function handler(req, res) {
   const supabase = getSupabaseAdmin();
 
   try {
-    const hours = Math.max(1, Math.min(Number(req.query.hours || 8), 48));
-    const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+    const now = Date.now();
+    const hours = Math.max(1, Math.min(Number(req.query.hours) || 8, 48));
+    const result = { ok: true, usersProcessed: 0, notificationsSent: 0, notificationsSkipped: 0, windowHours: hours };
 
-    const { data: profiles, error: profilesError } = await supabase
-      .from("profiles")
-      .select("user_id, favorite_leagues, notify_safe, notify_value, notify_email, onboarding_completed, is_blocked")
-      .eq("is_blocked", false)
-      .eq("onboarding_completed", true);
-    if (profilesError) throw profilesError;
+    const profiles = (
+      await read(
+        supabase
+          .from("profiles")
+          .select("user_id, favorite_leagues, notify_safe, notify_value")
+          .eq("is_blocked", false)
+          .eq("onboarding_completed", true)
+          .eq("notify_email", true)
+          .not("notify_email_consent_at", "is", null),
+        "profiles"
+      )
+    ).filter((p) => Array.isArray(p.favorite_leagues) && p.favorite_leagues.length > 0 && (p.notify_safe || p.notify_value));
+    if (!profiles.length) return res.status(200).json(result);
 
-    const validProfiles = (profiles || []).filter((profile) =>
-      Array.isArray(profile.favorite_leagues)
-      && profile.favorite_leagues.length > 0
-      && profile.notify_email
-      && (profile.notify_safe || profile.notify_value)
+    const rows = await withBookmakers(
+      supabase,
+      await read(
+        supabase
+          .from("predictions_history")
+          .select(COLUMNS)
+          .gte("saved_at", new Date(now - hours * HOUR).toISOString())
+          .gt("kickoff_at", new Date(now).toISOString())
+          .order("kickoff_at", { ascending: true })
+          .limit(MAX_PREDICTIONS),
+        "predictions_history"
+      )
     );
+    if (!rows.length) return res.status(200).json(result);
 
-    const { data: predictions, error: predictionsError } = await supabase
-      .from("predictions_history")
-      .select("fixture_id, league_id, league_name, home_team, away_team, kickoff_at, recommended_pick, recommended_confidence, raw_payload, saved_at")
-      .gte("saved_at", cutoff)
-      .limit(800);
-    if (predictionsError) throw predictionsError;
-
-    // Odds floor before any recommendation selection or slot limit below —
-    // a sub-MIN_DISPLAY_ODDS pick must never occupy a safe/value email slot.
-    const eligiblePredictions = (predictions || []).filter((item) => passesMinDisplayOdds(item.raw_payload));
-
-    const { data: existingLogs, error: logsError } = await supabase
-      .from("notification_dispatch_log")
-      .select("user_id, fixture_id, notification_type")
-      .gte("created_at", cutoff);
-    if (logsError) throw logsError;
-
-    const alreadySent = new Set(
-      (existingLogs || []).map((row) => `${row.user_id}:${row.fixture_id}:${row.notification_type}`)
-    );
-
-    let usersProcessed = 0;
-    let notificationsSent = 0;
-    let notificationsSkipped = 0;
-
-    for (const profile of validProfiles) {
-      const userId = profile.user_id;
-      const leaguesSet = new Set((profile.favorite_leagues || []).map((id) => Number(id)));
-      const safeItems = [];
-      const valueItems = [];
-
-      for (const item of eligiblePredictions) {
-        if (!leaguesSet.has(Number(item.league_id))) continue;
-        const isSafe = Number(item.recommended_confidence || 0) >= 70;
-        const isValue = Boolean(item.raw_payload?.valueBet?.detected);
-        if (isSafe && profile.notify_safe && !alreadySent.has(`${userId}:${item.fixture_id}:safe`)) safeItems.push(item);
-        if (isValue && profile.notify_value && !alreadySent.has(`${userId}:${item.fixture_id}:value`)) valueItems.push(item);
-      }
-
-      if (!safeItems.length && !valueItems.length) continue;
-
-      const email = await getUserEmail(supabase, userId);
-      if (!email) continue;
-
-      usersProcessed += 1;
-      const payloads = [];
-      try {
-        if (safeItems.length) {
-          const safeTop = safeItems.slice(0, 6);
-          const sent = await sendEmail({
-            to: email,
-            subject: `Footy Predictor: ${safeTop.length} Safe alerts`,
-            html: buildEmailHtml(safeTop, "safe")
-          });
-          for (const item of safeTop) {
-            payloads.push({
-              user_id: userId,
-              fixture_id: Number(item.fixture_id),
-              notification_type: "safe",
-              channel: "email",
-              status: sent.ok ? "sent" : "skipped",
-              detail: sent.reason || null
-            });
-          }
-          if (sent.ok) notificationsSent += safeTop.length;
-          else notificationsSkipped += safeTop.length;
-        }
-
-        if (valueItems.length) {
-          const valueTop = valueItems.slice(0, 6);
-          const sent = await sendEmail({
-            to: email,
-            subject: `Footy Predictor: ${valueTop.length} Value alerts`,
-            html: buildEmailHtml(valueTop, "value")
-          });
-          for (const item of valueTop) {
-            payloads.push({
-              user_id: userId,
-              fixture_id: Number(item.fixture_id),
-              notification_type: "value",
-              channel: "email",
-              status: sent.ok ? "sent" : "skipped",
-              detail: sent.reason || null
-            });
-          }
-          if (sent.ok) notificationsSent += valueTop.length;
-          else notificationsSkipped += valueTop.length;
-        }
-      } catch (dispatchError) {
-        const errorMessage = dispatchError?.message || "Trimiterea notificărilor a eșuat";
-        for (const item of [...safeItems.slice(0, 6), ...valueItems.slice(0, 6)]) {
-          payloads.push({
-            user_id: userId,
-            fixture_id: Number(item.fixture_id),
-            notification_type: safeItems.includes(item) ? "safe" : "value",
-            channel: "email",
-            status: "error",
-            detail: errorMessage
-          });
-        }
-      }
-
-      if (payloads.length) {
-        const { error: upsertError } = await supabase
+    const logs = await readInChunks(
+      profiles.map((p) => p.user_id),
+      (ids) =>
+        supabase
           .from("notification_dispatch_log")
-          .upsert(payloads, { onConflict: "user_id,fixture_id,notification_type,channel" });
-        if (upsertError) throw upsertError;
+          .select("user_id, fixture_id, notification_type")
+          .eq("channel", "email")
+          .eq("status", "sent")
+          .in("user_id", ids)
+          .gte("created_at", new Date(now - LOG_LOOKBACK_HOURS * HOUR).toISOString()),
+      "notification_dispatch_log"
+    );
+
+    for (const profile of profiles) {
+      const userId = profile.user_id;
+      const sent = new Set(logs.filter((l) => l.user_id === userId).map((l) => `${Number(l.fixture_id)}:${l.notification_type}`));
+      const items = selectAlerts({ profile, rows, sent, now });
+      if (!items.length) continue;
+
+      let status = "error";
+      let detail = null;
+      try {
+        // A plan that has ended does not keep receiving picks by email.
+        const { profile: account, tierInfo } = await loadEntitlement(userId, { supabase });
+        if (tierInfo?.freeExpired && String(account?.role).toLowerCase() !== "admin") continue;
+        const email = await getUserEmail(supabase, userId);
+        if (!email) continue;
+        const outcome = await sendEmail({ to: email, ...buildAlertEmail(items) });
+        status = outcome.ok ? "sent" : "skipped";
+        detail = outcome.reason || null;
+      } catch (error) {
+        detail = String(error?.message || "Trimiterea notificărilor a eșuat").slice(0, 500);
       }
+
+      result.usersProcessed += 1;
+      if (status === "sent") result.notificationsSent += items.length;
+      else result.notificationsSkipped += items.length;
+
+      const { error: logError } = await supabase.from("notification_dispatch_log").upsert(
+        items.flatMap(({ row, types }) =>
+          types.map((type) => ({ user_id: userId, fixture_id: Number(row.fixture_id), notification_type: type, channel: "email", status, detail }))
+        ),
+        { onConflict: "user_id,fixture_id,notification_type,channel" }
+      );
+      if (logError) throw logError;
     }
 
-    return res.status(200).json({
-      ok: true,
-      usersProcessed,
-      notificationsSent,
-      notificationsSkipped,
-      windowHours: hours
-    });
+    return res.status(200).json(result);
   } catch (error) {
     return res.status(500).json({ ok: false, error: error?.message || "Expedierea notificărilor a eșuat." });
   }

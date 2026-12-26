@@ -224,7 +224,7 @@ export const en: Dict = {
     leaguesTitle: "Leagues",
     continue: "Continue",
     notifyLowRisk: "Matches with at least 70% confidence",
-    notifyValue: "Matches with a value signal",
+    notifyValue: "Matches with odds above our minimum",
     notifyEmail: "Email me too (beta)",
     alertsPreview: "In the list now: {low} with at least 70% confidence, {value} with odds above our minimum.",
     manageBilling: "Manage billing",

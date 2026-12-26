@@ -9,6 +9,9 @@
 
 export const MIN_DISPLAY_ODDS = 1.25;
 
+/** "High confidence" everywhere someone is alerted: the push digest, the email and its preview in the app. */
+export const SAFE_CONFIDENCE = 70;
+
 /**
  * Unchanged from the original inline check this module replaces: `odd: undefined`
  * (no pick computed yet) fails open, but `odd: null` (pick computed, no bookmaker

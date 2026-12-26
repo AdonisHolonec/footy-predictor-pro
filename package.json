@@ -29,7 +29,7 @@
     "test:referrals": "node --test --experimental-test-module-mocks tests/referrals.test.js",
     "test:referral-rewards": "node --test --experimental-test-module-mocks tests/referralRewards.test.js",
     "test:referral-admin": "node --test --experimental-test-module-mocks tests/referralAdmin.test.js",
-    "test:referral-notifications": "node --test --experimental-test-module-mocks tests/referralNotifications.test.js",
+    "test:referral-notifications": "node --test --experimental-test-module-mocks tests/referralNotifications.test.js tests/alertEmail.test.js",
     "test:content-safety": "node --test tests/contentSafety.test.js",
     "test:d9b": "node --test --experimental-test-module-mocks tests/d9bPromotedColumns.test.js tests/predictHistoryBatching.test.js",
     "test:fetcher": "node --test --experimental-test-module-mocks tests/fetcherUsageTelemetry.test.js tests/rateLimitHeaders.test.js tests/upstreamGate.test.js tests/fetcherUpstreamGate.test.js tests/lineupShadow.test.js tests/lineupShadowPipeline.test.js",
