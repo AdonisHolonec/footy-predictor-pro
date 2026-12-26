@@ -53,8 +53,8 @@ export function predictButton(page: Page) {
 
 /**
  * Something only a logged-in session shows. Regular accounts land in the
- * consumer workspace (Predict button); admin accounts land in the Admin
- * Observatory (its "Admin" navigation rail).
+ * consumer workspace (Predict button); admin accounts land in the
+ * admin panel (its "Panou admin" navigation).
  */
 export function loggedInMarker(page: Page) {
   return predictButton(page).or(page.getByRole("navigation", { name: "Admin" })).first();
