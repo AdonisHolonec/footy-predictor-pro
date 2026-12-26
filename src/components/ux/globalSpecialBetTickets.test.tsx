@@ -86,7 +86,7 @@ async function renderTickets() {
 }
 
 const systemTab = () => screen.getByRole("tab", { name: "Sistem" });
-const comboTab = () => screen.getByRole("tab", { name: "Combo" });
+const comboTab = () => screen.getByRole("tab", { name: "Combinate" });
 
 async function openSystemTab() {
   await act(async () => {
@@ -151,7 +151,7 @@ describe("Bilete — Combo and Sistem", () => {
     it("shows the combos the server returned, and no system row", async () => {
       fetchWithAuth.mockResolvedValue(jsonResponse(200, { ok: true, bets: [bet()] }));
       await renderTickets();
-      expect(await screen.findByText(/Combo · 5/)).toBeTruthy();
+      expect(await screen.findByText(/Combinat · 5/)).toBeTruthy();
       expect(screen.queryByText(/Sistem \d/)).toBeNull();
     });
 
@@ -160,13 +160,13 @@ describe("Bilete — Combo and Sistem", () => {
       await renderTickets();
       await openSystemTab();
       expect(await screen.findByText(/Sistem 4\/5/)).toBeTruthy();
-      expect(screen.queryByText(/Combo ·/)).toBeNull();
+      expect(screen.queryByText(/Combinat ·/)).toBeNull();
     });
 
     it("drops the previous tab's rows entirely when the kind changes", async () => {
       fetchWithAuth.mockResolvedValueOnce(jsonResponse(200, { ok: true, bets: [bet({ id: "only-combo" })] }));
       await renderTickets();
-      await screen.findByText(/Combo · 5/);
+      await screen.findByText(/Combinat · 5/);
 
       fetchWithAuth.mockResolvedValue(jsonResponse(200, { ok: true, bets: [system(5)] }));
       await openSystemTab();
@@ -174,7 +174,7 @@ describe("Bilete — Combo and Sistem", () => {
       expect(await screen.findByText(/Sistem 5\/5/)).toBeTruthy();
       // Not hidden — gone. The old list is unmounted, so a stale combo cannot be
       // read under the Sistem heading.
-      expect(screen.queryByText(/Combo · 5/)).toBeNull();
+      expect(screen.queryByText(/Combinat · 5/)).toBeNull();
     });
   });
 
@@ -259,7 +259,7 @@ describe("Bilete — Combo and Sistem", () => {
   describe("empty, loading and failure are answered per product", () => {
     it("says there is no Combo yet", async () => {
       await renderTickets();
-      expect(await screen.findByText("Nu ai încă niciun bilet Combo salvat.")).toBeTruthy();
+      expect(await screen.findByText("Nu ai încă niciun bilet combinat salvat.")).toBeTruthy();
     });
 
     it("says there is no Sistem yet", async () => {

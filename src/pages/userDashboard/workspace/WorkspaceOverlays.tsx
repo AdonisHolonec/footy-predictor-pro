@@ -59,7 +59,6 @@ export default function WorkspaceOverlays() {
     t,
     prefs,
     toggleWatchlist,
-    updateFilters,
     isWatched,
     canShowSpecialBet,
     userPerformanceByLeague,
@@ -209,9 +208,8 @@ export default function WorkspaceOverlays() {
       <OnboardingCarousel
         leagueOptions={ELITE_LEAGUE_META}
         initialLeagueIds={selectedLeagueIds}
-        onComplete={({ leagueIds, markets }) => {
+        onComplete={(leagueIds) => {
           setSelectedLeagueIdsLimited(leagueIds);
-          updateFilters({ preferredMarkets: markets });
           void markOnboardingComplete().catch(() => {});
           // Today's matches then open by themselves, see useOpenToday.
         }}

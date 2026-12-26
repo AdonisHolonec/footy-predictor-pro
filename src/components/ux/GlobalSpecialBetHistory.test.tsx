@@ -90,7 +90,7 @@ describe("GlobalSpecialBetHistory", () => {
     // The section now opens on the Combo tab, and each product owns its own empty
     // copy: a single "nothing saved" line would be a claim neither tab can make,
     // since neither tab has seen the other's rows.
-    await waitFor(() => expect(screen.getByText("Nu ai încă niciun bilet Combo salvat.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Nu ai încă niciun bilet combinat salvat.")).toBeTruthy());
   });
 
   it("keeps status and price readable without opening the item", async () => {
@@ -265,7 +265,7 @@ describe("GlobalSpecialBetHistory", () => {
       render(<GlobalSpecialBetHistory canUseGlobalSpecialBet />);
 
     // The shape is part of the overview line, readable without opening anything.
-    expect(await screen.findByText(/Combo · 5/)).toBeTruthy();
+    expect(await screen.findByText(/Combinat · 5/)).toBeTruthy();
       expect(screen.getByText(/Sistem 3\/5/)).toBeTruthy();
       expect(screen.getByText(/Sistem 4\/5/)).toBeTruthy();
       expect(screen.getByText(/Sistem 5\/5/)).toBeTruthy();
