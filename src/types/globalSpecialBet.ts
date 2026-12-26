@@ -114,6 +114,15 @@ export type GlobalSpecialBetSelection = {
   probability: number | null;
   status: GlobalSpecialBetStatus;
   settled_at: string | null;
+  /**
+   * What happened in the match as of the last sync, added when tickets are listed. Shown
+   * beside the pick, never used to grade it: that is `status`.
+   */
+  result?: {
+    status: string | null;
+    score: { home: number | null; away: number | null };
+    marketTotals: { cornersTotal?: number; shotsTotal?: number; shotsOnTargetTotal?: number };
+  } | null;
 };
 
 /** A row of `special_bets`. */

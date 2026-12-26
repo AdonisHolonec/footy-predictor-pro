@@ -7,7 +7,7 @@ import SectionHeader from "../../design-system/SectionHeader";
 import SegmentedControl from "../../design-system/SegmentedControl";
 import Skeleton from "../../design-system/Skeleton";
 import StatTile from "../../design-system/StatTile";
-import GlobalSpecialBetSelectionRow from "./GlobalSpecialBetSelectionRow";
+import TicketLegs from "./TicketLegs";
 import { useGlobalSpecialBet } from "../../hooks/useGlobalSpecialBet";
 import {
   describeTicketShape,
@@ -410,16 +410,13 @@ export default function GlobalSpecialBetSection({
 
           {/* Chronological, not by rank: while the bet runs the list is a
               timeline, and the leg being played now should not sit last. */}
-          <ul className="mt-1 divide-y divide-[var(--fp-border)]">
-            {live.selections.map((selection) => (
-              <GlobalSpecialBetSelectionRow
-                key={selection.id}
-                selection={selection}
-                fixtureIndex={fixtureIndex}
-                underway={isUnderwaySelection(selection, live.nowMs)}
-              />
-            ))}
-          </ul>
+          <TicketLegs
+            key={state.bet.id}
+            selections={live.selections}
+            fixtureIndex={fixtureIndex}
+            isUnderway={(selection) => isUnderwaySelection(selection, live.nowMs)}
+            className="mt-1"
+          />
         </div>
       )}
     </>

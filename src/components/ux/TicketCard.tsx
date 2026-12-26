@@ -3,7 +3,7 @@ import { useLocale } from "../../context/LocaleContext";
 import Badge from "../../design-system/Badge";
 import StatusIcon, { normalizeStatus, statusA11yKey } from "../icons/StatusIcon";
 import OutcomeMarks from "../match/OutcomeMarks";
-import GlobalSpecialBetSelectionRow from "./GlobalSpecialBetSelectionRow";
+import TicketLegs from "./TicketLegs";
 import type { GlobalSpecialBet } from "../../types/globalSpecialBet";
 import {
   describeTicketOutcome,
@@ -130,16 +130,12 @@ export default function TicketCard({ bet, when, betDay, expanded, onToggle, fixt
           {bet.selections.length === 0 ? (
             noLegs
           ) : (
-            <ul className="divide-y divide-[var(--fp-border)] border-t border-[var(--fp-border)]">
-              {bet.selections.map((selection) => (
-                <GlobalSpecialBetSelectionRow
-                  key={selection.id ?? `${selection.fixture_id}-${selection.selection}`}
-                  selection={selection}
-                  fixtureIndex={fixtureIndex}
-                  deciding={isDecidingSelection(bet.status, selection)}
-                />
-              ))}
-            </ul>
+            <TicketLegs
+              selections={bet.selections}
+              fixtureIndex={fixtureIndex}
+              isDeciding={(selection) => isDecidingSelection(bet.status, selection)}
+              className="border-t border-[var(--fp-border)]"
+            />
           )}
         </div>
       )}

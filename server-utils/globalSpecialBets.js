@@ -362,7 +362,7 @@ export function consumerHistoryWindowStart(now = Date.now()) {
  * cut is `consumerHistoryWindowStart`, and the rule is enforced in Postgres,
  * before the page is cut — see the `.or()` below for why that matters.
  *
- * Two queries, never N+1: one page of tickets, then their legs in one `.in()`.
+ * Never N+1: one page of tickets, then their legs and those matches' results, one `.in()` each.
  */
 export async function listPublishedGlobalBets({
   limit = PUBLISHED_GLOBAL_PAGE_SIZE,
@@ -411,23 +411,7 @@ export async function listPublishedGlobalBets({
   if (error) throw error;
   if (!bets?.length) return { bets: [] };
 
-  const { data: selections, error: selError } = await supabase
-    .from(SELECTIONS_TABLE)
-    .select("*")
-    .in(
-      "special_bet_id",
-      bets.map((b) => b.id)
-    )
-    .order("kickoff_at", { ascending: true });
-  if (selError) throw selError;
-
-  const byBetId = new Map();
-  for (const selection of selections || []) {
-    if (!byBetId.has(selection.special_bet_id)) byBetId.set(selection.special_bet_id, []);
-    byBetId.get(selection.special_bet_id).push(selection);
-  }
-
-  return { bets: bets.map((b) => ({ ...b, selections: byBetId.get(b.id) || [] })) };
+  return { bets: await withSelections(supabase, bets) };
 }
 
 /**
@@ -807,23 +791,7 @@ export async function listGlobalSpecialBets({
   if (error) throw error;
   if (!bets?.length) return { bets: [] };
 
-  const { data: selections, error: selError } = await supabase
-    .from(SELECTIONS_TABLE)
-    .select("*")
-    .in(
-      "special_bet_id",
-      bets.map((b) => b.id)
-    )
-    .order("kickoff_at", { ascending: true });
-  if (selError) throw selError;
-
-  const byBetId = new Map();
-  for (const selection of selections || []) {
-    if (!byBetId.has(selection.special_bet_id)) byBetId.set(selection.special_bet_id, []);
-    byBetId.get(selection.special_bet_id).push(selection);
-  }
-
-  return { bets: bets.map((b) => ({ ...b, selections: byBetId.get(b.id) || [] })) };
+  return { bets: await withSelections(supabase, bets) };
 }
 
 /**
@@ -837,6 +805,45 @@ export const FIXTURE_STATE_SELECT =
   "fixture_id, match_status, score_home, score_away, " +
   "corners_total, shots_total, shots_on_target_total, " +
   "legacy_market_results:raw_payload->marketResults";
+
+/** The same facts without the document, for reading: a page of tickets can hold 160 matches. */
+const FIXTURE_RESULT_SELECT =
+  "fixture_id, match_status, score_home, score_away, corners_total, shots_total, shots_on_target_total";
+
+/**
+ * A page of tickets with their legs, each leg beside what happened in its match as of the
+ * last sync. `result` is display only: whether the leg came in is its own `status`, written
+ * by settlement. A failed result read leaves the tickets whole, without the counts.
+ */
+async function withSelections(supabase, bets) {
+  const { data: selections, error } = await supabase
+    .from(SELECTIONS_TABLE)
+    .select("*")
+    .in(
+      "special_bet_id",
+      bets.map((b) => b.id)
+    )
+    .order("kickoff_at", { ascending: true });
+  if (error) throw error;
+
+  let results = new Map();
+  try {
+    results = await loadFixtureStates(
+      supabase,
+      (selections || []).map((s) => s.fixture_id),
+      FIXTURE_RESULT_SELECT
+    );
+  } catch (err) {
+    console.warn("[special-bets] match results unavailable", err?.message || err);
+  }
+
+  const byBetId = new Map();
+  for (const selection of selections || []) {
+    if (!byBetId.has(selection.special_bet_id)) byBetId.set(selection.special_bet_id, []);
+    byBetId.get(selection.special_bet_id).push({ ...selection, result: results.get(Number(selection.fixture_id)) ?? null });
+  }
+  return bets.map((b) => ({ ...b, selections: byBetId.get(b.id) || [] }));
+}
 
 /** The totals a selection can settle against, in the key names settlement reads. */
 const TOTAL_KEYS = Object.freeze(["cornersTotal", "shotsTotal", "shotsOnTargetTotal"]);
@@ -877,11 +884,11 @@ export function fixtureStateFromRow(row) {
  * Fixture state for the selections of the bets being settled: status, score and
  * the official totals, keyed by fixture id. One query for all fixtures, as before.
  */
-export async function loadFixtureStates(supabase, fixtureIds) {
+export async function loadFixtureStates(supabase, fixtureIds, select = FIXTURE_STATE_SELECT) {
   const ids = [...new Set((fixtureIds || []).map((id) => Number(id)))].filter(Number.isFinite);
   if (ids.length === 0) return new Map();
 
-  const { data, error } = await supabase.from(HISTORY_TABLE).select(FIXTURE_STATE_SELECT).in("fixture_id", ids);
+  const { data, error } = await supabase.from(HISTORY_TABLE).select(select).in("fixture_id", ids);
   if (error) throw error;
 
   const byFixtureId = new Map();
