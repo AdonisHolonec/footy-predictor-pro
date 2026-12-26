@@ -24,6 +24,8 @@ type Props = {
    * the plan visible at every width (navigation step 4).
    */
   tier?: UserTier | null;
+  /** Present only for administrators: the way back to the panel. */
+  onOpenAdmin?: () => void;
 };
 
 /** The same tier inks the plan card uses (tokens.css), as a 2px ring. */
@@ -62,7 +64,8 @@ export default function AccountMenu({
   onLogout,
   email,
   unseenNotifications = 0,
-  tier = null
+  tier = null,
+  onOpenAdmin
 }: Props) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
@@ -193,6 +196,16 @@ export default function AccountMenu({
                 </li>
               );
             })}
+            {onOpenAdmin ? (
+              <li>
+                <button type="button" onClick={onOpenAdmin} className={`${rowClass} font-semibold text-[var(--fp-text)]`}>
+                  <svg aria-hidden="true" className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                    <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" />
+                  </svg>
+                  <span className="flex-1">{t("shell.adminPanel")}</span>
+                </button>
+              </li>
+            ) : null}
         </ul>
 
         <div className="mt-3 border-t border-[var(--fp-border)] pt-3">

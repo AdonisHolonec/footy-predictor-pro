@@ -1,5 +1,6 @@
 import { statusTone } from "./globalSpecialBetView";
 import type { GlobalSpecialBetStatus } from "../types/globalSpecialBet";
+import { GLOBAL_VARIANTS, type GlobalVariant } from "../services/globalTicketAdminService";
 
 /**
  * Presentation helpers for Admin → Betting → Global Bets.
@@ -98,7 +99,7 @@ export function describeLifecycle(ticket: {
 }): { label: string; tone: "success" | "warning" | "neutral" } {
   if (ticket.settledAt) return { label: "Închis", tone: "neutral" };
   if (ticket.publishedAt) return { label: "Publicat", tone: "success" };
-  return { label: "Draft", tone: "warning" };
+  return { label: "Nepublicat", tone: "warning" };
 }
 
 /* ──────────────────────────────── odds buckets ──────────────────────────── */
@@ -204,6 +205,15 @@ export function startOfWeekKey(nowMs: number): string {
 
 export function startOfMonthKey(nowMs: number): string {
   return `${bucharestDateKey(nowMs).slice(0, 7)}-01`;
+}
+
+/** Today's tickets, one slot per size, in the order they are built. */
+export function missingTodayVariants(
+  tickets: readonly { betDate: string; variant: number }[],
+  nowMs: number
+): GlobalVariant[] {
+  const today = bucharestDateKey(nowMs);
+  return GLOBAL_VARIANTS.filter((v) => !tickets.some((t) => t.betDate === today && Number(t.variant) === v));
 }
 
 /* ────────────────────────────────── the KPI ─────────────────────────────── */

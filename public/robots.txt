@@ -1,5 +1,6 @@
 User-agent: *
 Disallow: /workspace
+Disallow: /admin
 Disallow: /login
 
 Sitemap: https://footy-predictor-pro.vercel.app/sitemap.xml

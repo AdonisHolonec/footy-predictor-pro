@@ -225,70 +225,109 @@ describe("loading and empty", () => {
     resolve([]);
   });
 
-  it("shows an empty state when no Global tickets exist", async () => {
+  it("offers today's three slots when no ticket exists", async () => {
     render(<AdminGlobalBetsPanel />);
-    expect(await screen.findByText("Niciun bilet Global")).toBeTruthy();
+    expect(await screen.findByText("Niciun bilet din zilele trecute.")).toBeTruthy();
+    for (const size of [3, 5, 8]) {
+      expect(within(screen.getByTestId(`today-${size}`)).getByText("Nu există încă")).toBeTruthy();
+    }
+  });
+
+  it("draws no slots when the list never arrived: an unread day is not an empty one", async () => {
+    fetchGlobalTickets.mockRejectedValue(new GlobalTicketAdminError("boom", 500, null));
+    render(<AdminGlobalBetsPanel />);
+    await screen.findByRole("button", { name: "Reîncearcă" });
+    expect(screen.queryByTestId("today-tickets")).toBeNull();
   });
 });
 
-describe("variant selector", () => {
-  it("offers exactly the variants the backend builds, and no System option", async () => {
-    render(<AdminGlobalBetsPanel />);
-    await screen.findByText("Niciun bilet Global");
+describe("today's tickets", () => {
+  /** 12:00 in Bucharest, so "today" is not on an edge. */
+  const TODAY = "2026-09-16";
+  const built = (variant: number, o: Record<string, unknown> = {}) => ({
+    available: true,
+    created: true,
+    duplicate: false,
+    ticket: ticket({ id: `t-${variant}`, betDate: TODAY, variant }),
+    candidatesAvailable: 12,
+    fixturesConsidered: 40,
+    leaguesConsidered: 6,
+    ...o
+  });
+  const draft = (variant: number) => ticket({ id: `t-${variant}`, betDate: TODAY, variant });
+  const slot = (variant: number) => within(screen.getByTestId(`today-${variant}`));
 
-    const select = screen.getByLabelText("Variantă") as HTMLSelectElement;
-    expect([...select.options].map((o) => o.value)).toEqual(["3", "5", "8"]);
-    // A System option must not be offerable: the backend refuses bet_kind
-    // "system", so an option that cannot succeed is worse than no option.
-    // Scoped to the SELECT — the panel's own prose contains "de sistem".
-    expect([...select.options].some((o) => /sistem/i.test(o.textContent || ""))).toBe(false);
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(Date.parse("2026-09-16T09:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("offers exactly the sizes the backend builds, and no System option", async () => {
+    render(<AdminGlobalBetsPanel />);
+    const today = await screen.findByTestId("today-tickets");
+    expect(within(today).getAllByRole("listitem")).toHaveLength(3);
+    expect(today.textContent).not.toMatch(/sistem/i);
   });
 
-  it("sends only the chosen variant — never leagues, a user or selections", async () => {
-    generateGlobalTicket.mockResolvedValue({
-      available: true,
-      created: true,
-      duplicate: false,
-      ticket: ticket({ variant: 5 }),
-      candidatesAvailable: 12,
-      fixturesConsidered: 40,
-      leaguesConsidered: 6
-    });
+  it("sends only the chosen size — never leagues, a user or selections", async () => {
+    generateGlobalTicket.mockResolvedValue(built(5));
     render(<AdminGlobalBetsPanel />);
-    await screen.findByText("Niciun bilet Global");
-
-    fireEvent.change(screen.getByLabelText("Variantă"), { target: { value: "5" } });
-    fireEvent.click(screen.getByRole("button", { name: /Generează/ }));
+    await screen.findByTestId("today-tickets");
+    fireEvent.click(slot(5).getByRole("button"));
 
     await waitFor(() => expect(generateGlobalTicket).toHaveBeenCalled());
-    // One argument, and it is the variant. The eligibility universe is the
+    // One argument, and it is the size. The eligibility universe is the
     // server's; the client has no way to express an opinion about it.
-    expect(generateGlobalTicket.mock.calls[0]).toEqual([5]);
+    expect(generateGlobalTicket.mock.calls).toEqual([[5]]);
   });
-});
 
-describe("generation outcomes", () => {
-  it("reports a successful draft and reloads the list", async () => {
-    generateGlobalTicket.mockResolvedValue({
-      available: true,
-      created: true,
-      duplicate: false,
-      ticket: ticket(),
-      candidatesAvailable: 12,
-      fixturesConsidered: 40,
-      leaguesConsidered: 6
-    });
-    fetchGlobalTickets.mockResolvedValueOnce([]).mockResolvedValueOnce([ticket()]);
+  it("creates all the missing ones in order, one at a time, and publishes none of them", async () => {
+    const pending: Array<(v: unknown) => void> = [];
+    generateGlobalTicket.mockImplementation(() => new Promise((r) => pending.push(r)));
+    fetchGlobalTickets.mockResolvedValueOnce([]).mockResolvedValueOnce([draft(3), draft(5), draft(8)]);
+    const onChanged = vi.fn();
+    render(<AdminGlobalBetsPanel onChanged={onChanged} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Creează-le pe toate" }));
 
+    // Each ticket avoids the matches of the ones before it, so the next request waits.
+    for (const size of [3, 5, 8]) {
+      await waitFor(() => expect(generateGlobalTicket).toHaveBeenLastCalledWith(size));
+      expect(generateGlobalTicket).toHaveBeenCalledTimes([3, 5, 8].indexOf(size) + 1);
+      pending.shift()!(built(size));
+    }
+    expect(await screen.findByText(/Creat: 3 meciuri, 5 meciuri, 8 meciuri/)).toBeTruthy();
+    expect(slot(8).getByText(/nepublicat încă/)).toBeTruthy();
+    expect(publishGlobalTicket).not.toHaveBeenCalled();
+    expect(onChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps going past a size that cannot be built, and says which and why", async () => {
+    generateGlobalTicket.mockImplementation(async (size: number) =>
+      size === 8
+        ? {
+            available: false,
+            poolState: "insufficient_candidates",
+            variant: 8,
+            required: 8,
+            candidatesAvailable: 6,
+            fixturesConsidered: 30,
+            leaguesConsidered: 4,
+            rejected: {}
+          }
+        : built(size)
+    );
+    fetchGlobalTickets.mockResolvedValueOnce([]).mockResolvedValueOnce([draft(3), draft(5)]);
     render(<AdminGlobalBetsPanel />);
-    await screen.findByText("Niciun bilet Global");
-    fireEvent.click(screen.getByRole("button", { name: /Generează/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Creează-le pe toate" }));
 
-    expect(await screen.findByText(/Bilet Global creat ca draft din 40 meciuri și 6 ligi/)).toBeTruthy();
-    expect(await screen.findByText("Draft")).toBeTruthy();
+    // Never a downgrade offer: the 8 that was asked for stays the subject.
+    expect(await screen.findByText(/Biletul de 8 meciuri nu se poate face acum: doar 6/)).toBeTruthy();
+    expect(screen.getByText(/Creat: 3 meciuri, 5 meciuri/)).toBeTruthy();
+    expect(slot(8).getByText("Nu există încă")).toBeTruthy();
   });
 
-  it("distinguishes an un-backfilled pool from a merely thin one", async () => {
+  it("tells a day with nothing calculated from a merely thin one", async () => {
     generateGlobalTicket.mockResolvedValue({
       available: false,
       poolState: "no_populated_predictions",
@@ -300,47 +339,44 @@ describe("generation outcomes", () => {
       rejected: {}
     });
     render(<AdminGlobalBetsPanel />);
-    await screen.findByText("Niciun bilet Global");
-    fireEvent.click(screen.getByRole("button", { name: /Generează/ }));
-
-    // The action is "run the backfill", and the copy has to say so.
-    expect(await screen.findByText(/Backfill-ul istoric nu a fost rulat/)).toBeTruthy();
+    await screen.findByTestId("today-tickets");
+    fireEvent.click(slot(3).getByRole("button"));
+    expect(await screen.findByText(/Niciun meci viitor nu are încă pronosticuri/)).toBeTruthy();
   });
 
-  it("explains an insufficient pool with the count that was required", async () => {
-    generateGlobalTicket.mockResolvedValue({
-      available: false,
-      poolState: "insufficient_candidates",
-      variant: 8,
-      required: 8,
-      candidatesAvailable: 6,
-      fixturesConsidered: 30,
-      leaguesConsidered: 4,
-      rejected: { probabilityBelowFloor: 12 }
-    });
+  it("reports an existing ticket as already there rather than as a failure", async () => {
+    generateGlobalTicket.mockResolvedValue(built(3, { created: false, duplicate: true }));
     render(<AdminGlobalBetsPanel />);
-    await screen.findByText("Niciun bilet Global");
-    fireEvent.click(screen.getByRole("button", { name: /Generează/ }));
-
-    // Never a downgrade offer: the 8 that was asked for stays the subject.
-    expect(await screen.findByText(/Doar 6 selecții.*sunt necesare 8/)).toBeTruthy();
+    await screen.findByTestId("today-tickets");
+    fireEvent.click(slot(3).getByRole("button"));
+    expect(await screen.findByText(/exista deja pentru azi/)).toBeTruthy();
   });
 
-  it("reports an existing ticket as a duplicate rather than a failure", async () => {
-    generateGlobalTicket.mockResolvedValue({
-      available: true,
-      created: false,
-      duplicate: true,
-      ticket: ticket(),
-      candidatesAvailable: 12,
-      fixturesConsidered: 40,
-      leaguesConsidered: 6
-    });
+  it("publishes all of them only after the consequences were confirmed", async () => {
+    fetchGlobalTickets.mockResolvedValue([draft(3), draft(5), draft(8)]);
+    publishGlobalTicket.mockResolvedValue(ticket());
     render(<AdminGlobalBetsPanel />);
-    await screen.findByText("Niciun bilet Global");
-    fireEvent.click(screen.getByRole("button", { name: /Generează/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Publică-le pe toate" }));
+    expect(screen.getByText(/Nu se mai pot retrage/)).toBeTruthy();
+    expect(publishGlobalTicket).not.toHaveBeenCalled();
 
-    expect(await screen.findByText(/Există deja un bilet Global/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Da, publică-le" }));
+    expect(await screen.findByText(/3 bilete publicate/)).toBeTruthy();
+    expect(publishGlobalTicket.mock.calls).toEqual([["t-3"], ["t-5"], ["t-8"]]);
+  });
+
+  it("counts honestly when publishing stops halfway", async () => {
+    fetchGlobalTickets.mockResolvedValue([draft(3), draft(5), draft(8)]);
+    publishGlobalTicket
+      .mockResolvedValueOnce(ticket())
+      .mockRejectedValueOnce(new GlobalTicketAdminError("boom", 500, null));
+    render(<AdminGlobalBetsPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Publică-le pe toate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Da, publică-le" }));
+
+    expect(await screen.findByText(/^Bilet publicat/)).toBeTruthy();
+    expect(screen.getByText(/Nu am putut contacta serverul/)).toBeTruthy();
+    expect(publishGlobalTicket).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -349,10 +385,10 @@ describe("ticket rendering and details", () => {
     fetchGlobalTickets.mockResolvedValue([ticket()]);
     render(<AdminGlobalBetsPanel />);
 
-    expect(await screen.findByText("Combo 3")).toBeTruthy();
-    expect(screen.getByText("Draft")).toBeTruthy();
-    expect(screen.getByText("2026-09-05")).toBeTruthy();
-    expect(screen.getByText(/Cotă totală 2\.42/)).toBeTruthy();
+    expect((await screen.findByTestId("ticket-category")).textContent).toBe("Cota 2+");
+    expect(screen.getByText("Nepublicat")).toBeTruthy();
+    expect(screen.getByText(/^5 septembrie/)).toBeTruthy();
+    expect(screen.getByText(/Cota totală 2\.42/)).toBeTruthy();
   });
 
   it("marks a published ticket and offers no publish control for it", async () => {
@@ -370,7 +406,7 @@ describe("ticket rendering and details", () => {
 
     expect(await screen.findByText("Arsenal – Chelsea")).toBeTruthy();
     expect(screen.getByText("Leeds – Everton")).toBeTruthy();
-    expect(screen.getAllByText("Over 2.5").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Peste 2.5 goluri").length).toBeGreaterThan(0);
     // The projection is a server concern and must never surface here.
     expect(screen.queryByText(/ticket_candidates|valueEngine|raw_payload/)).toBeNull();
   });
@@ -387,7 +423,7 @@ describe("publishing", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Publică" }));
 
     await waitFor(() => expect(publishGlobalTicket).toHaveBeenCalledWith("bet-1"));
-    expect(await screen.findByText(/vizibil pentru utilizatorii autentificați/)).toBeTruthy();
+    expect(await screen.findByText(/Utilizatorii îl văd acum/)).toBeTruthy();
   });
 
   it("surfaces an already-published conflict without inventing a failure", async () => {
@@ -425,7 +461,7 @@ describe("error states", () => {
     render(<AdminGlobalBetsPanel />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Reîncearcă" }));
-    expect(await screen.findByText("Combo 3")).toBeTruthy();
+    expect(await screen.findByTestId("ticket-category")).toBeTruthy();
   });
 });
 
@@ -514,8 +550,8 @@ describe("selection status", () => {
     render(<AdminGlobalBetsPanel />);
     await open();
 
-    const won = (await screen.findByText("Arsenal – Chelsea")).closest("tr") as HTMLElement;
-    const lost = screen.getByText("Leeds – Everton").closest("tr") as HTMLElement;
+    const won = (await screen.findByText("Arsenal – Chelsea")).closest("li") as HTMLElement;
+    const lost = screen.getByText("Leeds – Everton").closest("li") as HTMLElement;
     expect(within(won).getByText("Câștigat")).toBeTruthy();
     expect(within(lost).getByText("Pierdut")).toBeTruthy();
   });
@@ -533,7 +569,7 @@ describe("selection status", () => {
     render(<AdminGlobalBetsPanel />);
     await open();
 
-    const pending = (await screen.findByText("Leeds – Everton")).closest("tr") as HTMLElement;
+    const pending = (await screen.findByText("Leeds – Everton")).closest("li") as HTMLElement;
     expect(within(pending).getByText("În așteptare")).toBeTruthy();
   });
 
@@ -544,7 +580,7 @@ describe("selection status", () => {
     render(<AdminGlobalBetsPanel />);
     await open();
 
-    const row = (await screen.findByText("Arsenal – Chelsea")).closest("tr") as HTMLElement;
+    const row = (await screen.findByText("Arsenal – Chelsea")).closest("li") as HTMLElement;
     // Anchored to the SETTLEMENT cell specifically: the fixture-state cell in the
     // same row also renders "—" when the match is unknown, and the two absences
     // mean different things.
@@ -559,9 +595,8 @@ describe("selection status", () => {
     await open();
 
     expect(await screen.findByText("Arsenal – Chelsea")).toBeTruthy();
-    expect(screen.getAllByText("Premier League").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Over 2.5").length).toBeGreaterThan(0);
-    expect(screen.getByText("Rezultat")).toBeTruthy();
+    expect(screen.getAllByText(/^Premier League · cota 1\.85/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Peste 2.5 goluri").length).toBeGreaterThan(0);
   });
 });
 
@@ -594,13 +629,13 @@ describe("category is a price, not a leg count", () => {
   it("still states the leg count, separately from the price", async () => {
     fetchGlobalTickets.mockResolvedValue([ticket({ variant: 3, totalOdds: 16.08 })]);
     render(<AdminGlobalBetsPanel />);
-    expect(await screen.findByText(/2 selecții \(Combo 3\)/)).toBeTruthy();
+    expect(await screen.findByText(/Cota totală 16\.08 · 2 meciuri/)).toBeTruthy();
   });
 
   it("falls back to the leg count when the price cannot place the ticket", async () => {
     fetchGlobalTickets.mockResolvedValue([ticket({ variant: 3, totalOdds: null })]);
     render(<AdminGlobalBetsPanel />);
-    expect((await screen.findByTestId("ticket-category")).textContent).toContain("Combo 3");
+    expect((await screen.findByTestId("ticket-category")).textContent).toContain("3 meciuri");
   });
 });
 
@@ -689,7 +724,7 @@ describe("won-ticket counters", () => {
     render(<AdminGlobalBetsPanel />);
     await screen.findByTestId("global-bets-kpi");
 
-    fireEvent.click(screen.getByRole("button", { name: "Publică" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publică biletul de 3 meciuri" }));
     await waitFor(() => expect(publishGlobalTicket).toHaveBeenCalled());
 
     // The second fetch has not resolved: the card must still be mounted.
@@ -720,7 +755,7 @@ describe("fixture status and score", () => {
     render(<AdminGlobalBetsPanel />);
     await open();
 
-    const row = (await screen.findByText("Liverpool – Fulham")).closest("tr") as HTMLElement;
+    const row = (await screen.findByText("Liverpool – Fulham")).closest("li") as HTMLElement;
     await waitFor(() => expect(within(row).getByTestId("fixture-score").textContent).toContain("2 – 1"));
     expect(within(row).getByTestId("fixture-state").textContent).toContain("FT");
     expect(within(row).getByText("Câștigat")).toBeTruthy();
@@ -734,7 +769,7 @@ describe("fixture status and score", () => {
     render(<AdminGlobalBetsPanel />);
     await open();
 
-    const row = (await screen.findByText("Liverpool – Fulham")).closest("tr") as HTMLElement;
+    const row = (await screen.findByText("Liverpool – Fulham")).closest("li") as HTMLElement;
     await waitFor(() => expect(within(row).getByTestId("fixture-score").textContent).toContain("1 – 1"));
     expect(within(row).getByTestId("fixture-state").textContent).toContain("FT");
     expect(within(row).getByText("Pierdut")).toBeTruthy();
@@ -750,7 +785,7 @@ describe("fixture status and score", () => {
     render(<AdminGlobalBetsPanel />);
     await open();
 
-    const row = (await screen.findByText("Leeds – Everton")).closest("tr") as HTMLElement;
+    const row = (await screen.findByText("Leeds – Everton")).closest("li") as HTMLElement;
     await waitFor(() => expect(within(row).getByTestId("fixture-state").textContent).toContain("2H 67'"));
     expect(within(row).getByTestId("fixture-score").textContent).toContain("0 – 0");
     expect(within(row).getByText("În așteptare")).toBeTruthy();
@@ -766,7 +801,7 @@ describe("fixture status and score", () => {
     render(<AdminGlobalBetsPanel />);
     await open();
 
-    const row = (await screen.findByText("Roma – Lazio")).closest("tr") as HTMLElement;
+    const row = (await screen.findByText("Roma – Lazio")).closest("li") as HTMLElement;
     await waitFor(() => expect(within(row).getByTestId("fixture-state").textContent).toContain("NS"));
     expect(within(row).queryByTestId("fixture-score")).toBeNull();
     expect(row.textContent).not.toContain("0 – 0");
@@ -780,7 +815,7 @@ describe("fixture status and score", () => {
     render(<AdminGlobalBetsPanel />);
     await open();
 
-    const row = (await screen.findByText("Ajax – PSV")).closest("tr") as HTMLElement;
+    const row = (await screen.findByText("Ajax – PSV")).closest("li") as HTMLElement;
     await waitFor(() => expect(within(row).getByTestId("fixture-state-unknown")).toBeTruthy());
     expect(within(row).queryByTestId("fixture-score")).toBeNull();
     expect(row.textContent).not.toContain("FT");
@@ -797,7 +832,7 @@ describe("fixture status and score", () => {
     render(<AdminGlobalBetsPanel />);
     await open();
 
-    const row = (await screen.findByText("Porto – Benfica")).closest("tr") as HTMLElement;
+    const row = (await screen.findByText("Porto – Benfica")).closest("li") as HTMLElement;
     await waitFor(() => expect(within(row).getByTestId("fixture-state-unknown")).toBeTruthy());
     expect(within(row).getByText("Pierdut")).toBeTruthy();
     expect(await screen.findByTestId("fixtures-unavailable")).toBeTruthy();
@@ -819,8 +854,8 @@ describe("fixture status and score", () => {
     render(<AdminGlobalBetsPanel />);
     await open();
 
-    const a = (await screen.findByText("Liverpool – Fulham")).closest("tr") as HTMLElement;
-    const b = screen.getByText("Leeds – Everton").closest("tr") as HTMLElement;
+    const a = (await screen.findByText("Liverpool – Fulham")).closest("li") as HTMLElement;
+    const b = screen.getByText("Leeds – Everton").closest("li") as HTMLElement;
     await waitFor(() => expect(within(a).getByTestId("fixture-score").textContent).toContain("3 – 0"));
     expect(within(b).getByTestId("fixture-score").textContent).toContain("1 – 4");
   });

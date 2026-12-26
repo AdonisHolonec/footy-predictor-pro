@@ -48,7 +48,8 @@ type ProfileRow = {
   ultra_trial_activated_at?: string | null;
 };
 
-type ManagedProfile = {
+/** One account as the admin sees it. */
+export type ManagedProfile = {
   userId: string;
   email?: string | null;
   role: "user" | "admin";
@@ -57,6 +58,7 @@ type ManagedProfile = {
   favoriteLeagues: number[];
   isBlocked: boolean;
   warmPredictUsage?: { usageDay: string; warm: number; predict: number };
+  createdAt?: string | null;
 };
 
 function sanitizeLeagueIds(values: number[]) {
@@ -684,6 +686,7 @@ function useAuthState() {
     }
     type AdminRow = ProfileRow & {
       email?: string | null;
+      created_at?: string | null;
       warmPredictUsage?: { usageDay: string; warm: number; predict: number };
     };
     const rows = (json.items as AdminRow[] | null) ?? [];
@@ -695,6 +698,7 @@ function useAuthState() {
       subscriptionExpiresAt: row.subscription_expires_at ?? null,
       favoriteLeagues: sanitizeLeagueIds(row.favorite_leagues ?? []),
       isBlocked: Boolean(row.is_blocked),
+      createdAt: row.created_at ?? null,
       warmPredictUsage:
         row.warmPredictUsage &&
         typeof row.warmPredictUsage.warm === "number" &&

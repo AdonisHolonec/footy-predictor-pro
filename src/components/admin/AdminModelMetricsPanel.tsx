@@ -56,14 +56,14 @@ export function AdminModelMetricsPanel({ accessToken, days = 45 }: AdminModelMet
 
   return (
     <section className="rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-4 shadow-fp-sm md:p-6">
-      <div className="mb-4 flex items-center justify-between gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-accent-hover)]">Model metrics</h2>
           <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">
             window {days}d · {metrics?.nProb ?? 0} settled cu probabilităţi
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {mlStatus && (
             <div className="hidden font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text)] sm:block">
               cal · {mlStatus.calibrationMaps ?? 0} · stk · {mlStatus.activeStackerWeights ?? 0} · elo · {mlStatus.eloTeams ?? 0}

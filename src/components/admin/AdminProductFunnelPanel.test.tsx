@@ -37,27 +37,27 @@ describe("AdminProductFunnelPanel", () => {
     fetchProductFunnel.mockResolvedValue(SUMMARY);
     render(<AdminProductFunnelPanel />);
     expect(fetchProductFunnel).toHaveBeenCalledWith(30);
-    const funnel = await screen.findByRole("list", { name: "Discovery funnel" });
-    expect(funnel.textContent).toContain("Match opened");
+    const funnel = await screen.findByRole("list", { name: "De la meci la urmărire" });
+    expect(funnel.textContent).toContain("Au deschis un meci");
     expect(funnel.textContent).toContain("40");
-    expect(funnel.textContent).toContain("50% of previous");
-    expect(funnel.textContent).toContain("25% of previous");
-    expect(funnel.textContent).toContain("13% of first");
+    expect(funnel.textContent).toContain("50% din pasul anterior");
+    expect(funnel.textContent).toContain("25% din pasul anterior");
+    expect(funnel.textContent).toContain("13% din primul pas");
   });
 
   it("lists every event with totals, and an event nobody did reads as zero", async () => {
     fetchProductFunnel.mockResolvedValue(SUMMARY);
     render(<AdminProductFunnelPanel />);
-    const row = await screen.findByRole("row", { name: /Ticket built/ });
+    const row = await screen.findByRole("row", { name: /Au făcut un bilet/ });
     expect(row.textContent).toContain("0");
-    expect(screen.getByRole("row", { name: /Match opened/ }).textContent).toContain("120");
+    expect(screen.getByRole("row", { name: /Au deschis un meci/ }).textContent).toContain("120");
   });
 
   it("switches the window and reloads", async () => {
     fetchProductFunnel.mockResolvedValue(SUMMARY);
     render(<AdminProductFunnelPanel />);
-    await screen.findByRole("list", { name: "Discovery funnel" });
-    fireEvent.click(screen.getByRole("button", { name: "7 days" }));
+    await screen.findByRole("list", { name: "De la meci la urmărire" });
+    fireEvent.click(screen.getByRole("button", { name: "7 zile" }));
     await waitFor(() => expect(fetchProductFunnel).toHaveBeenLastCalledWith(7));
   });
 
@@ -68,7 +68,7 @@ describe("AdminProductFunnelPanel", () => {
       funnels: []
     });
     render(<AdminProductFunnelPanel />);
-    expect(await screen.findByText("No events recorded in this window yet")).toBeTruthy();
+    expect(await screen.findByText("Nimic înregistrat în această perioadă")).toBeTruthy();
   });
 
 });

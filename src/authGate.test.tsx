@@ -50,15 +50,18 @@ vi.mock("./pages/AdminDashboard", () => {
   return { default: AdminDashboardMock };
 });
 
+import { rememberAdminInApp } from "./components/admin/app/adminNav";
 import { AuthGate } from "./RootRouter";
 
-function gateTree() {
+function gateTree(path = "/workspace") {
   return (
-    <MemoryRouter initialEntries={["/workspace"]}>
+    <MemoryRouter initialEntries={[path]}>
       {/* The dashboards are lazy(), exactly as RootRouter loads them. */}
       <Suspense fallback={<div data-testid="suspense">loading</div>}>
         <Routes>
           <Route path="/workspace" element={<AuthGate />} />
+          <Route path="/workspace/:view" element={<AuthGate />} />
+          <Route path="/admin" element={<AuthGate area="admin" />} />
           <Route path="/login" element={<div data-testid="login">login page</div>} />
         </Routes>
       </Suspense>
@@ -66,8 +69,8 @@ function gateTree() {
   );
 }
 
-function renderGate() {
-  return render(gateTree());
+function renderGate(path?: string) {
+  return render(gateTree(path));
 }
 
 function setState(next: Partial<typeof authState>) {
@@ -80,6 +83,7 @@ const SESSION = { access_token: "token-A" };
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   mounts.dash = 0;
   mounts.admin = 0;
 });
@@ -265,15 +269,17 @@ describe("AuthGate - placeholder role is not authoritative", () => {
       adminResolved,
       // Account switch: the user object is gone for a moment, then a different id arrives unresolved.
       { session: SESSION, user: null, authStatus: "profile-pending" },
-      { session: SESSION, user: { ...USER, id: "u-2" }, authStatus: "profile-pending" }
+      { session: SESSION, user: { ...USER, id: "u-2" }, authStatus: "profile-pending" },
+      { session: SESSION, user: { ...USER, id: "u-2" }, authStatus: "authenticated" }
     ]);
     expect(await screen.findByTestId("dash")).toBeTruthy();
+    expect(mounts.admin).toBe(1);
     expect(screen.queryByTestId("admin")).toBeNull();
   });
 
   test("an account switch without an intermediate null user never inherits the previous role", async () => {
+    // Still on /admin with an unread profile: neither the panel nor a guess, just a wait.
     await sequence([adminResolved, { session: SESSION, user: { ...USER, id: "u-2" }, authStatus: "profile-pending" }]);
-    expect(await screen.findByTestId("dash")).toBeTruthy();
     expect(screen.queryByTestId("admin")).toBeNull();
   });
 
@@ -292,5 +298,44 @@ describe("AuthGate - placeholder role is not authoritative", () => {
     await sequence([adminResolved, { session: SESSION, user: { ...ADMIN, isBlocked: true }, authStatus: "authenticated" }]);
     expect(screen.queryByTestId("admin")).toBeNull();
     expect(screen.queryByTestId("dash")).toBeNull();
+  });
+});
+
+describe("AuthGate - the panel and the app are two places", () => {
+  const admin = { session: SESSION, user: ADMIN, authStatus: "authenticated" };
+
+  test("an admin who chose the app stays in it, also after a reload", async () => {
+    rememberAdminInApp(true);
+    setState(admin);
+    renderGate();
+    expect(await screen.findByTestId("dash")).toBeTruthy();
+    expect(screen.queryByTestId("admin")).toBeNull();
+  });
+
+  test("a link to a page inside the app opens that page for an admin", async () => {
+    setState(admin);
+    renderGate("/workspace/tickets");
+    expect(await screen.findByTestId("dash")).toBeTruthy();
+  });
+
+  test("a user who types /admin lands in the app", async () => {
+    setState({ session: SESSION, user: USER, authStatus: "authenticated" });
+    renderGate("/admin");
+    expect(await screen.findByTestId("dash")).toBeTruthy();
+    expect(mounts.admin).toBe(0);
+  });
+
+  test("reloading /admin waits for the profile instead of leaving", async () => {
+    setState({ session: SESSION, user: USER, authStatus: "profile-pending" });
+    renderGate("/admin");
+    expect(screen.queryByTestId("dash")).toBeNull();
+    expect(screen.queryByTestId("admin")).toBeNull();
+    expect(screen.queryByTestId("login")).toBeNull();
+  });
+
+  test("signed out, /admin asks for a sign-in", () => {
+    setState({ authStatus: "no-session" });
+    renderGate("/admin");
+    expect(screen.getByTestId("login")).toBeTruthy();
   });
 });

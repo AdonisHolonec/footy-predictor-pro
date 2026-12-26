@@ -10,7 +10,7 @@ import type { IpSignal, ReferralAdminRow, ReferralState } from "../../services/r
  * often screen-shared, and a table that renders a hundred addresses at once turns
  * every screenshot into an export.
  *
- * "IP MATCH" IS NOT "FRAUD". The label says what was observed, never what it means:
+ * "SAME ADDRESS" IS NOT "FRAUD". The label says what was observed, never what it means:
  * carrier-grade NAT, offices and student halls put unrelated people behind one
  * address, and a reviewer who reads a verdict where there is only a signal will act
  * on it. Nothing here is styled as an alarm.
@@ -26,18 +26,18 @@ const STATE_TONE: Record<ReferralState, "neutral" | "accent" | "success" | "dang
 };
 
 const STATE_LABEL: Record<ReferralState, string> = {
-  attributed: "Attributed",
-  qualified: "Qualified",
-  rewarded: "Rewarded",
-  expired: "Expired",
-  rejected: "Rejected",
-  reversed: "Reversed"
+  attributed: "Înscris",
+  qualified: "Condiție îndeplinită",
+  rewarded: "Bonus dat",
+  expired: "Expirată",
+  rejected: "Respinsă",
+  reversed: "Anulată"
 };
 
 const IP_LABEL: Record<IpSignal, string> = {
-  match: "IP match detected",
-  different: "Different IP",
-  unavailable: "No IP recorded"
+  match: "Aceeași adresă",
+  different: "Adrese diferite",
+  unavailable: "Necunoscută"
 };
 
 const IP_TONE: Record<IpSignal, "neutral" | "warning"> = {
@@ -57,11 +57,11 @@ function shortDate(value: string | null): string {
  * What the inviter actually earned, which is NOT the same as the referral's state.
  *
  * A capped referral is `rewarded` — the invitee was paid — while the inviter earned
- * nothing. Showing "Rewarded" in both columns would quietly misreport the cap.
+ * nothing. Showing "Bonus dat" in both columns would quietly misreport the cap.
  */
 function inviterRewardLabel(row: ReferralAdminRow): { label: string; tone: "success" | "neutral" | "warning" } {
-  if (row.inviterRewardedAt) return { label: `+${row.inviterGrant?.days ?? 5}d`, tone: "success" };
-  if (row.inviterCapped) return { label: "Capped (+0)", tone: "warning" };
+  if (row.inviterRewardedAt) return { label: `+${row.inviterGrant?.days ?? 5} zile`, tone: "success" };
+  if (row.inviterCapped) return { label: "Maxim atins (+0)", tone: "warning" };
   return { label: "—", tone: "neutral" };
 }
 
@@ -80,33 +80,33 @@ export default function AdminReferralsTable({ rows, busyIds, onOpenDetail, onRet
     <div className="overflow-x-auto">
       <table className="w-full min-w-[62rem] text-left text-sm">
         <caption className="sr-only">
-          Referral attributions with their qualification, reward and reversal status
+          Invitațiile, cu starea și bonusurile lor
         </caption>
         <thead>
           <tr className="border-b border-white/10 text-xs uppercase tracking-wide opacity-70">
             <th scope="col" className="py-2 pr-3">
-              State
+              Stare
             </th>
             <th scope="col" className="py-2 pr-3">
-              Inviter
+              Cine a invitat
             </th>
             <th scope="col" className="py-2 pr-3">
-              Invitee
+              Cine s-a înscris
             </th>
             <th scope="col" className="py-2 pr-3">
-              Qualified
+              Condiție îndeplinită
             </th>
             <th scope="col" className="py-2 pr-3">
-              Reward
+              Bonus dat
             </th>
             <th scope="col" className="py-2 pr-3">
-              Inviter earned
+              Câștigul celui care a invitat
             </th>
             <th scope="col" className="py-2 pr-3">
-              IP signal
+              Adresa de internet
             </th>
             <th scope="col" className="py-2">
-              Actions
+              Ce poți face
             </th>
           </tr>
         </thead>
@@ -121,7 +121,7 @@ export default function AdminReferralsTable({ rows, busyIds, onOpenDetail, onRet
                   {row.unrewarded ? (
                     <div className="mt-1">
                       {/* The operational queue: earned, not delivered. */}
-                      <StatusBadge tone="warning" label="Earned, not delivered" />
+                      <StatusBadge tone="warning" label="Bonus nedat" />
                     </div>
                   ) : null}
                 </td>
@@ -148,9 +148,9 @@ export default function AdminReferralsTable({ rows, busyIds, onOpenDetail, onRet
                       size="sm"
                       variant="secondary"
                       onClick={() => onOpenDetail(row)}
-                      aria-label={`View referral details for ${row.idShort}`}
+                      aria-label={`Detaliile invitației ${row.idShort}`}
                     >
-                      Details
+                      Detalii
                     </Button>
                     {row.unrewarded ? (
                       <Button
@@ -159,9 +159,9 @@ export default function AdminReferralsTable({ rows, busyIds, onOpenDetail, onRet
                         loading={busy}
                         disabled={busy}
                         onClick={() => onRetry(row)}
-                        aria-label={`Retry the reward for referral ${row.idShort}`}
+                        aria-label={`Dă bonusul pentru invitația ${row.idShort}`}
                       >
-                        Retry reward
+                        Dă bonusul
                       </Button>
                     ) : null}
                     {row.state === "rewarded" ? (
@@ -170,9 +170,9 @@ export default function AdminReferralsTable({ rows, busyIds, onOpenDetail, onRet
                         variant="secondary"
                         disabled={busy}
                         onClick={() => onReverse(row)}
-                        aria-label={`Reverse the reward for referral ${row.idShort}`}
+                        aria-label={`Anulează invitația ${row.idShort}`}
                       >
-                        Reverse
+                        Anulează
                       </Button>
                     ) : null}
                   </div>

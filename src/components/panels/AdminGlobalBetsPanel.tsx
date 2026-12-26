@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Banner, Button, Card, EmptyState, ErrorState, SectionHeader, Skeleton } from "../../design-system";
+import { Badge, Banner, Button, Card, ErrorState, SectionHeader, Skeleton } from "../../design-system";
 import {
   GLOBAL_VARIANTS,
   GlobalTicketAdminError,
@@ -12,17 +12,22 @@ import {
   type GlobalVariant
 } from "../../services/globalTicketAdminService";
 import {
+  bucharestDateKey,
   describeLifecycle,
   describeSettlement,
+  missingTodayVariants,
   oddsBucketLabel,
   summarizeWonGlobalTickets,
   type GlobalBetsKpi
 } from "../../utils/adminGlobalBetsView";
 import { fetchFixtureStates, normalizeFixtureIds, type FixtureState } from "../../services/fixtureStateService";
 import { describeFixture } from "../../utils/fixtureStateView";
+import { legPickLabel, teamsOfLabel } from "../../utils/globalSpecialBetView";
+import { useLocale } from "../../context/LocaleContext";
+import { dayLabel } from "../admin/app/adminView";
 
 /**
- * Admin → Betting → Global Bets.
+ * Admin → Bilete.
  *
  * The FIRST production surface for Global Tickets. A Global Ticket is the
  * product's own ticket: built from every league the model has predicted, owned
@@ -57,21 +62,22 @@ type Status = "idle" | "loading" | "generating" | "publishing";
 /**
  * How many legs the generator builds. A SIZE, not a price.
  *
- * Still "Combo N" and deliberately so: this labels the control that chooses
+ * Named by the matches it holds: this labels the slot that builds
  * `variant`, a smallint the database constrains to (3,5,8) and checks against
  * the selection count. The card's category headline is the ODDS bucket, read
  * from `total_odds`; the two are never swapped, because an eight-leg ticket at
  * short prices and a three-leg ticket at long ones are the same size and
  * completely different bets.
  */
-const VARIANT_LABEL: Record<number, string> = { 3: "Combo 3", 5: "Combo 5", 8: "Combo 8" };
+const VARIANT_LABEL: Record<number, string> = { 3: "3 meciuri", 5: "5 meciuri", 8: "8 meciuri" };
+const variantLabel = (variant: number) => VARIANT_LABEL[variant] || `${variant} meciuri`;
 
 /** Server error code -> what an operator should read. No server prose reaches the screen. */
 const ERROR_COPY: Record<string, string> = {
-  invalid_variant: "Varianta cerută nu este disponibilă.",
-  unsupported_bet_kind: "Biletele Sistem nu sunt încă disponibile pentru Global Bets.",
+  invalid_variant: "Mărimea cerută nu este disponibilă.",
+  unsupported_bet_kind: "Biletele de tip sistem nu sunt disponibile.",
   already_published: "Biletul a fost deja publicat.",
-  not_global: "Biletul nu este un bilet Global.",
+  not_global: "Biletul nu este unul al aplicației.",
   not_found: "Biletul nu a fost găsit.",
   missing_id: "Lipsește identificatorul biletului."
 };
@@ -192,7 +198,7 @@ function WonTicketsKpi({ kpi }: { kpi: GlobalBetsKpi }) {
 
   return (
     <Card className="p-4" data-testid="global-bets-kpi">
-      <h3 className="font-display text-xs font-semibold uppercase tracking-wider text-[var(--fp-text-muted)]">
+      <h3 className="font-display text-[length:var(--fp-section)] font-bold">
         Bilete câștigate
       </h3>
       {/* A definition list, matching the threshold breakdown below: these are the
@@ -204,9 +210,9 @@ function WonTicketsKpi({ kpi }: { kpi: GlobalBetsKpi }) {
             <dd className="font-display text-2xl font-semibold text-[var(--fp-text)]">
               {window.complete ? window.count : `≥ ${window.count}`}
             </dd>
-            <dt className="text-xs text-[var(--fp-text-muted)]">{label}</dt>
+            <dt className="text-sm text-[var(--fp-text-muted)]">{label}</dt>
             {!window.complete && (
-              <dd className="mt-1 text-[11px] text-[var(--fp-text-muted)]">
+              <dd className="mt-1 text-sm text-[var(--fp-text-muted)]">
                 Lista afișată nu acoperă intervalul complet (din {window.since}).
               </dd>
             )}
@@ -215,18 +221,18 @@ function WonTicketsKpi({ kpi }: { kpi: GlobalBetsKpi }) {
       </dl>
 
       <div className="mt-4 border-t border-[var(--fp-border)] pt-3">
-        <div className="text-[11px] text-[var(--fp-text-muted)]">
+        <div className="text-sm text-[var(--fp-text-muted)]">
           {/* Stated, not implied: these thresholds nest, so a Cota 8+ winner is
               counted in all three rows. Without this line the three numbers look
               like a partition and an operator would add them up. */}
-          Praguri cumulative — un bilet Cota 8+ este numărat și la 4+ și la 2+. Luna aceasta.
+          Luna aceasta, după cotă. Un bilet cu cota 8+ este numărat și la 4+ și la 2+.
         </div>
         {/* Bounded width: at 1440 an unconstrained justify-between row throws the
             label and its number to opposite edges of the card, and the pair stops
             reading as one fact. */}
         <dl className="mt-2 max-w-sm space-y-1">
           {kpi.monthByOddsThreshold.map((bucket) => (
-            <div key={bucket.id} className="flex items-center justify-between text-xs" data-testid={`kpi-${bucket.id}`}>
+            <div key={bucket.id} className="flex items-center justify-between text-sm" data-testid={`kpi-${bucket.id}`}>
               <dt className="text-[var(--fp-text-muted)]">{bucket.label}</dt>
               <dd className="font-mono font-semibold text-[var(--fp-text)]">{bucket.count} câștigate</dd>
             </div>
@@ -250,12 +256,14 @@ function TicketCard({
   ticket: GlobalTicket;
   expanded: boolean;
   onToggle: () => void;
-  onPublish: () => void;
+  /** Absent where the page already offers publishing for this ticket. */
+  onPublish?: () => void;
   publishing: boolean;
   fixtureStates: Map<number, FixtureState>;
   fixturesLoading: boolean;
   fixturesUnavailable: boolean;
 }) {
+  const { t } = useLocale();
   return (
     <Card className="p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -265,34 +273,32 @@ function TicketCard({
                 highest threshold this ticket clears, so a 16.08 ticket reads
                 "Cota 8+" rather than carrying three overlapping badges. A ticket
                 priced under 2.00 gets no bucket and falls back to its size. */}
-            <span className="font-display text-sm font-semibold text-[var(--fp-text)]" data-testid="ticket-category">
-              {oddsBucketLabel(ticket.totalOdds) || VARIANT_LABEL[ticket.variant] || `Combo ${ticket.variant}`}
+            <span className="font-display text-base font-semibold text-[var(--fp-text)]" data-testid="ticket-category">
+              {oddsBucketLabel(ticket.totalOdds) || variantLabel(ticket.variant)}
             </span>
             <TicketSettlementBadge status={ticket.status} />
             <TicketStateBadge ticket={ticket} />
-            <Badge tone="neutral">{ticket.betDate}</Badge>
+            <Badge tone="neutral">{dayLabel(Date.parse(`${ticket.betDate}T12:00:00`), Date.now())}</Badge>
           </div>
-          <div className="mt-1 text-xs text-[var(--fp-text-muted)]">
+          <div className="mt-1 text-sm text-[var(--fp-text-muted)]">
             {/* Size stays stated, and stays separate from the price above:
                 `selections.length` is what the ticket holds, `variant` is what
                 the database promised it would hold, and the schema makes them
                 equal. Naming both is how the card keeps "how many legs" and
                 "what it pays" from collapsing into one word again. */}
-            Cotă totală {formatOdds(ticket.totalOdds)} · {ticket.selections.length}{" "}
-            {ticket.selections.length === 1 ? "selecție" : "selecții"} (
-            {VARIANT_LABEL[ticket.variant] || `Combo ${ticket.variant}`}) · creat {formatDate(ticket.createdAt)}
+            Cota totală {formatOdds(ticket.totalOdds)} · {variantLabel(ticket.selections.length)}
           </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={onToggle} aria-expanded={expanded}>
+          <Button variant="ghost" onClick={onToggle} aria-expanded={expanded}>
             {expanded ? "Ascunde" : "Detalii"}
           </Button>
           {/* Publishing is the only state change this panel can make, and only
               from draft. A published ticket offers no control at all rather than
               a disabled one that invites a second click. */}
-          {!ticket.publishedAt && (
-            <Button size="sm" onClick={onPublish} disabled={publishing}>
+          {!ticket.publishedAt && onPublish && (
+            <Button onClick={onPublish} disabled={publishing}>
               {publishing ? "Se publică…" : "Publică"}
             </Button>
           )}
@@ -300,65 +306,52 @@ function TicketCard({
       </div>
 
       {expanded && (
-        <div className="mt-3 overflow-x-auto border-t border-[var(--fp-border)] pt-3">
+        <div className="mt-3 border-t border-[var(--fp-border)] pt-3">
           {ticket.selections.length === 0 ? (
-            <p className="text-xs text-[var(--fp-text-muted)]">Nicio selecție stocată.</p>
+            <p className="text-sm text-[var(--fp-text-muted)]">Nicio selecție stocată.</p>
           ) : (
-            // min-w widened with the new column so the existing overflow-x
-            // wrapper scrolls the table instead of squeezing team names.
-            <table className="w-full min-w-[660px] text-left text-xs">
-              <thead className="text-[var(--fp-text-muted)]">
-                <tr>
-                  <th className="pb-2 pr-3 font-semibold">Meci</th>
-                  {/* The real fixture, kept adjacent to the match and far from
-                      "Rezultat": one is the scoreboard, the other is the bet. */}
-                  <th className="pb-2 pr-3 font-semibold">Stare meci</th>
-                  <th className="pb-2 pr-3 font-semibold">Ligă</th>
-                  <th className="pb-2 pr-3 font-semibold">Selecție</th>
-                  <th className="pb-2 pr-3 font-semibold">Cotă</th>
-                  <th className="pb-2 pr-3 font-semibold">Probabilitate</th>
-                  <th className="pb-2 font-semibold">Rezultat</th>
-                </tr>
-              </thead>
-              <tbody className="text-[var(--fp-text)]">
-                {ticket.selections.map((s) => (
-                  <tr key={`${s.fixtureId}-${s.selection}`} className="border-t border-[var(--fp-border)]">
+            <ul className="divide-y divide-[var(--fp-border)]">
+              {ticket.selections.map((s) => (
+                <li key={`${s.fixtureId}-${s.selection}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-3">
+                  <div className="min-w-0">
+                    {/* The pick in the same words users read on the published ticket. */}
+                    <p className="text-base font-semibold text-[var(--fp-text)]">
+                      {legPickLabel(s, teamsOfLabel(s.fixtureLabel), t)}
+                    </p>
                     {/* The stored snapshot, never a fresh join: the names a bet
                         was built from are part of what was bet. */}
-                    <td className="py-2 pr-3">{s.fixtureLabel || `#${s.fixtureId}`}</td>
-                    <td className="py-2 pr-3">
-                      <FixtureStateCell state={fixtureStates.get(Number(s.fixtureId))} loading={fixturesLoading} />
-                    </td>
-                    <td className="py-2 pr-3">{s.leagueName || s.leagueId}</td>
-                    <td className="py-2 pr-3">{s.selection}</td>
-                    <td className="py-2 pr-3">{formatOdds(s.odds)}</td>
-                    <td className="py-2 pr-3">
-                      {s.probability == null ? "—" : `${(s.probability * 100).toFixed(1)}%`}
-                    </td>
+                    <p className="text-sm text-[var(--fp-text)]">{s.fixtureLabel || `#${s.fixtureId}`}</p>
+                    <p className="text-sm text-[var(--fp-text-muted)]">
+                      {s.leagueName || s.leagueId} · cota {formatOdds(s.odds)}
+                      {s.probability == null ? "" : ` · șansă ${Math.round(s.probability * 100)}%`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {/* Two facts side by side, never fused: the scoreboard, then the bet. */}
+                    <FixtureStateCell state={fixtureStates.get(Number(s.fixtureId))} loading={fixturesLoading} />
                     {/* The LEG's own settlement, never inferred from the ticket's
                         and never from the fixture having finished. A finished
                         match says nothing about whether this pick came in, and a
                         lost ticket still contains won legs. When the row carries
                         no status we model, it says so instead of guessing. */}
-                    <td className="py-2">
-                      <SelectionSettlementCell status={s.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    <SelectionSettlementCell status={s.status} />
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
           {/* Stated once per ticket, not per row: the request was made and came
               back with nothing. Saying so is the honest alternative to leaving
               eight dashes that look like a rendering bug. */}
           {fixturesUnavailable && (
-            <p className="mt-2 text-[11px] text-[var(--fp-text-muted)]" data-testid="fixtures-unavailable">
+            <p className="mt-2 text-sm text-[var(--fp-text-muted)]" data-testid="fixtures-unavailable">
               Starea meciurilor este indisponibilă momentan. Rezultatele selecțiilor rămân cele înregistrate.
             </p>
           )}
-          <div className="mt-3 text-[11px] text-[var(--fp-text-muted)]">
-            Model {ticket.modelVersion || "—"} · sursă {ticket.betSource}
-            {ticket.publishedAt ? ` · publicat ${formatDate(ticket.publishedAt)}` : ""}
+          <div className="mt-3 text-sm text-[var(--fp-text-muted)]">
+            Creat {formatDate(ticket.createdAt)}
+            {ticket.publishedAt ? ` · publicat ${formatDate(ticket.publishedAt)}` : ""} · model{" "}
+            {ticket.modelVersion || "—"}
           </div>
         </div>
       )}
@@ -366,12 +359,146 @@ function TicketCard({
   );
 }
 
-export default function AdminGlobalBetsPanel() {
+/**
+ * Today's three slots: what exists, what is missing and what still waits.
+ *
+ * Creating and publishing stay two separate steps on purpose. A ticket is seen
+ * by nobody until it is published, and publishing cannot be undone.
+ */
+function TodayTickets({
+  tickets,
+  missing,
+  busy,
+  creating,
+  publishingId,
+  onCreate,
+  onPublish,
+  onOpen
+}: {
+  tickets: GlobalTicket[];
+  missing: GlobalVariant[];
+  busy: boolean;
+  creating: GlobalVariant | null;
+  publishingId: string | null;
+  onCreate: (variants: GlobalVariant[]) => void;
+  onPublish: (tickets: GlobalTicket[]) => void;
+  onOpen: (ticket: GlobalTicket) => void;
+}) {
+  const drafts = tickets.filter((ticket) => !ticket.publishedAt);
+  const [asking, setAsking] = useState(false);
+
+  return (
+    <Card padding="lg" data-testid="today-tickets">
+      <SectionHeader
+        title="Biletele de azi"
+        description={
+          missing.length
+            ? "Creează-le, uită-te peste ele, apoi publică-le."
+            : drafts.length
+              ? "Sunt gata. Utilizatorii le văd abia după ce le publici."
+              : "Toate sunt publicate. Nu mai ai nimic de făcut azi."
+        }
+      />
+      <ul className="mt-4 divide-y divide-[var(--fp-border)]">
+        {GLOBAL_VARIANTS.map((variant) => {
+          const ticket = tickets.find((t) => Number(t.variant) === variant);
+          return (
+            <li key={variant} data-testid={`today-${variant}`} className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+              <div className="min-w-0">
+                <p className="text-base font-semibold text-[var(--fp-text)]">{variantLabel(variant)}</p>
+                <p className="text-sm text-[var(--fp-text-muted)]">
+                  {ticket
+                    ? `Cota totală ${formatOdds(ticket.totalOdds)} · ${ticket.publishedAt ? "publicat" : "nepublicat încă"}`
+                    : "Nu există încă"}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {ticket ? (
+                  <>
+                    <Button variant="ghost" onClick={() => onOpen(ticket)} aria-label={`Vezi biletul de ${variantLabel(variant)}`}>
+                      Vezi
+                    </Button>
+                    {ticket.publishedAt ? (
+                      <TicketSettlementBadge status={ticket.status} />
+                    ) : (
+                      <Button
+                        variant="secondary"
+                        loading={publishingId === ticket.id}
+                        disabled={busy}
+                        onClick={() => onPublish([ticket])}
+                        aria-label={`Publică biletul de ${variantLabel(variant)}`}
+                      >
+                        Publică
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    loading={creating === variant}
+                    disabled={busy}
+                    onClick={() => onCreate([variant])}
+                    aria-label={`Creează biletul de ${variantLabel(variant)}`}
+                  >
+                    Creează
+                  </Button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {asking && drafts.length > 1 ? (
+        <div className="mt-4 rounded-[var(--fp-radius-sm)] bg-[var(--fp-accent-muted)] p-3">
+          <p className="text-base">
+            Publici {drafts.length} bilete? Nu se mai pot retrage, iar cine are notificările pornite primește un anunț pentru
+            fiecare.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button
+              disabled={busy}
+              onClick={() => {
+                setAsking(false);
+                onPublish(drafts);
+              }}
+            >
+              Da, publică-le
+            </Button>
+            <Button variant="secondary" onClick={() => setAsking(false)}>
+              Renunță
+            </Button>
+          </div>
+        </div>
+      ) : (
+        (missing.length > 1 || drafts.length > 1) && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {missing.length > 1 && (
+              <Button loading={creating !== null} disabled={busy} onClick={() => onCreate(missing)}>
+                {missing.length === GLOBAL_VARIANTS.length ? "Creează-le pe toate" : `Creează-le pe cele ${missing.length} care lipsesc`}
+              </Button>
+            )}
+            {missing.length <= 1 && drafts.length > 1 && (
+              <Button disabled={busy} onClick={() => setAsking(true)}>
+                Publică-le pe toate
+              </Button>
+            )}
+          </div>
+        )
+      )}
+    </Card>
+  );
+}
+
+/** Older tickets shown before "Arată mai multe". */
+const HISTORY_STEP = 6;
+
+export default function AdminGlobalBetsPanel({ onChanged }: { onChanged?: () => void }) {
   const [tickets, setTickets] = useState<GlobalTicket[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "info" | "success" | "warning"; text: string } | null>(null);
-  const [variant, setVariant] = useState<GlobalVariant>(3);
+  const [creating, setCreating] = useState<GlobalVariant | null>(null);
+  const [historyShown, setHistoryShown] = useState(HISTORY_STEP);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [publishingId, setPublishingId] = useState<string | null>(null);
 
@@ -461,13 +588,23 @@ export default function AdminGlobalBetsPanel() {
     setError(null);
     try {
       setTickets(await fetchGlobalTickets());
+      setHasLoadedOnce(true);
     } catch (err) {
       setError(errorCopy(err));
     } finally {
       setStatus("idle");
-      setHasLoadedOnce(true);
     }
   }, []);
+
+  /** After a write: the list updates in place, and an earlier message stays on screen. */
+  const reload = async () => {
+    try {
+      setTickets(await fetchGlobalTickets());
+    } catch (err) {
+      setError(errorCopy(err));
+    }
+    onChanged?.();
+  };
 
   useEffect(() => {
     void load();
@@ -482,52 +619,70 @@ export default function AdminGlobalBetsPanel() {
    */
   const describeUnavailable = (poolState: PoolState, candidatesAvailable: number, required: number) =>
     poolState === "no_populated_predictions"
-      ? "Niciun meci viitor nu are încă date de candidați. Backfill-ul istoric nu a fost rulat."
-      : `Doar ${candidatesAvailable} selecții îndeplinesc criteriile de siguranță — sunt necesare ${required}.`;
+      ? "Niciun meci viitor nu are încă pronosticuri pregătite. Încearcă după ce rulează calculul de dimineață."
+      : `Biletul de ${required} meciuri nu se poate face acum: doar ${candidatesAvailable} pronosticuri sunt destul de sigure.`;
 
-  const onGenerate = async () => {
+  /**
+   * Build the asked sizes one after another: each ticket avoids the matches the
+   * earlier ones used, so they cannot be requested at the same time. A size that
+   * cannot be built is explained and does not stop the others.
+   */
+  const onCreate = async (variants: GlobalVariant[]) => {
     setStatus("generating");
     setError(null);
     setNotice(null);
+    const built: number[] = [];
+    const problems: string[] = [];
+    let duplicate = false;
     try {
-      const result = await generateGlobalTicket(variant);
-      if (isUnavailable(result)) {
-        setNotice({
-          tone: "warning",
-          text: describeUnavailable(result.poolState, result.candidatesAvailable, result.required)
-        });
-        return;
+      for (const variant of variants) {
+        setCreating(variant);
+        const result = await generateGlobalTicket(variant);
+        if (isUnavailable(result)) {
+          problems.push(describeUnavailable(result.poolState, result.candidatesAvailable, result.required));
+          continue;
+        }
+        if (result.duplicate) duplicate = true;
+        else built.push(variant);
       }
-      setNotice({
-        tone: result.duplicate ? "info" : "success",
-        text: result.duplicate
-          ? "Există deja un bilet Global pentru această zi și variantă. L-am afișat pe cel existent."
-          : `Bilet Global creat ca draft din ${result.fixturesConsidered} meciuri și ${result.leaguesConsidered} ligi.`
-      });
-      setExpandedId(result.ticket.id);
-      await load();
     } catch (err) {
       setError(errorCopy(err));
-    } finally {
-      setStatus("idle");
     }
+    setCreating(null);
+    const said = [
+      built.length ? `Creat: ${built.map(variantLabel).join(", ")}. Uită-te peste ${built.length === 1 ? "el, apoi publică-l" : "ele, apoi publică-le"}.` : "",
+      duplicate ? "Un bilet de această mărime exista deja pentru azi." : "",
+      ...new Set(problems)
+    ].filter(Boolean);
+    if (said.length) setNotice({ tone: problems.length ? "warning" : duplicate ? "info" : "success", text: said.join(" ") });
+    if (built.length || duplicate) await reload();
+    setStatus("idle");
   };
 
-  const onPublish = async (id: string) => {
-    setPublishingId(id);
+  /** One request per ticket; the list is read again even when a later one fails. */
+  const onPublish = async (chosen: GlobalTicket[]) => {
     setStatus("publishing");
     setError(null);
     setNotice(null);
+    let published = 0;
     try {
-      await publishGlobalTicket(id);
-      setNotice({ tone: "success", text: "Bilet publicat. Este acum vizibil pentru utilizatorii autentificați." });
-      await load();
+      for (const ticket of chosen) {
+        setPublishingId(ticket.id);
+        await publishGlobalTicket(ticket.id);
+        published += 1;
+      }
     } catch (err) {
       setError(errorCopy(err));
-    } finally {
-      setPublishingId(null);
-      setStatus("idle");
     }
+    setPublishingId(null);
+    if (published) {
+      setNotice({
+        tone: "success",
+        text: published === 1 ? "Bilet publicat. Utilizatorii îl văd acum." : `${published} bilete publicate. Utilizatorii le văd acum.`
+      });
+      await reload();
+    }
+    setStatus("idle");
   };
 
   const busy = status === "generating" || status === "publishing";
@@ -540,81 +695,74 @@ export default function AdminGlobalBetsPanel() {
   */
   const kpi = useMemo(() => summarizeWonGlobalTickets(tickets, Date.now()), [tickets]);
 
+  const now = Date.now();
+  const today = bucharestDateKey(now);
+  const todays = tickets.filter((ticket) => ticket.betDate === today);
+  const older = tickets.filter((ticket) => ticket.betDate !== today);
+
+  const card = (ticket: GlobalTicket) => (
+    <TicketCard
+      key={ticket.id}
+      ticket={ticket}
+      expanded={expandedId === ticket.id}
+      onToggle={() => void onToggleDetails(ticket)}
+      onPublish={ticket.betDate === today ? undefined : () => void onPublish([ticket])}
+      publishing={publishingId === ticket.id}
+      fixtureStates={fixtureStates}
+      fixturesLoading={fixturesLoading && expandedId === ticket.id}
+      fixturesUnavailable={fixturesUnavailable && expandedId === ticket.id}
+    />
+  );
+  const openToday = todays.find((ticket) => ticket.id === expandedId);
+
   return (
-    <div className="space-y-4">
-      <SectionHeader
-        eyebrow="Betting"
-        title="Global Bets"
-        description="Bilete generate de sistem din întregul fond de predicții eligibile — independent de ligile sau filtrele contului tău."
-      />
+    <div className="space-y-5">
+      <SectionHeader as="h1" size="page" title="Bilete" description="Biletele aplicației, alese automat din cele mai sigure pronosticuri ale zilei." />
 
-      {/* Hidden until the first list arrives: a KPI that reads 0 and then jumps
-          to 12 is worse than one that appears a moment later. Every refresh after
-          that updates the numbers in place rather than removing the card. */}
-      {hasLoadedOnce && <WonTicketsKpi kpi={kpi} />}
-
-      <Card className="p-4">
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label htmlFor="gb-variant" className="mb-1 block text-xs font-semibold text-[var(--fp-text-muted)]">
-              Variantă
-            </label>
-            {/* Only the variants the backend actually builds. System tickets are
-                absent rather than disabled — an option that cannot succeed is
-                worse than no option. */}
-            <select
-              id="gb-variant"
-              value={variant}
-              onChange={(e) => setVariant(Number(e.target.value) as GlobalVariant)}
-              disabled={busy}
-              className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-card)] px-3 py-2 text-sm text-[var(--fp-text)]"
-            >
-              {GLOBAL_VARIANTS.map((v) => (
-                <option key={v} value={v}>
-                  {VARIANT_LABEL[v]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <Button onClick={onGenerate} disabled={busy}>
-            {status === "generating" ? "Se generează…" : "Generează bilet Global"}
-          </Button>
-        </div>
-        <p className="mt-3 text-xs text-[var(--fp-text-muted)]">
-          Serverul alege selecțiile. Biletul se creează ca <strong>draft</strong> și devine vizibil utilizatorilor
-          doar după publicare.
-        </p>
-      </Card>
-
-      {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
+      {notice && (
+        <Banner tone={notice.tone} live="status">
+          <span className="text-base">{notice.text}</span>
+        </Banner>
+      )}
       {error && <ErrorState title="Eroare" message={error} onRetry={() => void load()} retryLabel="Reîncearcă" />}
 
-      {status === "loading" ? (
+      {!hasLoadedOnce && status === "loading" && (
         <div className="space-y-3" data-testid="global-bets-loading">
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-24 w-full" />
         </div>
-      ) : tickets.length === 0 ? (
-        <EmptyState
-          title="Niciun bilet Global"
-          description="Generează primul bilet Global din fondul de predicții eligibile."
-        />
-      ) : (
-        <div className="space-y-3">
-          {tickets.map((ticket) => (
-            <TicketCard
-              key={ticket.id}
-              ticket={ticket}
-              expanded={expandedId === ticket.id}
-              onToggle={() => void onToggleDetails(ticket)}
-              onPublish={() => void onPublish(ticket.id)}
-              publishing={publishingId === ticket.id}
-              fixtureStates={fixtureStates}
-              fixturesLoading={fixturesLoading && expandedId === ticket.id}
-              fixturesUnavailable={fixturesUnavailable && expandedId === ticket.id}
-            />
-          ))}
-        </div>
+      )}
+
+      {/* Nothing below is drawn from a list that never arrived: "nu există încă"
+          would be a guess, and the buttons beside it would act on it. */}
+      {hasLoadedOnce && (
+        <>
+          <TodayTickets
+            tickets={todays}
+            missing={missingTodayVariants(tickets, now)}
+            busy={busy}
+            creating={creating}
+            publishingId={publishingId}
+            onCreate={(variants) => void onCreate(variants)}
+            onPublish={(chosen) => void onPublish(chosen)}
+            onOpen={(ticket) => void onToggleDetails(ticket)}
+          />
+          {openToday && card(openToday)}
+          <WonTicketsKpi kpi={kpi} />
+          <section aria-label="Bilete mai vechi" className="space-y-3">
+            <SectionHeader title="Bilete mai vechi" />
+            {older.length === 0 ? (
+              <p className="text-base text-[var(--fp-text-muted)]">Niciun bilet din zilele trecute.</p>
+            ) : (
+              older.slice(0, historyShown).map(card)
+            )}
+            {older.length > historyShown && (
+              <Button variant="secondary" onClick={() => setHistoryShown((n) => n + 3 * HISTORY_STEP)}>
+                Arată mai multe
+              </Button>
+            )}
+          </section>
+        </>
       )}
     </div>
   );
