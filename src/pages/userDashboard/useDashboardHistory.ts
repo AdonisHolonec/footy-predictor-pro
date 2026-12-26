@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { isClosedWithoutResult } from "../../../server-utils/unsettledVerdict.js";
 import { useHistorySync } from "../../hooks/useHistorySync";
 import type { HistoryEntry, HistoryStats, PerformanceLeagueBreakdown } from "../../types";
 import { isFinalMatchStatus } from "../../utils/cardMarketOutcome";
@@ -80,6 +81,8 @@ export function useDashboardHistory({
       return Boolean(item.probs?.[market === "shots" ? "shotsOnTarget" : "corners"]);
     };
     return history.filter((item) => {
+      // Nothing left to arrive: polling for it would repeat for as long as the page is open.
+      if (isClosedWithoutResult(item)) return false;
       if (item.validation === "pending") return true;
       if (!isFinalMatchStatus(item.status)) return false;
       const v = item.cardMarketValidations;

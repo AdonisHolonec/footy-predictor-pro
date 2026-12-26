@@ -931,6 +931,8 @@ export const ro: Dict = {
     loss: "Pierdut",
     pendingBadge: "În așteptare",
     outcomePush: "Miză returnată",
+    outcomeVoid: "Fără rezultat",
+    voidNote: "„Fără rezultat”: meciul nu s-a jucat până la capăt sau nu s-au publicat statisticile lui. Nu intră în socoteală.",
     outcomeHalfWin: "Câștigat pe jumătate",
     outcomeHalfLoss: "Pierdut pe jumătate",
     topPick: "Top pick:",

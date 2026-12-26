@@ -1,4 +1,5 @@
 import type { CardMarketValidations, PredictionRow, SettlementOutcome } from "../types";
+import { isClosedWithoutResult } from "../../server-utils/unsettledVerdict.js";
 import { deriveAlignedOuPick, deriveCardGoalsPick } from "./marketPicks";
 
 export type CardMarketId = "recommended" | "goals" | "corners" | "shots" | "cards";
@@ -100,7 +101,7 @@ export function outcomeTextClass(outcome: MarketOutcome): string {
   if (outcome === "loss" || outcome === "half_loss") return "text-[var(--fp-danger)]";
   // Push reads as "stake returned" — informational, neither success nor danger.
   if (outcome === "push") return "text-[var(--fp-text-muted)]";
-  if (outcome === "pending") return "text-[var(--fp-text-muted)]";
+  if (outcome === "pending" || outcome === "void") return "text-[var(--fp-text-muted)]";
   return "text-[var(--fp-text)]";
 }
 
@@ -110,6 +111,16 @@ export function outcomeTextClass(outcome: MarketOutcome): string {
  * falls back to live score / marketResults after FT.
  */
 export function resolveCardMarketOutcome(
+  marketId: CardMarketId,
+  row: PredictionRow,
+  stored?: CardMarketValidations | null
+): MarketOutcome {
+  const outcome = gradeCardMarket(marketId, row, stored);
+  // Waiting is only an answer while something can still arrive.
+  return outcome === "pending" && isClosedWithoutResult(row) ? "void" : outcome;
+}
+
+function gradeCardMarket(
   marketId: CardMarketId,
   row: PredictionRow,
   stored?: CardMarketValidations | null

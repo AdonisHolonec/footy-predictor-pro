@@ -98,3 +98,25 @@ describe("HistorySection on the light list projection", () => {
     expect(screen.queryByText(eitherLocale("emptyDayTitle"))).toBeNull();
   });
 });
+
+describe("a pick that will never get a result", () => {
+  const { voidNote, outcomeVoid } = ro.history as unknown as Record<string, string>;
+  const enCopy = en.history as unknown as Record<string, string>;
+  const old = (validation: string) =>
+    [
+      { id: 1, kickoff: "2026-08-17T18:00:00Z", status: "FT", teams: { home: "Rapid", away: "Farul" }, validation }
+    ] as unknown as Parameters<typeof HistorySection>[0]["history"];
+
+  it("says so on the row and explains it once, instead of waiting for ever", () => {
+    render(<HistorySection history={old("pending")} today="2026-08-17" />);
+    expect([voidNote, enCopy.voidNote]).toContain(screen.getByTestId("results-void").textContent);
+    const row = document.querySelector("li[data-match-row] [data-slot='verdict']");
+    expect([outcomeVoid, enCopy.outcomeVoid]).toContain(row?.textContent?.trim());
+    expect(screen.queryByTestId("results-pending")).toBeNull();
+  });
+
+  it("adds nothing on a day whose picks all have a result", () => {
+    render(<HistorySection history={old("win")} today="2026-08-17" />);
+    expect(screen.queryByTestId("results-void")).toBeNull();
+  });
+});
