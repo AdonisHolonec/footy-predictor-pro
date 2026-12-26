@@ -1,5 +1,6 @@
 import { StatTile } from "../../design-system";
 import Button from "../../design-system/Button";
+import { days as dayCount } from "./app/adminView";
 import { HistorySyncMonitor } from "./HistorySyncMonitor";
 import { useModelMetrics } from "./useModelMetrics";
 
@@ -58,91 +59,88 @@ export function AdminModelMetricsPanel({ accessToken, days = 45 }: AdminModelMet
     <section className="rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-4 shadow-fp-sm md:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-accent-hover)]">Model metrics</h2>
-          <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">
-            window {days}d · {metrics?.nProb ?? 0} settled cu probabilităţi
+          <p className="mt-1 text-sm text-[var(--fp-text-muted)]">
+            Ultimele {dayCount(days)} · {metrics?.nProb ?? 0} pronosticuri verificate
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {mlStatus && (
-            <div className="hidden font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text)] sm:block">
-              cal · {mlStatus.calibrationMaps ?? 0} · stk · {mlStatus.activeStackerWeights ?? 0} · elo · {mlStatus.eloTeams ?? 0}
+            <div className="hidden text-sm text-[var(--fp-text)] sm:block">
+              Calibrări: {mlStatus.calibrationMaps ?? 0} · echipe urmărite: {mlStatus.eloTeams ?? 0}
             </div>
           )}
           <button
             type="button"
             onClick={trainNow}
             disabled={training}
-            className="touch-manipulation rounded-lg border border-fp-success/25 bg-fp-success/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-success)] hover:bg-fp-success/15 disabled:cursor-not-allowed disabled:opacity-50"
-            title="Rulează acum agentul de antrenare ML (calibration + stacker) pe baza istoricului."
+            className="touch-manipulation min-h-9 rounded-lg border border-fp-success/25 bg-fp-success/10 px-3 py-1.5 text-sm font-semibold text-[var(--fp-success)] hover:bg-fp-success/15 disabled:cursor-not-allowed disabled:opacity-50"
+            title="Reface calibrarea modelului pe baza rezultatelor de până acum."
           >
-            {training ? "Training…" : "Train now"}
+            {training ? "Se antrenează…" : "Antrenează acum"}
           </button>
           <Button
             variant="secondary"
             size="sm"
             loading={refreshing}
             onClick={invalidate}
-            className="!min-h-0 !px-3 !py-1.5 !text-[10px] uppercase tracking-wide !text-[var(--fp-accent)]"
-            title="Invalidează cache-ul de calibrare/stacker/elo (le reîncarcă la următorul predict)"
+                        title="Modelul își recitește reglajele la următorul calcul."
           >
-            Refresh cache
+            Reîncarcă reglajele
           </Button>
           <button
             type="button"
             onClick={runHistorySyncNow}
             disabled={syncingHistoryNow}
-            className="touch-manipulation rounded-lg border border-fp-success/25 bg-fp-success/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-success)] hover:bg-fp-success/15 disabled:cursor-not-allowed disabled:opacity-50"
-            title="Rulează manual /api/history?sync=1 și reîncarcă monitorizarea."
+            className="touch-manipulation min-h-9 rounded-lg border border-fp-success/25 bg-fp-success/10 px-3 py-1.5 text-sm font-semibold text-[var(--fp-success)] hover:bg-fp-success/15 disabled:cursor-not-allowed disabled:opacity-50"
+            title="Caută acum rezultatele meciurilor terminate. Consumă apeluri API."
           >
-            {syncingHistoryNow ? "Syncing…" : "Run history sync"}
+            {syncingHistoryNow ? "Se actualizează…" : "Actualizează rezultatele"}
           </button>
           <Button
             variant="secondary"
             size="sm"
             loading={loading}
             onClick={() => void load()}
-            className="!min-h-0 !px-3 !py-1.5 !text-[10px] uppercase tracking-wide"
           >
-            Reload
+            Reîncarcă pagina
           </Button>
         </div>
       </div>
 
-      {err && <div className="mb-3 rounded-lg border border-fp-danger/25 bg-fp-danger/5 px-3 py-2 text-[11px] text-[var(--fp-danger)]">{err}</div>}
+      {err && <div className="mb-3 rounded-lg border border-fp-danger/25 bg-fp-danger/5 px-3 py-2 text-sm text-[var(--fp-danger)]">{err}</div>}
       {trainReport && (
         <div className="mb-3 rounded-lg border border-fp-success/35 bg-fp-success/10 px-3 py-2">
-          <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--fp-success)]">Last training run</div>
-          <div className="mt-1 grid grid-cols-1 gap-1 font-mono text-[10px] text-[var(--fp-accent)] sm:grid-cols-2">
-            <div>Mode: <span className="text-[var(--fp-text)]">{trainReport.mode || "all"}</span></div>
+          <div className="text-sm font-semibold text-[var(--fp-success)]">Ultima antrenare</div>
+          <div className="mt-1 grid grid-cols-1 gap-1 text-sm text-[var(--fp-accent)] sm:grid-cols-2">
+            <div>Mod: <span className="text-[var(--fp-text)]">{trainReport.mode || "all"}</span></div>
             <div>Model: <span className="text-[var(--fp-text)]">{trainReport.modelVersion || "—"}</span></div>
-            <div>Calibration: <span className="text-[var(--fp-text)]">{trainReport.calibrationRows || 0} rows · {trainReport.calibrationSummary || 0} maps</span></div>
-            <div>Stacker: <span className="text-[var(--fp-text)]">{trainReport.stackerRows || 0} rows · {trainReport.stackerSamples || 0} samples · {trainReport.stackerTrained || 0} weights</span></div>
+            <div>Calibrare: <span className="text-[var(--fp-text)]">{trainReport.calibrationRows || 0} rezultate · {trainReport.calibrationSummary || 0} reglaje</span></div>
+            <div>Combinare: <span className="text-[var(--fp-text)]">{trainReport.stackerRows || 0} rezultate · {trainReport.stackerSamples || 0} exemple · {trainReport.stackerTrained || 0} reglaje</span></div>
           </div>
-          <div className="mt-1 font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">
-            finished {trainReport.finishedAt ? new Date(trainReport.finishedAt).toLocaleString() : "—"}
+          <div className="mt-1 text-sm text-[var(--fp-text-muted)]">
+            terminată la {trainReport.finishedAt ? new Date(trainReport.finishedAt).toLocaleString("ro-RO") : "—"}
           </div>
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatTile label="Brier 1X2" value={brier != null ? brier.toFixed(4) : "—"} hint="lower = better" tone={healthTone(brier, 0.185, 0.205)} />
-        <StatTile label="LogLoss" value={logLoss != null ? logLoss.toFixed(4) : "—"} hint="multinomial CE" tone={healthTone(logLoss, 0.98, 1.05)} />
-        <StatTile label="ECE 1X2" value={ece != null ? `${ece.toFixed(2)}%` : "—"} hint="calibration gap" tone={healthTone(ece, 3, 6)} />
+        <StatTile label="Eroare (Brier)" value={brier != null ? brier.toFixed(4) : "—"} hint="mai mic e mai bine" tone={healthTone(brier, 0.185, 0.205)} />
+        <StatTile label="Eroare (LogLoss)" value={logLoss != null ? logLoss.toFixed(4) : "—"} hint="mai mic e mai bine" tone={healthTone(logLoss, 0.98, 1.05)} />
+        <StatTile label="Abaterea șanselor" value={ece != null ? `${ece.toFixed(2)}%` : "—"} hint="față de ce s-a întâmplat" tone={healthTone(ece, 3, 6)} />
         <StatTile
-          label="Pipeline"
-          value={(mlStatus?.calibrationMaps || 0) > 0 ? ((mlStatus?.activeStackerWeights || 0) > 0 ? "ML + CAL" : "CAL") : "DC only"}
+          label="Ce folosește modelul"
+          value={(mlStatus?.calibrationMaps || 0) > 0 ? ((mlStatus?.activeStackerWeights || 0) > 0 ? "Combinat și calibrat" : "Calibrat") : "Doar baza"}
           hint={mlStatus?.modelVersion || "—"}
           tone={(mlStatus?.activeStackerWeights || 0) > 0 ? "success" : (mlStatus?.calibrationMaps || 0) > 0 ? "accent" : "neutral"}
         />
       </div>
 
       {mlStatus?.seasonInfo && (
-        <div className="mt-3 rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 font-mono text-[10px] text-[var(--fp-text)]">
-          <span className="mr-3">Effective season: <span className="text-[var(--fp-text)]">{mlStatus.seasonInfo.effectiveSeason ?? "—"}</span></span>
-          <span className="mr-3">Inferred: <span className="text-[var(--fp-text)]">{mlStatus.seasonInfo.inferredSeason ?? "—"}</span></span>
+        <div className="mt-3 rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 text-sm text-[var(--fp-text)]">
+          <span className="mr-3">Sezon folosit: <span className="text-[var(--fp-text)]">{mlStatus.seasonInfo.effectiveSeason ?? "—"}</span></span>
+          <span className="mr-3">Dedus din dată: <span className="text-[var(--fp-text)]">{mlStatus.seasonInfo.inferredSeason ?? "—"}</span></span>
           <span className={mlStatus.seasonInfo.overrideActive ? "text-[var(--fp-warning)]" : "text-[var(--fp-success)]"}>
-            {mlStatus.seasonInfo.overrideActive ? "Override active" : "Auto season"}
+            {mlStatus.seasonInfo.overrideActive ? "Setat manual" : "Ales automat"}
           </span>
         </div>
       )}
@@ -161,18 +159,18 @@ export function AdminModelMetricsPanel({ accessToken, days = 45 }: AdminModelMet
       {metrics?.calibration1x2 && metrics.calibration1x2.length > 0 && (
         <div className="mt-5 rounded-xl border border-[var(--fp-border)] bg-[var(--fp-bg)] p-3">
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--fp-accent-hover)]">Calibration buckets</span>
-            <span className="font-mono text-[10px] text-[var(--fp-text-muted)]">confidence vs accuracy</span>
+            <span className="text-sm text-[var(--fp-accent-hover)]">Încrederea și realitatea</span>
+            <span className="text-sm text-[var(--fp-text-muted)]">cât am spus și cât a ieșit</span>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[380px] font-mono text-[10px] tabular-nums">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Încrederea și realitatea">
+            <table className="w-full min-w-[380px] text-sm tabular-nums">
               <thead className="text-left text-[var(--fp-text-muted)]">
                 <tr>
-                  <th className="py-1 pr-2">Bucket</th>
-                  <th className="py-1 pr-2 text-right">n</th>
-                  <th className="py-1 pr-2 text-right">Avg conf</th>
-                  <th className="py-1 pr-2 text-right">Accuracy</th>
-                  <th className="py-1 pr-2 text-right">Gap</th>
+                  <th className="py-1 pr-2">Interval</th>
+                  <th className="py-1 pr-2 text-right">Câte</th>
+                  <th className="py-1 pr-2 text-right">Am spus</th>
+                  <th className="py-1 pr-2 text-right">A ieșit</th>
+                  <th className="py-1 pr-2 text-right">Diferență</th>
                 </tr>
               </thead>
               <tbody className="text-[var(--fp-text)]">
@@ -185,7 +183,7 @@ export function AdminModelMetricsPanel({ accessToken, days = 45 }: AdminModelMet
                       <td className="py-1 pr-2 text-right">{b.n}</td>
                       <td className="py-1 pr-2 text-right">{b.avgConfidence.toFixed(1)}%</td>
                       <td className="py-1 pr-2 text-right">{b.accuracy1x2.toFixed(1)}%</td>
-                      <td className={`py-1 pr-2 text-right ${tone}`}>{gap > 0 ? "+" : ""}{gap.toFixed(1)}</td>
+                      <td className={`py-1 pr-2 text-right ${tone}`}>{gap > 0 ? "+" : ""}{gap.toFixed(1)}%</td>
                     </tr>
                   );
                 })}
@@ -197,14 +195,14 @@ export function AdminModelMetricsPanel({ accessToken, days = 45 }: AdminModelMet
 
       {metrics?.byModelVersion && metrics.byModelVersion.length > 0 && (
         <div className="mt-4 grid gap-3 md:grid-cols-2">
-          <BreakdownTable title="By model version" rows={metrics.byModelVersion.slice(0, 6)} />
-          {metrics.byMethod && <BreakdownTable title="By method" rows={metrics.byMethod.slice(0, 6)} />}
+          <BreakdownTable title="Pe versiuni de model" rows={metrics.byModelVersion.slice(0, 6)} />
+          {metrics.byMethod && <BreakdownTable title="Pe metode de calcul" rows={metrics.byMethod.slice(0, 6)} />}
         </div>
       )}
 
       {mlStatus?.helpers?.scripts && (
-        <details className="mt-5 rounded-xl border border-dashed border-[var(--fp-border)] bg-[var(--fp-bg)] p-3 font-mono text-[10px] text-[var(--fp-text-muted)]">
-          <summary className="cursor-pointer text-[var(--fp-accent-hover)]">Refit scripts</summary>
+        <details className="mt-5 rounded-xl border border-dashed border-[var(--fp-border)] bg-[var(--fp-bg)] p-3 text-sm text-[var(--fp-text-muted)]">
+          <summary className="cursor-pointer text-[var(--fp-accent-hover)]">Comenzi pentru reantrenare</summary>
           <ul className="mt-2 space-y-1 list-inside">
             {mlStatus.helpers.scripts.map((s) => (
               <li key={s} className="break-all">
@@ -227,12 +225,12 @@ function BreakdownTable({
 }) {
   return (
     <div className="rounded-xl border border-[var(--fp-border)] bg-[var(--fp-bg)] p-3">
-      <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-[var(--fp-accent-hover)]">{title}</div>
-      <table className="w-full font-mono text-[10px] tabular-nums">
+      <div className="mb-2 text-sm text-[var(--fp-accent-hover)]">{title}</div>
+      <table className="w-full text-sm tabular-nums">
         <thead className="text-left text-[var(--fp-text-muted)]">
           <tr>
-            <th className="py-1 pr-2">Key</th>
-            <th className="py-1 pr-2 text-right">n</th>
+            <th className="py-1 pr-2">Nume</th>
+            <th className="py-1 pr-2 text-right">Câte</th>
             <th className="py-1 pr-2 text-right">Brier</th>
             <th className="py-1 pr-2 text-right">LogLoss</th>
           </tr>

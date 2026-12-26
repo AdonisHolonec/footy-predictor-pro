@@ -37,19 +37,19 @@ function KpiTiles({
   return (
     <div className={`mt-3 grid ${maxWidthClass} grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5`}>
       <StatTile
-        label="KPI ROI"
+        label="Randament"
         value={`${(kpi?.roi || 0).toFixed(2)}%`}
         loading={kpiLoading}
         tone={(kpi?.roi || 0) >= 0 ? "success" : "danger"}
       />
-      <StatTile label="KPI Hit Rate" value={`${(kpi?.hitRate || 0).toFixed(2)}%`} loading={kpiLoading} />
+      <StatTile label="Cât nimerim" value={`${(kpi?.hitRate || 0).toFixed(2)}%`} loading={kpiLoading} />
       <StatTile
-        label="KPI Drawdown"
-        value={`${(kpi?.drawdown || 0).toFixed(2)}u`}
+        label="Cea mai mare scădere"
+        value={`${(kpi?.drawdown || 0).toFixed(2)} unități`}
         loading={kpiLoading}
         tone="warning"
       />
-      <StatTile label="KPI Settled" value={`${kpi?.settled || 0}`} loading={kpiLoading} />
+      <StatTile label="Verificate" value={`${kpi?.settled || 0}`} loading={kpiLoading} />
     </div>
   );
 }
@@ -83,15 +83,15 @@ function AlertingBlock(props: StatisticsPanelProps) {
             : "border-fp-success/30 bg-fp-success/10"
       }`}
     >
-      <div className="font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-text-muted)]">
-        Auto alerting
+      <div className="font-sans text-sm font-semibold text-[var(--fp-text-muted)]">
+        Avertismente
       </div>
-      <div className="mt-1 text-xs font-medium text-[var(--fp-text)]">
-        {riskAlerts.length ? riskAlerts.map((a) => a.message).join(" • ") : "No active risk alerts"}
+      <div className="mt-1 text-sm font-medium text-[var(--fp-text)]">
+        {riskAlerts.length ? riskAlerts.map((a) => a.message).join(" • ") : "Niciun avertisment activ"}
       </div>
       <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <label className="flex items-center gap-2 text-[10px] font-semibold text-[var(--fp-text-muted)]">
-          DD
+        <label className="flex items-center gap-2 text-sm font-semibold text-[var(--fp-text-muted)]">
+          Scădere
           <input
             type="number"
             min={0.5}
@@ -99,11 +99,11 @@ function AlertingBlock(props: StatisticsPanelProps) {
             step={0.1}
             value={draftDrawdownThreshold}
             onChange={(e) => setDraftDrawdownThreshold(Number(e.target.value))}
-            className="w-full rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 font-mono text-[11px] text-[var(--fp-text)]"
+            className="w-full rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 text-sm text-[var(--fp-text)]"
           />
         </label>
-        <label className="flex items-center gap-2 text-[10px] font-semibold text-[var(--fp-text-muted)]">
-          Drift
+        <label className="flex items-center gap-2 text-sm font-semibold text-[var(--fp-text-muted)]">
+          Abatere
           <input
             type="number"
             min={5}
@@ -111,11 +111,11 @@ function AlertingBlock(props: StatisticsPanelProps) {
             step={1}
             value={draftDriftThreshold}
             onChange={(e) => setDraftDriftThreshold(Number(e.target.value))}
-            className="w-full rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 font-mono text-[11px] text-[var(--fp-text)]"
+            className="w-full rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 text-sm text-[var(--fp-text)]"
           />
         </label>
-        <label className="flex items-center gap-2 text-[10px] font-semibold text-[var(--fp-text-muted)]">
-          LowData
+        <label className="flex items-center gap-2 text-sm font-semibold text-[var(--fp-text-muted)]">
+          Date puține
           <input
             type="number"
             min={0.05}
@@ -123,7 +123,7 @@ function AlertingBlock(props: StatisticsPanelProps) {
             step={0.01}
             value={draftLowDataThreshold}
             onChange={(e) => setDraftLowDataThreshold(Number(e.target.value))}
-            className="w-full rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 font-mono text-[11px] text-[var(--fp-text)]"
+            className="w-full rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 text-sm text-[var(--fp-text)]"
           />
         </label>
       </div>
@@ -131,24 +131,24 @@ function AlertingBlock(props: StatisticsPanelProps) {
         <button
           onClick={() => void applyAlertThresholds()}
           disabled={!hasThresholdDraftChanges}
-          className="rounded-lg bg-[var(--fp-accent)] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-on-accent)] hover:bg-[var(--fp-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-[var(--fp-accent)] px-3 min-h-9 py-1.5 text-sm font-semibold text-[var(--fp-on-accent)] hover:bg-[var(--fp-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Apply thresholds
+          Aplică pragurile
         </button>
         <button
           onClick={() => void resetAlertThresholds()}
-          className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-text)] hover:bg-[var(--fp-bg-card)]"
+          className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-1.5 text-sm font-semibold text-[var(--fp-text)] hover:bg-[var(--fp-bg-card)]"
         >
-          Reset defaults
+          Revino la cele inițiale
         </button>
         {thresholdsSaved !== "idle" && (
-          <span className="rounded-lg border border-fp-success/30 bg-fp-success/10 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-success)]">
-            {thresholdsSaved === "saved" ? "Saved" : "Defaults restored"}
+          <span className="rounded-lg border border-fp-success/30 bg-fp-success/10 px-2 py-1.5 text-sm font-semibold text-[var(--fp-success)]">
+            {thresholdsSaved === "saved" ? "Salvat" : "Revenit la cele inițiale"}
           </span>
         )}
       </div>
-      <div className="mt-2 font-mono text-[10px] font-medium uppercase tracking-wide text-[var(--fp-text-muted)]">
-        Active thresholds: DD {alertDrawdownThreshold.toFixed(2)} | Drift {alertDriftThreshold.toFixed(0)} | LowData{" "}
+      <div className="mt-2 text-sm font-medium text-[var(--fp-text-muted)]">
+        Praguri active: scădere {alertDrawdownThreshold.toFixed(2)} · abatere {alertDriftThreshold.toFixed(0)}% · date puține{" "}
         {(alertLowDataThreshold * 100).toFixed(0)}%
       </div>
     </div>
@@ -166,23 +166,23 @@ export default function StatisticsPanel(props: StatisticsPanelProps) {
       <>
         <div className="mt-4 grid max-w-full grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
           <StatTile
-            label="KPI ROI"
+            label="Randament"
             value={`${(props.kpi?.roi || 0).toFixed(2)}%`}
             loading={props.kpiLoading}
             tone={(props.kpi?.roi || 0) >= 0 ? "success" : "danger"}
           />
-          <StatTile label="KPI Hit Rate" value={`${(props.kpi?.hitRate || 0).toFixed(2)}%`} loading={props.kpiLoading} />
+          <StatTile label="Cât nimerim" value={`${(props.kpi?.hitRate || 0).toFixed(2)}%`} loading={props.kpiLoading} />
           <StatTile
-            label="KPI Drawdown"
-            value={`${(props.kpi?.drawdown || 0).toFixed(2)}u`}
+            label="Cea mai mare scădere"
+            value={`${(props.kpi?.drawdown || 0).toFixed(2)} unități`}
             loading={props.kpiLoading}
             tone="warning"
           />
-          <StatTile label="KPI Settled" value={`${props.kpi?.settled || 0}`} loading={props.kpiLoading} />
+          <StatTile label="Verificate" value={`${props.kpi?.settled || 0}`} loading={props.kpiLoading} />
         </div>
         <details className="mt-3 rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-3 shadow-fp-sm">
-          <summary className="cursor-pointer font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-text-muted)]">
-            Auto alerting & thresholds
+          <summary className="cursor-pointer font-sans text-sm font-semibold text-[var(--fp-text-muted)]">
+            Avertismente și praguri
           </summary>
           <AlertingBlock {...props} />
         </details>

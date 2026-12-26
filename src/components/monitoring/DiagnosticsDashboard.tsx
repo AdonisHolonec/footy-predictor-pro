@@ -12,12 +12,12 @@ type LambdaRouteKey =
   | "lambdaInsufficientData";
 
 const LAMBDA_SOURCES: { key: LambdaRouteKey; label: string }[] = [
-  { key: "lambdaPredictionEngine", label: "PredictionEngine" },
-  { key: "lambdaStrengthRatings", label: "StrengthRatings" },
-  { key: "lambdaStandings", label: "Standings" },
-  { key: "lambdaPartialStats", label: "PartialStats" },
-  { key: "lambdaUefaFallback", label: "UEFAFallback" },
-  { key: "lambdaInsufficientData", label: "InsufficientData" }
+  { key: "lambdaPredictionEngine", label: "Calcul complet" },
+  { key: "lambdaStrengthRatings", label: "Forța echipelor" },
+  { key: "lambdaStandings", label: "Clasament" },
+  { key: "lambdaPartialStats", label: "Statistici parțiale" },
+  { key: "lambdaUefaFallback", label: "Rezervă cupe europene" },
+  { key: "lambdaInsufficientData", label: "Date insuficiente" }
 ];
 
 type HealthTone = "ok" | "warn" | "error" | "unknown";
@@ -28,28 +28,28 @@ const TONE_STYLES: Record<HealthTone, { dot: string; text: string; bg: string; b
     text: "text-[var(--fp-success)]",
     bg: "bg-fp-success/8",
     border: "border-fp-success/30",
-    label: "OK"
+    label: "În regulă"
   },
   warn: {
     dot: "bg-[var(--fp-warning)]",
     text: "text-[var(--fp-warning)]",
     bg: "bg-fp-warning/8",
     border: "border-fp-warning/30",
-    label: "Warning"
+    label: "De urmărit"
   },
   error: {
     dot: "bg-[var(--fp-danger)]",
     text: "text-[var(--fp-danger)]",
     bg: "bg-fp-danger/8",
     border: "border-fp-danger/30",
-    label: "Error"
+    label: "Problemă"
   },
   unknown: {
     dot: "bg-[var(--fp-text-faint)]",
     text: "text-[var(--fp-text-muted)]",
     bg: "bg-[var(--fp-bg-muted)]",
     border: "border-[var(--fp-border)]",
-    label: "No data"
+    label: "Fără date"
   }
 };
 
@@ -59,12 +59,12 @@ function HealthCard({ title, tone, hint }: { title: string; tone: HealthTone; hi
     <div className={`rounded-[var(--fp-radius)] border ${s.border} ${s.bg} p-3 shadow-fp-sm`}>
       <div className="flex items-center gap-2">
         <span className={`h-2 w-2 shrink-0 rounded-full ${s.dot}`} />
-        <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-text-muted)]">
+        <span className="font-sans text-sm font-semibold text-[var(--fp-text-muted)]">
           {title}
         </span>
       </div>
       <div className={`mt-1.5 font-display text-lg font-semibold ${s.text}`}>{s.label}</div>
-      <div className="mt-1 text-[10px] text-fp-text-muted/85">{hint}</div>
+      <div className="mt-1 text-sm text-[var(--fp-text-muted)]">{hint}</div>
     </div>
   );
 }
@@ -72,14 +72,14 @@ function HealthCard({ title, tone, hint }: { title: string; tone: HealthTone; hi
 function LambdaSourceRow({ label, count, pct }: { label: string; count: number; pct: number }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="w-36 shrink-0 truncate text-[11px] font-semibold text-[var(--fp-text)] sm:w-44">{label}</span>
+      <span className="w-40 shrink-0 text-sm font-semibold text-[var(--fp-text)] sm:w-44">{label}</span>
       <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--fp-bg-muted)]">
         <div
           className="h-full w-full origin-left rounded-full bg-[var(--fp-accent)] transition-transform duration-500"
           style={{ transform: `scaleX(${Math.max(0, Math.min(100, pct)) / 100})` }}
         />
       </div>
-      <span className="w-24 shrink-0 text-right font-mono text-[11px] tabular-nums text-[var(--fp-text-muted)]">
+      <span className="w-24 shrink-0 text-right text-sm tabular-nums text-[var(--fp-text-muted)]">
         {count} · {pct.toFixed(1)}%
       </span>
     </div>
@@ -89,7 +89,7 @@ function LambdaSourceRow({ label, count, pct }: { label: string; count: number; 
 function fmtDateTime(iso?: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
-  return Number.isFinite(d.getTime()) ? d.toLocaleString() : "—";
+  return Number.isFinite(d.getTime()) ? d.toLocaleString("ro-RO") : "—";
 }
 
 function hoursSince(iso?: string | null): number {
@@ -111,7 +111,7 @@ export default function DiagnosticsDashboard() {
       setBundle(data);
     } catch (err) {
       setBundle(null);
-      setError(err instanceof Error ? err.message : "Failed to load diagnostics");
+      setError(err instanceof Error ? err.message : "Nu am putut citi diagnosticul.");
     } finally {
       setLoading(false);
     }
@@ -166,21 +166,14 @@ export default function DiagnosticsDashboard() {
   return (
     <div className="mt-4 overflow-hidden rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] shadow-fp-sm sm:mt-5">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--fp-border)] px-3.5 py-3 sm:px-5">
-        <div>
-          <h3 className="font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-accent)]">
-            Internal Monitoring
-          </h3>
-          <p className="mt-1 font-display text-sm font-semibold text-[var(--fp-text)] sm:text-base">
-            Diagnostics · lambda sources · coverage · health
-          </p>
-        </div>
+        <p className="text-base font-semibold text-[var(--fp-text)]">Pronosticurile de azi</p>
         <Button variant="primary" size="sm" loading={loading} onClick={() => void refresh()}>
-          Refresh
+          Reîncarcă
         </Button>
       </div>
 
       {error ? (
-        <div className="mx-4 mt-3 rounded-lg border border-fp-danger/30 bg-fp-danger/10 px-3 py-2 font-mono text-[11px] text-[var(--fp-danger)] sm:mx-5">
+        <div className="mx-4 mt-3 rounded-lg border border-fp-danger/30 bg-fp-danger/10 px-3 py-2 text-sm text-[var(--fp-danger)] sm:mx-5">
           {error}
         </div>
       ) : null}
@@ -188,8 +181,8 @@ export default function DiagnosticsDashboard() {
       {bundle ? (
         <div className="space-y-5 p-4 sm:p-5">
           <section>
-            <h4 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-text)]">
-              Lambda Sources
+            <h4 className="mb-2 text-sm font-semibold text-[var(--fp-text)]">
+              Din ce date s-au calculat
             </h4>
             <div className="space-y-2.5 rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg)] p-3">
               {sortedSources.map((s) => (
@@ -199,41 +192,32 @@ export default function DiagnosticsDashboard() {
           </section>
 
           <section>
-            <h4 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-text)]">
-              Prediction Coverage
+            <h4 className="mb-2 text-sm font-semibold text-[var(--fp-text)]">
+              Câte au avut date suficiente
             </h4>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <StatTile label="Total Today" value={String(total)} />
-              <StatTile label="Successful" value={String(successfulCount)} tone="success" />
-              <StatTile label="Insufficient Data" value={String(insufficientCount)} tone={insufficientCount > 0 ? "warning" : "neutral"} />
-              <StatTile label="Coverage" value={coveragePct != null ? `${coveragePct.toFixed(1)}%` : "—"} tone="accent" />
+              <StatTile label="Calculate azi" value={String(total)} />
+              <StatTile label="Cu date suficiente" value={String(successfulCount)} tone="success" />
+              <StatTile label="Fără date suficiente" value={String(insufficientCount)} tone={insufficientCount > 0 ? "warning" : "neutral"} />
+              <StatTile label="Acoperire" value={coveragePct != null ? `${coveragePct.toFixed(1)}%` : "—"} tone="accent" />
             </div>
           </section>
 
           <section>
-            <h4 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-text)]">
-              Health
+            <h4 className="mb-2 text-sm font-semibold text-[var(--fp-text)]">
+              Stare
             </h4>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <HealthCard title="Prediction Engine" tone={predictionTone} hint={coveragePct != null ? `${coveragePct.toFixed(1)}% coverage` : "No predictions yet"} />
-              <HealthCard title="API" tone={apiTone} hint={`quota ${usagePct.toFixed(0)}%`} />
-              <HealthCard title="Cache" tone={cacheTone} hint={hitRatio != null ? `hit ratio ${(hitRatio * 100).toFixed(0)}%` : "no data"} />
-              <HealthCard title="Telemetry" tone={telemetryTone} hint={telemetryUpdatedAt ? fmtDateTime(telemetryUpdatedAt) : "no data"} />
+              <HealthCard title="Calculul" tone={predictionTone} hint={coveragePct != null ? `${coveragePct.toFixed(1)}% acoperire` : "Niciun pronostic încă"} />
+              <HealthCard title="Sursa de date" tone={apiTone} hint={`cota zilei folosită ${usagePct.toFixed(0)}%`} />
+              <HealthCard title="Memoria" tone={cacheTone} hint={hitRatio != null ? `${(hitRatio * 100).toFixed(0)}% din cereri` : "fără date"} />
+              <HealthCard title="Măsurătorile" tone={telemetryTone} hint={telemetryUpdatedAt ? fmtDateTime(telemetryUpdatedAt) : "fără date"} />
             </div>
           </section>
 
-          <section>
-            <h4 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-text)]">
-              Last Update
-            </h4>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <StatTile label="Last Telemetry Update" value={fmtDateTime(telemetryUpdatedAt)} />
-              <StatTile label="Predictions Processed Today" value={String(total)} />
-            </div>
-          </section>
         </div>
       ) : !error && !loading ? (
-        <div className="px-4 py-8 text-center font-mono text-[11px] text-[var(--fp-text-muted)]">No diagnostics data</div>
+        <div className="px-4 py-8 text-center text-sm text-[var(--fp-text-muted)]">Nu sunt date de diagnostic.</div>
       ) : null}
     </div>
   );

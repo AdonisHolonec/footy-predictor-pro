@@ -126,7 +126,7 @@ export function useModelMetrics({ accessToken, days }: UseModelMetricsArgs) {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || body?.ok === false) {
-        setErr(typeof body?.error === "string" ? body.error : "Train-now a eșuat.");
+        setErr(typeof body?.error === "string" ? body.error : "Antrenarea nu a reușit.");
         return;
       }
       const train = body?.train && typeof body.train === "object" ? body.train : {};
@@ -157,7 +157,7 @@ export function useModelMetrics({ accessToken, days }: UseModelMetricsArgs) {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || body?.ok === false) {
-        setErr(typeof body?.error === "string" ? body.error : "History sync now a eșuat.");
+        setErr(typeof body?.error === "string" ? body.error : "Actualizarea nu a reușit.");
         return;
       }
       await load();

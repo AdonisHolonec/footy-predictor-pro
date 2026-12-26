@@ -93,6 +93,6 @@ async function getJson<T>(url: string, notFoundMessage: string): Promise<T> {
 export async function loadMetaDataHealth(days = 90): Promise<MetaDataHealthResponse> {
   return getJson<MetaDataHealthResponse>(
     `/api/backtest?view=meta-data-health&days=${days}`,
-    "Could not load meta-learning data health."
+    "Nu am putut încărca datele."
   );
 }

@@ -13,6 +13,7 @@
  * Reads only. Nothing here feeds back into predictions, recommendations or settlement.
  */
 
+import { counted, days } from "../components/admin/app/adminView";
 import type { AlertThresholds, HealthDashboardBundle } from "../types";
 
 export type InsightTone = "good" | "watch" | "bad" | "unknown";
@@ -108,15 +109,15 @@ function fmtMs(value: number | null | undefined): string {
 /** Ages are read at a glance, so they degrade to the coarsest useful unit. */
 export function fmtAge(minutes: number | null | undefined): string {
   const n = num(minutes);
-  if (n == null) return "never";
-  if (n < 60) return `${Math.round(n)}m ago`;
-  if (n < 2880) return `${Math.round(n / 60)}h ago`;
-  return `${Math.round(n / 1440)}d ago`;
+  if (n == null) return "niciodată";
+  if (n < 60) return `acum ${Math.round(n)} min`;
+  if (n < 2880) return `acum ${Math.round(n / 60)} h`;
+  return `acum ${days(Math.round(n / 1440))}`;
 }
 
 const UNKNOWN: Pick<HealthInsight, "headline" | "verdict" | "tone" | "figures"> = {
   headline: "—",
-  verdict: "No data yet — this fills in once the daily snapshot has run at least once.",
+  verdict: "Încă nu sunt date. Apar după primul raport zilnic.",
   tone: "unknown",
   figures: []
 };
@@ -126,7 +127,7 @@ const UNKNOWN: Pick<HealthInsight, "headline" | "verdict" | "tone" | "figures"> 
  * `valueMarketEv`, which grades the best-value market and is a different bet entirely.
  */
 export function buildEdgeInsight(bundle: HealthDashboardBundle): HealthInsight {
-  const base = { id: "model_edge", title: "Model edge" };
+  const base = { id: "model_edge", title: "Avantajul față de cote" };
   const prediction = bundle.snapshot?.prediction;
   const ev = prediction?.recommendedEv;
   const median = num(ev?.median);
@@ -137,13 +138,13 @@ export function buildEdgeInsight(bundle: HealthDashboardBundle): HealthInsight {
   const p75 = num(ev.p75);
   const figures: InsightFigure[] = [
     {
-      label: "Typical range",
-      value: p25 != null && p75 != null ? `${fmtPct(p25)} to ${fmtPct(p75)}` : "—"
+      label: "De obicei între",
+      value: p25 != null && p75 != null ? `${fmtPct(p25)} și ${fmtPct(p75)}` : "—"
     },
-    { label: "Below zero", value: fmtPlainPct(ev.negativePct, 0) },
-    { label: "Avg confidence", value: fmtPlainPct(prediction?.avgConfidence, 0) },
-    { label: "Avg odds", value: num(prediction?.avgOdds)?.toFixed(2) ?? "—" },
-    { label: "Picks measured", value: fmtCount(ev.n) }
+    { label: "Sub zero", value: fmtPlainPct(ev.negativePct, 0) },
+    { label: "Încredere medie", value: fmtPlainPct(prediction?.avgConfidence, 0) },
+    { label: "Cotă medie", value: num(prediction?.avgOdds)?.toFixed(2) ?? "—" },
+    { label: "Pronosticuri măsurate", value: fmtCount(ev.n) }
   ];
 
   if (median >= EDGE_HEALTHY_MIN_PCT && median <= EDGE_HEALTHY_MAX_PCT) {
@@ -152,7 +153,7 @@ export function buildEdgeInsight(bundle: HealthDashboardBundle): HealthInsight {
       headline: fmtPct(median, 2),
       tone: "good",
       verdict:
-        "Edge on the recommended pick sits just inside the bookmaker's margin — the expected shape for a calibrated model, not a problem to fix.",
+        "Pronosticurile sunt aproape de cotele pieței, puțin sub marja casei. Așa arată un model bine reglat, nu e nimic de reparat.",
       figures
     };
   }
@@ -163,7 +164,7 @@ export function buildEdgeInsight(bundle: HealthDashboardBundle): HealthInsight {
       headline: fmtPct(median, 2),
       tone: median < EDGE_HEALTHY_MIN_PCT * 2 ? "bad" : "watch",
       verdict:
-        "Recommended picks are priced well below the market. Confidence is running ahead of the odds we can actually get.",
+        "Cotele plătesc mult sub cât ar trebui după model. Modelul este prea încrezător.",
       figures
     };
   }
@@ -173,7 +174,7 @@ export function buildEdgeInsight(bundle: HealthDashboardBundle): HealthInsight {
     headline: fmtPct(median, 2),
     tone: median >= EDGE_SUSPICIOUS_PCT ? "bad" : "watch",
     verdict:
-      "Claimed edge is higher than a liquid market usually allows. Check odds freshness before reading this as real value.",
+      "Avantajul pare prea mare ca să fie real. Verifică întâi dacă nu cumva cotele sunt vechi.",
     figures
   };
 }
@@ -184,7 +185,7 @@ export function buildEdgeInsight(bundle: HealthDashboardBundle): HealthInsight {
  * looks like on a card.
  */
 export function buildSettlementInsight(bundle: HealthDashboardBundle): HealthInsight {
-  const base = { id: "settlement", title: "Settlement" };
+  const base = { id: "settlement", title: "Verificarea rezultatelor" };
   const health = bundle.settlementHealth;
   if (!health?.ok) return { ...base, ...UNKNOWN };
 
@@ -194,11 +195,11 @@ export function buildSettlementInsight(bundle: HealthDashboardBundle): HealthIns
   const unknownFamilyPct = num(bundle.snapshot?.prediction?.unknownFamilyPct);
 
   const figures: InsightFigure[] = [
-    { label: "Last run", value: fmtAge(age) },
-    { label: "Finished scanned", value: fmtCount(health.totals?.finishedScanned) },
-    { label: "Graded this window", value: fmtCount(health.totals?.recommendedSettled) },
-    { label: "Skipped on budget", value: fmtCount(health.totals?.skippedByBudget) },
-    { label: "Picks without family", value: fmtPlainPct(unknownFamilyPct, 0) }
+    { label: "Ultima rulare", value: fmtAge(age) },
+    { label: "Meciuri terminate", value: fmtCount(health.totals?.finishedScanned) },
+    { label: "Verificate", value: fmtCount(health.totals?.recommendedSettled) },
+    { label: "Amânate pentru consum", value: fmtCount(health.totals?.skippedByBudget) },
+    { label: "Fără tip de pronostic", value: fmtPlainPct(unknownFamilyPct, 0) }
   ];
 
   if (age != null && age >= thresholds.settlementStaleMinutes) {
@@ -207,7 +208,7 @@ export function buildSettlementInsight(bundle: HealthDashboardBundle): HealthIns
       headline: fmtAge(age),
       tone: "bad",
       verdict:
-        "The settlement sync has stopped running. Every figure on this card is at least that old, including the backlog.",
+        "Verificarea rezultatelor s-a oprit. Toate cifrele de aici sunt cel puțin la fel de vechi.",
       figures
     };
   }
@@ -217,7 +218,7 @@ export function buildSettlementInsight(bundle: HealthDashboardBundle): HealthIns
       ...base,
       headline: "0",
       tone: "good",
-      verdict: "Every finished fixture has a graded recommended pick. Nothing is stuck showing Pending.",
+      verdict: "Toate meciurile terminate au rezultatul verificat. Nimic nu a rămas în așteptare.",
       figures
     };
   }
@@ -234,10 +235,10 @@ export function buildSettlementInsight(bundle: HealthDashboardBundle): HealthIns
           : "good",
     verdict:
       pending < thresholds.settlementPendingWarn
-        ? `A small tail of ${pending} finished ${pending === 1 ? "fixture is" : "fixtures are"} still ungraded — usually the provider has no stats for that market yet, not a fault on our side.`
+        ? `${counted(pending, "Un meci terminat așteaptă", "meciuri terminate așteaptă")} încă rezultatul. De obicei sursa de date nu are statisticile, nu este o greșeală a noastră.`
         : overWatch
-          ? `${pending} finished fixtures show no verdict, and a large share of picks carry no stored market family — grading is falling back to line heuristics.`
-          : `${pending} finished fixtures still show no verdict. Each one is a card the user reads as Pending.`,
+          ? `${counted(pending, "Un meci terminat nu are", "meciuri terminate nu au")} rezultat, iar multe pronosticuri nu au tipul salvat, deci verificarea se face aproximativ.`
+          : `${counted(pending, "Un meci terminat nu are", "meciuri terminate nu au")} încă rezultat. Utilizatorii le văd „în așteptare”.`,
     figures
   };
 }
@@ -247,7 +248,7 @@ export function buildSettlementInsight(bundle: HealthDashboardBundle): HealthIns
  * that never reached the database, so it vanishes when they reconnect.
  */
 export function buildDeliveryInsight(bundle: HealthDashboardBundle): HealthInsight {
-  const base = { id: "delivery", title: "Delivery" };
+  const base = { id: "delivery", title: "Livrarea pronosticurilor" };
   const health = bundle.predictionHealth;
   if (!health) return { ...base, ...UNKNOWN };
 
@@ -259,13 +260,13 @@ export function buildDeliveryInsight(bundle: HealthDashboardBundle): HealthInsig
 
   const servedFromCache = num(health.servedFromCache) ?? 0;
   const figures: InsightFigure[] = [
-    { label: "Live / cached", value: `${fmtCount(health.servedLive)} / ${fmtCount(health.servedFromCache)}` },
-    { label: "Served from cache", value: fmtPlainPct(health.cacheServedPct, 0) },
-    { label: "Generation p95", value: fmtMs(health.p95GenerationMs) },
+    { label: "Calculate / din memorie", value: `${fmtCount(health.servedLive)} / ${fmtCount(health.servedFromCache)}` },
+    { label: "Din memorie", value: fmtPlainPct(health.cacheServedPct, 0) },
+    { label: "Timp de calcul", value: fmtMs(health.p95GenerationMs) },
     // The channel reports an average of 0 when it has no samples. Rendering that as "0ms"
     // would claim a measurement nobody took.
-    { label: "Cached response", value: servedFromCache > 0 ? fmtMs(health.avgCachedLatencyMs) : "—" },
-    { label: "Upstream fallbacks", value: fmtCount(health.upstreamFallbacks) }
+    { label: "Răspuns din memorie", value: servedFromCache > 0 ? fmtMs(health.avgCachedLatencyMs) : "—" },
+    { label: "Surse de rezervă folosite", value: fmtCount(health.upstreamFallbacks) }
   ];
 
   if (persistFailures > 0) {
@@ -274,7 +275,7 @@ export function buildDeliveryInsight(bundle: HealthDashboardBundle): HealthInsig
       headline: fmtCount(persistFailures),
       tone: "bad",
       verdict:
-        "Predictions were shown to users but failed to save. Those disappear the moment the user reconnects — this outranks every latency figure on the page.",
+        "Unele pronosticuri au fost afișate, dar nu s-au salvat. Dispar când utilizatorul intră din nou. Asta e mai important decât orice viteză de pe pagină.",
       figures
     };
   }
@@ -285,7 +286,7 @@ export function buildDeliveryInsight(bundle: HealthDashboardBundle): HealthInsig
       headline: fmtCount(failures),
       // The rule table's own escalation for this counter is a little over 3x the warn band.
       tone: failures >= thresholds.predictionFailuresWatch * 3 ? "bad" : "watch",
-      verdict: "Prediction requests are failing outright today. Users are seeing errors, not slow results.",
+      verdict: "Cererile de pronosticuri dau eroare azi. Utilizatorii văd erori, nu doar așteaptă.",
       figures
     };
   }
@@ -296,8 +297,8 @@ export function buildDeliveryInsight(bundle: HealthDashboardBundle): HealthInsig
       headline: "0",
       tone: "unknown",
       // Not "No data": the counters reported, they reported nothing happening.
-      statusLabel: "Nothing yet",
-      verdict: "No predictions served yet today, so there is nothing to read into the latency figures below.",
+      statusLabel: "Nimic încă",
+      verdict: "Azi nu s-a cerut încă niciun pronostic, deci timpii de mai jos nu spun nimic.",
       figures
     };
   }
@@ -306,7 +307,7 @@ export function buildDeliveryInsight(bundle: HealthDashboardBundle): HealthInsig
     ...base,
     headline: fmtCount(generated),
     tone: "good",
-    verdict: `${generated} predictions delivered today with everything persisted. ${fmtPlainPct(health.cacheServedPct, 0)} came from cache, so most users never waited on the engine.`,
+    verdict: `${counted(generated, "Un pronostic livrat", "pronosticuri livrate")} azi, toate salvate. ${fmtPlainPct(health.cacheServedPct, 0)} au venit din memorie, fără așteptare.`,
     figures
   };
 }
@@ -317,7 +318,7 @@ export function buildDeliveryInsight(bundle: HealthDashboardBundle): HealthInsig
  * current.
  */
 export function buildFreshnessInsight(bundle: HealthDashboardBundle): HealthInsight {
-  const base = { id: "freshness", title: "Data freshness" };
+  const base = { id: "freshness", title: "Cât de noi sunt datele" };
   const thresholds = thresholdsOf(bundle);
   const snapshot = bundle.snapshot;
   const benchmark = bundle.benchmarkHealth;
@@ -327,10 +328,10 @@ export function buildFreshnessInsight(bundle: HealthDashboardBundle): HealthInsi
   const staleJobs = snapshot?.cron?.staleJobs || [];
 
   const figures: InsightFigure[] = [
-    { label: "Snapshot window", value: snapshot?.windowDays ? `${snapshot.windowDays}d` : "—" },
-    { label: "Benchmark coverage", value: fmtPlainPct(benchmark?.coveragePct, 0) },
-    { label: "Benchmark backlog", value: fmtCount(benchmark?.backlog) },
-    { label: "Last benchmark run", value: fmtAge(benchmark?.ageMinutes) }
+    { label: "Perioada raportului", value: snapshot?.windowDays ? days(snapshot.windowDays) : "—" },
+    { label: "Comparate cu alte surse", value: fmtPlainPct(benchmark?.coveragePct, 0) },
+    { label: "De comparat", value: fmtCount(benchmark?.backlog) },
+    { label: "Ultima comparație", value: fmtAge(benchmark?.ageMinutes) }
   ];
 
   if (!snapshot) {
@@ -338,7 +339,7 @@ export function buildFreshnessInsight(bundle: HealthDashboardBundle): HealthInsi
       ...base,
       headline: "—",
       tone: "unknown",
-      verdict: "No snapshot has been written yet. The slow-moving cards stay empty until the daily cron runs.",
+      verdict: "Nu există încă un raport zilnic. Unele carduri rămân goale până la prima rulare.",
       figures
     };
   }
@@ -348,7 +349,7 @@ export function buildFreshnessInsight(bundle: HealthDashboardBundle): HealthInsi
       ...base,
       headline: fmtAge(snapshotAge),
       tone: "bad",
-      verdict: `Scheduled jobs are reporting failure: ${failingJobs.join(", ")}. Treat the other cards as stale until this clears.`,
+      verdict: `Sarcini automate cu eroare: ${failingJobs.join(", ")}. Până se rezolvă, celelalte cifre pot fi vechi.`,
       figures
     };
   }
@@ -358,7 +359,7 @@ export function buildFreshnessInsight(bundle: HealthDashboardBundle): HealthInsi
       ...base,
       headline: fmtAge(snapshotAge),
       tone: "bad",
-      verdict: `These jobs have not run in over a day: ${staleJobs.join(", ")}. Something is preventing them from being invoked.`,
+      verdict: `Nu au mai rulat de peste o zi: ${staleJobs.join(", ")}. Ceva le împiedică să pornească.`,
       figures
     };
   }
@@ -368,7 +369,7 @@ export function buildFreshnessInsight(bundle: HealthDashboardBundle): HealthInsi
       ...base,
       headline: fmtAge(snapshotAge),
       tone: "watch",
-      verdict: "The snapshot is old enough that the edge and settlement cards may no longer describe today.",
+      verdict: "Raportul este vechi. Cifrele despre avantaj și rezultate pot să nu mai fie de azi.",
       figures
     };
   }
@@ -379,7 +380,7 @@ export function buildFreshnessInsight(bundle: HealthDashboardBundle): HealthInsi
       ...base,
       headline: fmtAge(snapshotAge),
       tone: "watch",
-      verdict: `Snapshot is current, but ${backlog} fixtures are waiting to be benchmarked — accrual is limited by the API budget, not broken.`,
+      verdict: `Raportul este la zi, dar ${counted(backlog, "un meci așteaptă", "meciuri așteaptă")} comparația cu alte surse. Este limitată de consumul API, nu stricată.`,
       figures
     };
   }
@@ -388,7 +389,7 @@ export function buildFreshnessInsight(bundle: HealthDashboardBundle): HealthInsi
     ...base,
     headline: fmtAge(snapshotAge),
     tone: "good",
-    verdict: "Every scheduled job ran and succeeded, so the figures on this page describe the current state.",
+    verdict: "Toate sarcinile automate au rulat cu bine, deci cifrele de pe pagină sunt la zi.",
     figures
   };
 }

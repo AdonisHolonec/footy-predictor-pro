@@ -51,7 +51,7 @@ describe("buildEdgeInsight", () => {
 
     expect(insight.tone).toBe("good");
     expect(insight.headline).toBe("-2.10%");
-    expect(insight.verdict).toContain("bookmaker's margin");
+    expect(insight.verdict).toContain("bine reglat");
   });
 
   it("keeps a median at the -6% boundary inside the healthy band", () => {
@@ -62,7 +62,7 @@ describe("buildEdgeInsight", () => {
     const insight = buildEdgeInsight(withEv(-9));
 
     expect(insight.tone).toBe("watch");
-    expect(insight.verdict).toContain("priced well below the market");
+    expect(insight.verdict).toContain("prea încrezător");
   });
 
   it("escalates to bad once the median falls past twice the healthy floor", () => {
@@ -73,14 +73,14 @@ describe("buildEdgeInsight", () => {
     const insight = buildEdgeInsight(withEv(14));
 
     expect(insight.tone).toBe("bad");
-    expect(insight.verdict).toContain("odds freshness");
+    expect(insight.verdict).toContain("cotele sunt vechi");
   });
 
   it("reports the quartile spread as the typical range, not the mean", () => {
     const insight = buildEdgeInsight(withEv(-2.1));
-    const range = insight.figures.find((f) => f.label === "Typical range");
+    const range = insight.figures.find((f) => f.label === "De obicei între");
 
-    expect(range?.value).toBe("-10.1% to +6.9%");
+    expect(range?.value).toBe("-10.1% și +6.9%");
   });
 
   it("falls back to unknown when no snapshot has been written", () => {
@@ -115,7 +115,7 @@ describe("buildSettlementInsight", () => {
 
     expect(insight.tone).toBe("good");
     expect(insight.headline).toBe("0");
-    expect(insight.verdict).toContain("Nothing is stuck");
+    expect(insight.verdict).toContain("Nimic nu a rămas");
   });
 
   it("explains a small tail as missing provider stats rather than a fault", () => {
@@ -133,7 +133,7 @@ describe("buildSettlementInsight", () => {
     );
 
     expect(insight.tone).toBe("good");
-    expect(insight.verdict).toContain("not a fault on our side");
+    expect(insight.verdict).toContain("nu este o greșeală a noastră");
   });
 
   it("uses singular wording for a single ungraded fixture", () => {
@@ -150,7 +150,7 @@ describe("buildSettlementInsight", () => {
       })
     );
 
-    expect(insight.verdict).toContain("1 finished fixture is");
+    expect(insight.verdict).toContain("Un meci terminat așteaptă");
   });
 
   it("escalates a large backlog to bad", () => {
@@ -195,7 +195,7 @@ describe("buildSettlementInsight", () => {
     );
 
     expect(insight.tone).toBe("watch");
-    expect(insight.verdict).toContain("line heuristics");
+    expect(insight.verdict).toContain("aproximativ");
   });
 
   it("ranks a stopped sync above the backlog it reports", () => {
@@ -213,7 +213,7 @@ describe("buildSettlementInsight", () => {
     );
 
     expect(insight.tone).toBe("bad");
-    expect(insight.verdict).toContain("stopped running");
+    expect(insight.verdict).toContain("s-a oprit");
   });
 });
 
@@ -242,7 +242,7 @@ describe("buildDeliveryInsight", () => {
 
     expect(insight.tone).toBe("bad");
     expect(insight.headline).toBe("2");
-    expect(insight.verdict).toContain("disappear the moment the user reconnects");
+    expect(insight.verdict).toContain("Dispar când utilizatorul intră din nou");
   });
 
   it("counts ownership and history persist failures together", () => {
@@ -259,7 +259,7 @@ describe("buildDeliveryInsight", () => {
     const insight = buildDeliveryInsight(bundleWith({ predictionHealth: { ...healthy, failures: 4 } }));
 
     expect(insight.tone).toBe("watch");
-    expect(insight.verdict).toContain("failing outright");
+    expect(insight.verdict).toContain("dau eroare azi");
   });
 
   it("declines to read anything into latency on a day with no traffic", () => {
@@ -279,7 +279,7 @@ describe("buildDeliveryInsight", () => {
       })
     );
 
-    expect(insight.statusLabel).toBe("Nothing yet");
+    expect(insight.statusLabel).toBe("Nimic încă");
     expect(insight.figures.length).toBeGreaterThan(0);
   });
 
@@ -295,10 +295,10 @@ describe("buildDeliveryInsight", () => {
         }
       })
     );
-    expect(idle.figures.find((f) => f.label === "Cached response")?.value).toBe("—");
+    expect(idle.figures.find((f) => f.label === "Răspuns din memorie")?.value).toBe("—");
 
     const busy = buildDeliveryInsight(bundleWith({ predictionHealth: healthy }));
-    expect(busy.figures.find((f) => f.label === "Cached response")?.value).toBe("120ms");
+    expect(busy.figures.find((f) => f.label === "Răspuns din memorie")?.value).toBe("120ms");
   });
 
   it("leaves the tone label alone when the standing is judgeable", () => {
@@ -349,14 +349,14 @@ describe("buildFreshnessInsight", () => {
     const insight = buildFreshnessInsight(snapshotWith({ failingJobs: [], staleJobs: ["metaLearningRefresh"] }));
 
     expect(insight.tone).toBe("bad");
-    expect(insight.verdict).toContain("not run in over a day");
+    expect(insight.verdict).toContain("Nu au mai rulat de peste o zi");
   });
 
   it("downgrades to watch when only the snapshot itself is old", () => {
     const insight = buildFreshnessInsight(snapshotWith({}, 3000));
 
     expect(insight.tone).toBe("watch");
-    expect(insight.headline).toBe("2d ago");
+    expect(insight.headline).toBe("acum 2 zile");
   });
 
   it("explains a large benchmark backlog as budget-bound rather than broken", () => {
@@ -367,7 +367,7 @@ describe("buildFreshnessInsight", () => {
     });
 
     expect(insight.tone).toBe("watch");
-    expect(insight.verdict).toContain("API budget");
+    expect(insight.verdict).toContain("consumul API");
   });
 
   it("confirms current data when every job ran and succeeded", () => {
@@ -483,18 +483,18 @@ describe("published thresholds", () => {
 
 describe("fmtAge", () => {
   it("says never rather than showing a placeholder number", () => {
-    expect(fmtAge(null)).toBe("never");
+    expect(fmtAge(null)).toBe("niciodată");
   });
 
   it("keeps minutes under an hour", () => {
-    expect(fmtAge(45)).toBe("45m ago");
+    expect(fmtAge(45)).toBe("acum 45 min");
   });
 
   it("switches to hours past the hour boundary", () => {
-    expect(fmtAge(90)).toBe("2h ago");
+    expect(fmtAge(90)).toBe("acum 2 h");
   });
 
   it("switches to days past 48h", () => {
-    expect(fmtAge(4320)).toBe("3d ago");
+    expect(fmtAge(4320)).toBe("acum 3 zile");
   });
 });

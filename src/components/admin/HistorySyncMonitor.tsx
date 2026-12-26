@@ -27,6 +27,10 @@ function callsBudgetTone(level?: string) {
   return "text-[var(--fp-success)]";
 }
 
+const HEALTH_WORDS = { ok: "În regulă", warn: "De urmărit", fail: "Problemă" };
+const RELIABILITY_WORDS: Record<string, string> = { HEALTHY: "Merge bine", DEGRADED: "Merge cu probleme", CRITICAL: "Problemă serioasă" };
+const BUDGET_WORDS: Record<string, string> = { ok: "în limite", warn: "ridicat", critical: "prea mare" };
+
 type HistorySyncMonitorProps = {
   historySync: HistorySync;
   snoozedAlerts: Record<string, number>;
@@ -63,77 +67,77 @@ export function HistorySyncMonitor({
   return (
     <div className="mt-4 rounded-xl border border-[var(--fp-border)] bg-[var(--fp-bg)] p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--fp-accent-hover)]">History sync monitor</span>
-        <span className={`font-mono text-[10px] uppercase tracking-wider ${syncHealthTone(historySync.health)}`}>
-          {historySync.health || "warn"}
+        <span className="text-sm text-[var(--fp-accent-hover)]">Actualizarea rezultatelor</span>
+        <span className={`text-sm ${syncHealthTone(historySync.health)}`}>
+          {HEALTH_WORDS[historySync.health || "warn"]}
         </span>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-2 sm:col-span-3">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">Reliability</div>
+          <div className="text-sm text-[var(--fp-text-muted)]">Cât de sigur merge</div>
           <div className="mt-1">
-            <span className={`inline-flex rounded px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${reliabilityTone(historySync.summary?.reliability)}`}>
-              {historySync.summary?.reliability || "DEGRADED"}
+            <span className={`inline-flex rounded px-2 py-1 text-sm font-semibold ${reliabilityTone(historySync.summary?.reliability)}`}>
+              {RELIABILITY_WORDS[historySync.summary?.reliability || "DEGRADED"] ?? historySync.summary?.reliability}
             </span>
           </div>
         </div>
         <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-2">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">Last run</div>
-          <div className="mt-1 font-mono text-[10px] text-[var(--fp-text)]">
-            {historySync.last?.ranAt ? new Date(historySync.last.ranAt).toLocaleString() : "—"}
+          <div className="text-sm text-[var(--fp-text-muted)]">Ultima rulare</div>
+          <div className="mt-1 text-sm text-[var(--fp-text)]">
+            {historySync.last?.ranAt ? new Date(historySync.last.ranAt).toLocaleString("ro-RO") : "—"}
           </div>
         </div>
         <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-2">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">Last updated</div>
-          <div className="mt-1 font-mono text-[10px] text-[var(--fp-text)]">{historySync.last?.updated ?? 0}</div>
+          <div className="text-sm text-[var(--fp-text-muted)]">Meciuri actualizate</div>
+          <div className="mt-1 text-sm text-[var(--fp-text)]">{historySync.last?.updated ?? 0}</div>
         </div>
         <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-2">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">Last est. calls</div>
-          <div className="mt-1 font-mono text-[10px] text-[var(--fp-text)]">{historySync.last?.estimatedCalls ?? 0}</div>
+          <div className="text-sm text-[var(--fp-text-muted)]">Apeluri folosite</div>
+          <div className="mt-1 text-sm text-[var(--fp-text)]">{historySync.last?.estimatedCalls ?? 0}</div>
         </div>
         <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-2">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">Recent failures</div>
-          <div className="mt-1 font-mono text-[10px] text-[var(--fp-text)]">
-            {historySync.summary?.failures ?? 0} / {historySync.summary?.runs ?? 0}
+          <div className="text-sm text-[var(--fp-text-muted)]">Rulări eșuate</div>
+          <div className="mt-1 text-sm text-[var(--fp-text)]">
+            {historySync.summary?.failures ?? 0} din {historySync.summary?.runs ?? 0}
           </div>
         </div>
         <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-2 sm:col-span-3">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">Sync age (hours)</div>
+          <div className="text-sm text-[var(--fp-text-muted)]">Ore de la ultima rulare</div>
           <div
-            className={`mt-1 font-mono text-[10px] ${
-              (historySync.summary?.hoursSinceLastRun ?? 999) > 8 ? "text-[var(--fp-danger)]" : "text-[var(--fp-text)]"
+            className={`mt-1 text-sm ${
+ (historySync.summary?.hoursSinceLastRun ?? 999) > 8 ? "text-[var(--fp-danger)]" : "text-[var(--fp-text)]"
             }`}
           >
-            {historySync.summary?.hoursSinceLastRun != null ? historySync.summary.hoursSinceLastRun.toFixed(2) : "—"}
+            {historySync.summary?.hoursSinceLastRun != null ? historySync.summary.hoursSinceLastRun.toFixed(1) : "—"}
           </div>
         </div>
         <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-2 sm:col-span-3">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">Last successful run</div>
-          <div className="mt-1 font-mono text-[10px] text-[var(--fp-text)]">
+          <div className="text-sm text-[var(--fp-text-muted)]">Ultima rulare reușită</div>
+          <div className="mt-1 text-sm text-[var(--fp-text)]">
             {historySync.lastSuccessfulRun?.ranAt
-              ? new Date(historySync.lastSuccessfulRun.ranAt).toLocaleString()
-              : "No successful run in recent window"}
+              ? new Date(historySync.lastSuccessfulRun.ranAt).toLocaleString("ro-RO")
+              : "Nicio rulare reușită în ultima vreme"}
           </div>
           <div
-            className={`mt-1 font-mono text-[10px] ${
-              (historySync.summary?.hoursSinceLastSuccess ?? 999) > 8 ? "text-[var(--fp-danger)]" : "text-[var(--fp-text-muted)]"
+            className={`mt-1 text-sm ${
+ (historySync.summary?.hoursSinceLastSuccess ?? 999) > 8 ? "text-[var(--fp-danger)]" : "text-[var(--fp-text-muted)]"
             }`}
           >
-            age:{" "}
+            acum{" "}
             {historySync.summary?.hoursSinceLastSuccess != null
-              ? `${historySync.summary.hoursSinceLastSuccess.toFixed(2)}h`
+              ? `${historySync.summary.hoursSinceLastSuccess.toFixed(1)} ore`
               : "—"}
           </div>
         </div>
       </div>
       {historySync.last?.error && (
-        <div className="mt-2 rounded-lg border border-fp-danger/25 bg-fp-danger/5 px-3 py-2 font-mono text-[10px] text-[var(--fp-danger)]">
+        <div className="mt-2 rounded-lg border border-fp-danger/25 bg-fp-danger/5 px-3 py-2 text-sm text-[var(--fp-danger)]">
           {historySync.last.error}
         </div>
       )}
       {historySync.hint && (
-        <div className={`mt-2 rounded-lg border px-3 py-2 font-mono text-[10px] ${syncHintTone(historySync.hint.level)}`}>
-          <div className="font-semibold uppercase tracking-wider">{historySync.hint.title || "Sync hint"}</div>
+        <div className={`mt-2 rounded-lg border px-3 py-2 text-sm ${syncHintTone(historySync.hint.level)}`}>
+          <div className="font-semibold">{historySync.hint.title || "Sfat"}</div>
           <div className="mt-1">{historySync.hint.message || "—"}</div>
         </div>
       )}
@@ -144,18 +148,18 @@ export function HistorySyncMonitor({
               <button
                 type="button"
                 onClick={() => setSnoozedAlerts({})}
-                className="rounded border border-[var(--fp-border)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-[var(--fp-text)] hover:bg-[var(--fp-bg-muted)]"
+                className="rounded border border-[var(--fp-border)] px-2 py-0.5 text-sm text-[var(--fp-text)] hover:bg-[var(--fp-bg-muted)]"
                 title="Reafișează toate alertele ascunse local."
               >
-                Reset snoozed alerts
+                Arată din nou avertismentele ascunse
               </button>
             </div>
           )}
           {visibleSyncAlerts.map((alert, idx) => (
             <div
               key={`${alert.code || "alert"}-${idx}`}
-              className={`rounded-lg border px-3 py-2 font-mono text-[10px] ${
-                alert.level === "fail"
+              className={`rounded-lg border px-3 py-2 text-sm ${
+ alert.level === "fail"
                   ? "border-fp-danger/35 bg-fp-danger/10 text-[var(--fp-danger)]"
                   : "border-fp-warning/30 bg-fp-warning/10 text-[var(--fp-warning)]"
               }`}
@@ -165,10 +169,10 @@ export function HistorySyncMonitor({
                 <button
                   type="button"
                   onClick={() => snoozeAlert(String(alert.code || ""), 60)}
-                  className="rounded border border-[var(--fp-border)] px-2 py-0.5 text-[10px] uppercase tracking-wide text-[var(--fp-text)] hover:bg-[var(--fp-bg-muted)]"
-                  title="Ascunde alerta 60 minute (local)."
+                  className="rounded border border-[var(--fp-border)] px-2 py-0.5 text-sm text-[var(--fp-text)] hover:bg-[var(--fp-bg-muted)]"
+                  title="Ascunde avertismentul o oră, doar pe acest dispozitiv."
                 >
-                  Snooze 60m
+                  Ascunde o oră
                 </button>
               </div>
             </div>
@@ -176,76 +180,76 @@ export function HistorySyncMonitor({
         </div>
       )}
       <div className="mt-2 grid gap-2 sm:grid-cols-3">
-        <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 font-mono text-[10px] text-[var(--fp-text)]">
-          24h runs: <span className="text-[var(--fp-text)]">{historySync.summary?.runs24h ?? 0}</span>
+        <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 text-sm text-[var(--fp-text)]">
+          Rulări în 24 h: <span className="text-[var(--fp-text)]">{historySync.summary?.runs24h ?? 0}</span>
         </div>
-        <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 font-mono text-[10px] text-[var(--fp-text)]">
-          24h success: <span className={(historySync.summary?.successRate24h ?? 0) >= 90 ? "text-[var(--fp-success)]" : "text-[var(--fp-warning)]"}>
+        <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 text-sm text-[var(--fp-text)]">
+          Reușite în 24 h: <span className={(historySync.summary?.successRate24h ?? 0) >= 90 ? "text-[var(--fp-success)]" : "text-[var(--fp-warning)]"}>
             {historySync.summary?.successRate24h != null ? `${historySync.summary.successRate24h.toFixed(1)}%` : "—"}
           </span>
         </div>
-        <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 font-mono text-[10px] text-[var(--fp-text)]">
-          24h updated: <span className="text-[var(--fp-text)]">{historySync.summary?.updated24h ?? 0}</span>
+        <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 text-sm text-[var(--fp-text)]">
+          Actualizate în 24 h: <span className="text-[var(--fp-text)]">{historySync.summary?.updated24h ?? 0}</span>
         </div>
-        <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 font-mono text-[10px] text-[var(--fp-text)] sm:col-span-3">
-          24h scanned: <span className="text-[var(--fp-text)]">{historySync.summary?.scanned24h ?? 0}</span>
+        <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 text-sm text-[var(--fp-text)] sm:col-span-3">
+          Verificate în 24 h: <span className="text-[var(--fp-text)]">{historySync.summary?.scanned24h ?? 0}</span>
         </div>
-        <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 font-mono text-[10px] text-[var(--fp-text)]">
-          24h est. calls: <span className="text-[var(--fp-text)]">{historySync.summary?.estimatedCalls24h ?? 0}</span>
+        <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 text-sm text-[var(--fp-text)]">
+          Apeluri în 24 h: <span className="text-[var(--fp-text)]">{historySync.summary?.estimatedCalls24h ?? 0}</span>
         </div>
-        <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 font-mono text-[10px] text-[var(--fp-text)] sm:col-span-2">
-          Avg est. calls/run: <span className="text-[var(--fp-text)]">
+        <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 text-sm text-[var(--fp-text)] sm:col-span-2">
+          Apeluri pe rulare, în medie: <span className="text-[var(--fp-text)]">
             {historySync.summary?.avgEstimatedCallsPerRun != null
               ? historySync.summary.avgEstimatedCallsPerRun.toFixed(1)
               : "—"}
           </span>
         </div>
-        <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 font-mono text-[10px] text-[var(--fp-text)] sm:col-span-3">
-          Calls budget:
+        <div className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 text-sm text-[var(--fp-text)] sm:col-span-3">
+          Consum:
           {" "}
           <span className={callsBudgetTone(historySync.summary?.callsBudgetLevel)}>
-            {String(historySync.summary?.callsBudgetLevel || "ok").toUpperCase()}
+            {BUDGET_WORDS[String(historySync.summary?.callsBudgetLevel || "ok")] ?? "în limite"}
           </span>
           {" "}
           <span className="text-[var(--fp-text-muted)]">
-            ({historySync.summary?.estimatedCalls24h ?? 0} / warn {historySync.summary?.callsBudgetWarn24h ?? 500} / critical {historySync.summary?.callsBudgetCritical24h ?? 1000})
+            ({historySync.summary?.estimatedCalls24h ?? 0} apeluri, atenție de la {historySync.summary?.callsBudgetWarn24h ?? 500}, prea mult de la {historySync.summary?.callsBudgetCritical24h ?? 1000})
           </span>
         </div>
       </div>
       {Array.isArray(historySync.recent) && historySync.recent.length > 0 && (
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Rulările recente">
           <div className="mb-2 flex justify-end">
             <button
               type="button"
               onClick={() => setShowOnlySyncFailures((prev) => !prev)}
-              className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide ${
-                showOnlySyncFailures
-                  ? "border-fp-danger/35 bg-fp-danger/10 text-[var(--fp-danger)]"
+              className={`rounded border px-2 py-0.5 text-sm ${
+ showOnlySyncFailures
+ ? "border-fp-danger/35 bg-fp-danger/10 text-[var(--fp-danger)]"
                   : "border-[var(--fp-border)] text-[var(--fp-text)] hover:bg-[var(--fp-bg-muted)]"
               }`}
               title="Afișează doar rulările eșuate."
             >
-              {showOnlySyncFailures ? "Showing failures only" : "Show only failures"}
+              {showOnlySyncFailures ? "Arată toate rulările" : "Arată doar eșecurile"}
             </button>
           </div>
-          <table className="w-full min-w-[420px] font-mono text-[10px] tabular-nums">
+          <table className="w-full min-w-[420px] text-sm tabular-nums">
             <thead className="text-left text-[var(--fp-text-muted)]">
               <tr>
-                <th className="py-1 pr-2">Ran at</th>
-                <th className="py-1 pr-2">Source</th>
-                <th className="py-1 pr-2 text-right">Est.calls</th>
-                <th className="py-1 pr-2 text-right">Updated</th>
-                <th className="py-1 pr-2 text-right">OK</th>
+                <th className="py-1 pr-2">Când</th>
+                <th className="py-1 pr-2">Pornită de</th>
+                <th className="py-1 pr-2 text-right">Apeluri</th>
+                <th className="py-1 pr-2 text-right">Actualizate</th>
+                <th className="py-1 pr-2 text-right">Reușită</th>
               </tr>
             </thead>
             <tbody className="text-[var(--fp-text)]">
               {syncRecentRows.slice(0, 6).map((row, idx) => (
                 <tr key={`${row.ranAt || "na"}-${idx}`} className="border-t border-[var(--fp-border)]">
-                  <td className="py-1 pr-2">{row.ranAt ? new Date(row.ranAt).toLocaleString() : "—"}</td>
+                  <td className="py-1 pr-2">{row.ranAt ? new Date(row.ranAt).toLocaleString("ro-RO") : "—"}</td>
                   <td className="py-1 pr-2">{row.source || "—"}</td>
                   <td className="py-1 pr-2 text-right">{row.estimatedCalls ?? 0}</td>
                   <td className="py-1 pr-2 text-right">{row.updated ?? 0}</td>
-                  <td className={`py-1 pr-2 text-right ${row.ok ? "text-[var(--fp-success)]" : "text-[var(--fp-danger)]"}`}>{row.ok ? "yes" : "no"}</td>
+                  <td className={`py-1 pr-2 text-right ${row.ok ? "text-[var(--fp-success)]" : "text-[var(--fp-danger)]"}`}>{row.ok ? "da" : "nu"}</td>
                 </tr>
               ))}
             </tbody>
@@ -254,14 +258,14 @@ export function HistorySyncMonitor({
       )}
       {historySync.persist && (
         <div className="mt-3 rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-2">
-          <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">Predict persist telemetry</div>
-          <div className="grid grid-cols-2 gap-2 font-mono text-[10px] text-[var(--fp-text)] sm:grid-cols-3">
-            <div>runs: {historySync.persist.runs ?? 0}</div>
-            <div>inserted: {historySync.persist.inserted ?? 0}</div>
-            <div>updated: {historySync.persist.updated ?? 0}</div>
-            <div>skip final: {historySync.persist.skippedFinal ?? 0}</div>
-            <div>skip stale: {historySync.persist.skippedStale ?? 0}</div>
-            <div>skip prekickoff: {historySync.persist.skippedPrekickoff ?? 0}</div>
+          <div className="mb-1 text-sm text-[var(--fp-text-muted)]">Salvarea pronosticurilor</div>
+          <div className="grid grid-cols-2 gap-2 text-sm text-[var(--fp-text)] sm:grid-cols-3">
+            <div>rulări: {historySync.persist.runs ?? 0}</div>
+            <div>salvate noi: {historySync.persist.inserted ?? 0}</div>
+            <div>actualizate: {historySync.persist.updated ?? 0}</div>
+            <div>sărite, meci terminat: {historySync.persist.skippedFinal ?? 0}</div>
+            <div>sărite, date vechi: {historySync.persist.skippedStale ?? 0}</div>
+            <div>sărite, înainte de start: {historySync.persist.skippedPrekickoff ?? 0}</div>
           </div>
         </div>
       )}

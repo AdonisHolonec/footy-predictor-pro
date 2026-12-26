@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ModelLabBundle, ModelLabResult, ModelSelectionBundle } from "../../types";
 import { loadModelLab, loadModelSelection } from "../../services/backtestService";
 import { Button, FilterChip } from "../../design-system";
+import { counted, days as dayCount } from "../admin/app/adminView";
 
 function metricTone(value: number, kind: "roi" | "ev"): string {
   if (kind === "roi" || kind === "ev") {
@@ -12,7 +13,7 @@ function metricTone(value: number, kind: "roi" | "ev"): string {
 }
 
 function Cell({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <td className={`px-2.5 py-2 font-mono text-[11px] tabular-nums ${className}`}>{children}</td>;
+  return <td className={`px-2.5 py-2 text-sm tabular-nums ${className}`}>{children}</td>;
 }
 
 export default function ModelLabPanel() {
@@ -30,10 +31,10 @@ export default function ModelLabPanel() {
       setLab(labRes.status === "fulfilled" ? labRes.value : null);
       setSelection(selRes.status === "fulfilled" ? selRes.value : null);
       if (labRes.status === "rejected" && selRes.status === "rejected") {
-        throw labRes.reason instanceof Error ? labRes.reason : new Error("Failed to load model lab");
+        throw labRes.reason instanceof Error ? labRes.reason : new Error("Nu am putut încărca variantele.");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load model lab");
+      setError(err instanceof Error ? err.message : "Nu am putut încărca variantele.");
     } finally {
       setLoading(false);
     }
@@ -48,14 +49,7 @@ export default function ModelLabPanel() {
   return (
     <div className="mt-4 overflow-hidden rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] shadow-fp-sm sm:mt-5">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--fp-border)] px-3.5 py-3 sm:px-5">
-        <div>
-          <h3 className="font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-accent)]">
-            Model Laboratory
-          </h3>
-          <p className="mt-1 font-display text-sm font-semibold text-[var(--fp-text)] sm:text-base">
-            Multi-model backtest · Accuracy · ROI · Yield · LogLoss · Brier · EV
-          </p>
-        </div>
+        <p className="text-base font-semibold text-[var(--fp-text)]">Ultimele {dayCount(days)}</p>
         <div className="flex flex-wrap items-center gap-1.5">
           {[30, 90, 180].map((d) => (
             <FilterChip
@@ -63,39 +57,39 @@ export default function ModelLabPanel() {
               selected={days === d}
               onClick={() => setDays(d)}
               >
-                {d}D
+                {dayCount(d)}
               </FilterChip>
           ))}
           <Button variant="primary" size="sm" loading={loading} onClick={() => void refresh()}>
-            Run
+            Reîncarcă
           </Button>
         </div>
       </div>
 
       {error ? (
-        <div className="mx-4 mt-3 rounded-lg border border-fp-danger/30 bg-fp-danger/10 px-3 py-2 font-mono text-[11px] text-[var(--fp-danger)] sm:mx-5">
+        <div className="mx-4 mt-3 rounded-lg border border-fp-danger/30 bg-fp-danger/10 px-3 py-2 text-sm text-[var(--fp-danger)] sm:mx-5">
           {error}
         </div>
       ) : null}
 
       {selection ? (
         <div className="mx-4 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-fp-accent/30 bg-[var(--fp-accent-muted)] px-3 py-2.5 sm:mx-5">
-          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--fp-text-muted)]">
-            Auto-promoted model
+          <span className="text-sm text-[var(--fp-text-muted)]">
+            Varianta folosită acum
           </span>
-          <span className="font-mono text-sm font-bold text-[var(--fp-accent)]">
-            {selection.active?.id || selection.selected?.id || "E"} · {selection.active?.name || selection.selected?.name || "Everything enabled"}
+          <span className="text-sm font-bold text-[var(--fp-accent)]">
+            {selection.active?.id || selection.selected?.id || "E"} · {selection.active?.name || selection.selected?.name || "Totul pornit"}
           </span>
           {selection.active?.promotedAt ? (
-            <span className="font-mono text-[10px] text-[var(--fp-text-muted)]">
-              promoted {new Date(selection.active.promotedAt).toLocaleDateString()}
+            <span className="text-sm text-[var(--fp-text-muted)]">
+              aleasă pe {new Date(selection.active.promotedAt).toLocaleDateString("ro-RO")}
             </span>
           ) : (
-            <span className="font-mono text-[10px] text-[var(--fp-text-muted)]">default (awaiting first cron)</span>
+            <span className="text-sm text-[var(--fp-text-muted)]">aleasă implicit</span>
           )}
           <span className="ml-auto flex flex-wrap gap-2">
             {(selection.windows || []).map((w) => (
-              <span key={w.key} className="font-mono text-[10px] text-[var(--fp-text-muted)]">
+              <span key={w.key} className="text-sm text-[var(--fp-text-muted)]">
                 {w.key}: <span className="text-[var(--fp-text)]">{w.winner?.id || "—"}</span>
               </span>
             ))}
@@ -105,43 +99,43 @@ export default function ModelLabPanel() {
 
       <div className="px-2 py-3 sm:px-4">
         {lab ? (
-          <div className="mb-2 flex flex-wrap items-center gap-3 px-1 font-mono text-[10px] text-[var(--fp-text-muted)]">
-            <span>{lab.totalSettled} settled predictions</span>
+          <div className="mb-2 flex flex-wrap items-center gap-3 px-1 text-sm text-[var(--fp-text-muted)]">
+            <span>{counted(lab.totalSettled, "Un pronostic verificat", "pronosticuri verificate")}</span>
             {lab.best ? (
               <span className="text-[var(--fp-success)]">
-                Best ROI: {lab.best.name} ({lab.best.roi >= 0 ? "+" : ""}
+                Cel mai bun randament: {lab.best.name} ({lab.best.roi >= 0 ? "+" : ""}
                 {lab.best.roi}%)
               </span>
             ) : null}
           </div>
         ) : null}
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Variantele">
           <table className="w-full min-w-[640px] border-collapse">
             <thead>
-              <tr className="border-b border-[var(--fp-border)] text-left font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--fp-text-muted)]">
-                <th className="px-2.5 py-2">Model</th>
-                <th className="px-2.5 py-2 text-right">n</th>
-                <th className="px-2.5 py-2 text-right">Accuracy</th>
-                <th className="px-2.5 py-2 text-right">ROI</th>
-                <th className="px-2.5 py-2 text-right">Yield</th>
-                <th className="px-2.5 py-2 text-right">LogLoss</th>
-                <th className="px-2.5 py-2 text-right">Brier</th>
-                <th className="px-2.5 py-2 text-right">EV</th>
+              <tr className="border-b border-[var(--fp-border)] text-left text-sm text-[var(--fp-text-muted)]">
+                <th className="px-2.5 py-2">Variantă</th>
+                <th className="px-2.5 py-2 text-right">Câte</th>
+                <th className="px-2.5 py-2 text-right">Cât nimerește</th>
+                <th className="px-2.5 py-2 text-right">Randament</th>
+                <th className="px-2.5 py-2 text-right">Câștig pe miză</th>
+                <th className="px-2.5 py-2 text-right">Eroare (LogLoss)</th>
+                <th className="px-2.5 py-2 text-right">Eroare (Brier)</th>
+                <th className="px-2.5 py-2 text-right">Avantaj estimat</th>
               </tr>
             </thead>
             <tbody>
               {models.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-3 py-6 text-center font-mono text-[11px] text-[var(--fp-text-muted)]">
-                    {loading ? "Running models…" : "No settled data yet"}
+                  <td colSpan={8} className="px-3 py-6 text-center text-sm text-[var(--fp-text-muted)]">
+                    {loading ? "Se calculează…" : "Nimic verificat încă"}
                   </td>
                 </tr>
               ) : (
                 models.map((m) => (
                   <tr key={m.id} className="border-b border-[var(--fp-border)] hover:bg-[var(--fp-bg-muted)]">
                     <td className="px-2.5 py-2">
-                      <div className="font-mono text-[11px] font-semibold text-[var(--fp-text)]">
+                      <div className="text-sm font-semibold text-[var(--fp-text)]">
                         <span className="mr-1.5 text-[var(--fp-accent)]">{m.id}</span>
                         {m.name}
                       </div>
