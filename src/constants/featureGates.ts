@@ -21,3 +21,9 @@
  * unchanged.
  */
 export const SUBSCRIPTIONS_TEMPORARILY_DISABLED = true;
+
+/**
+ * Alert emails have no verified sender and no schedule yet, so the app must not offer them.
+ * Turning this on brings back the switch and its consent box in Notifications.
+ */
+export const EMAIL_ALERTS_LIVE: boolean = false;

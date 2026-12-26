@@ -1,5 +1,6 @@
 /** Notifications: what happened, then where and about what the app tells you. */
 
+import { EMAIL_ALERTS_LIVE } from "../../constants/featureGates";
 import type { Dispatch, SetStateAction } from "react";
 import { Link } from "react-router-dom";
 import NotificationsSection from "../../components/ux/NotificationsSection";
@@ -65,16 +66,18 @@ export default function NotificationsView(props: NotificationsViewProps) {
   const alerts: { key: string; checked: boolean; onChange: (on: boolean) => void }[] = [
     { key: "dash.notifyLiveSwing", checked: prefs.notifyLiveSwing, onChange: onToggleLiveSwing },
     { key: "dash.notifyLowRisk", checked: notifySafe, onChange: setNotifySafe },
-    { key: "dash.notifyValue", checked: notifyValue, onChange: setNotifyValue },
-    {
+    { key: "dash.notifyValue", checked: notifyValue, onChange: setNotifyValue }
+  ];
+  if (EMAIL_ALERTS_LIVE) {
+    alerts.push({
       key: "dash.notifyEmail",
       checked: notifyEmail,
       onChange: (on) => {
         setNotifyEmail(on);
         if (!on) setNotifyEmailConsent(false);
       }
-    }
-  ];
+    });
+  }
 
   return (
     <section className="space-y-6">
@@ -113,7 +116,7 @@ export default function NotificationsView(props: NotificationsViewProps) {
             </label>
           ))}
         </div>
-        {notifyEmail && (
+        {EMAIL_ALERTS_LIVE && notifyEmail && (
           <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-[var(--fp-text)]">
             <input
               type="checkbox"

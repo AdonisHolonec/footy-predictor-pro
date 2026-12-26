@@ -34,7 +34,14 @@ function setup(overrides: Partial<Parameters<typeof useAccountActions>[0]> = {})
   return { ...hook, setStatus, updateNotificationPreferences };
 }
 
+const gates = vi.hoisted(() => ({ EMAIL_ALERTS_LIVE: false }));
+vi.mock("../../../constants/featureGates", async (original) => {
+  const actual = await original<Record<string, unknown>>();
+  return Object.defineProperty({ ...actual }, "EMAIL_ALERTS_LIVE", { get: () => gates.EMAIL_ALERTS_LIVE, enumerable: true });
+});
+
 beforeEach(() => {
+  gates.EMAIL_ALERTS_LIVE = false;
   loadBillingConfig.mockClear();
 });
 
@@ -65,6 +72,7 @@ describe("useAccountActions", () => {
   });
 
   it("refuses to save e-mail alerts without the privacy consent", async () => {
+    gates.EMAIL_ALERTS_LIVE = true;
     const { result, setStatus, updateNotificationPreferences } = setup();
     act(() => result.current.setNotifyEmail(true));
     await act(() => result.current.saveNotificationPrefs());
@@ -72,7 +80,16 @@ describe("useAccountActions", () => {
     expect(setStatus).toHaveBeenCalledWith(copy.emailConsentNeeded);
   });
 
+  it("while emails are not offered, saving neither blocks on them nor touches the stored choice", async () => {
+    const { result, setStatus, updateNotificationPreferences } = setup();
+    act(() => result.current.setNotifyEmail(true));
+    await act(() => result.current.saveNotificationPrefs());
+    expect(updateNotificationPreferences).toHaveBeenCalledWith({ safe: false, value: true });
+    expect(setStatus).toHaveBeenCalledWith(copy.alertsSaved);
+  });
+
   it("saves the draft and reports success", async () => {
+    gates.EMAIL_ALERTS_LIVE = true;
     const { result, setStatus, updateNotificationPreferences } = setup();
     await act(() => result.current.saveNotificationPrefs());
     expect(updateNotificationPreferences).toHaveBeenCalledWith({
