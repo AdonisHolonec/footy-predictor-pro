@@ -351,3 +351,28 @@ describe("L1 and L2 guarantees survive", () => {
     }
   });
 });
+
+/* -- the welcome dialog ---------------------------------------------------- */
+
+describe("a welcome answer the server refuses to save", () => {
+  test("still closes the dialog, and a later profile read does not bring it back", async () => {
+    localStorage.clear();
+    await mountSignedIn();
+    expect(api.user?.onboardingCompleted).toBe(false);
+
+    // The mocked client has no update(): the save fails, as it did for every admin.
+    await act(async () => {
+      await api.markOnboardingComplete().catch(() => {});
+    });
+    expect(api.user?.onboardingCompleted).toBe(true);
+
+    await emit("TOKEN_REFRESHED", { ...SESSION, access_token: "token-B" });
+    await waitFor(() => expect(api.session?.access_token).toBe("token-B"));
+    expect(api.user?.onboardingCompleted).toBe(true);
+
+    cleanup();
+    await mountSignedIn();
+    expect(api.user?.onboardingCompleted).toBe(true);
+    localStorage.clear();
+  });
+});
