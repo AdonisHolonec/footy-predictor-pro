@@ -8,9 +8,8 @@ import type { PredictionRow } from "../../types";
 import { readWorkspaceSource } from "../../pages/userDashboard/workspaceSource";
 
 /**
- * SupportEntry exists because the first Support UI was mounted in one of the two
- * authenticated trees, and the accounts that own the product land in the other —
- * so the feature shipped invisible to the people who shipped it.
+ * The one way into Support and Feedback. Administrators use the same workspace
+ * as everybody else, so there is one host to check.
  *
  * The behavioural tests below cover the component. The structural ones cover the
  * thing that actually went wrong: a working component nobody mounts. Reading the
@@ -139,9 +138,7 @@ describe("SupportEntry", () => {
   });
 });
 
-describe("both authenticated trees mount it", () => {
-  // RootRouter sends role === "admin" to App.tsx and everyone else to
-  // UserDashboard. Each of these asserts one half of that fork.
+describe("the workspace mounts it", () => {
   it("[5][6] the workspace tree reaches SupportEntry through SettingsView", () => {
     const settings = src("pages/userDashboard/SettingsView.tsx");
     expect(settings).toMatch(/import SupportEntry from ".*support\/SupportEntry"/);
@@ -153,21 +150,16 @@ describe("both authenticated trees mount it", () => {
     expect(dashboard.includes("<FeedbackDialog")).toBe(false);
   });
 
-  it("[7][8] the admin tree mounts SupportEntry directly", () => {
-    const app = src("App.tsx");
-    expect(app).toMatch(/import SupportEntry from ".*support\/SupportEntry"/);
-    expect(app).toMatch(/<SupportEntry/);
-  });
 
-  it("neither tree re-implements a dialog of its own", () => {
-    for (const source of [src("App.tsx"), readWorkspaceSource(), src("pages/userDashboard/SettingsView.tsx")]) {
+  it("the workspace never re-implements a dialog of its own", () => {
+    for (const source of [readWorkspaceSource(), src("pages/userDashboard/SettingsView.tsx")]) {
       expect(source.includes("submitSupportTicket")).toBe(false);
       expect(source.includes("submitFeedback")).toBe(false);
     }
   });
 });
 
-describe("prediction report reaches both prediction trees", () => {
+describe("prediction report", () => {
   const row = {
     id: 4242,
     leagueId: 39,
@@ -187,17 +179,8 @@ describe("prediction report reaches both prediction trees", () => {
     expect(readWorkspaceSource()).toMatch(/onReport=\{\(\) => setReportRow\(modalMatch\)\}/);
   });
 
-  it("[10] the admin card is wired through the whole chain", () => {
-    expect(src("App.tsx")).toMatch(/onReportMatch=\{setReportRow\}/);
-    expect(src("components/layout/ObservatoryBody.tsx")).toMatch(/onReportMatch=\{rest\.onReportMatch\}/);
-    expect(src("components/cards/PredictionList.tsx")).toMatch(/onReport=\{onReportMatch/);
-    expect(src("components/cards/PredictionCard.tsx")).toMatch(/onReport\?: \(\) => void/);
-    expect(src("components/MatchCard.tsx")).toMatch(/onReport &&/);
-  });
 
-  it("[11] both paths build the context with the same function", () => {
-    // One implementation, so the two trees cannot drift into reporting
-    // different things about the same fixture.
+  it("[11] the context is built in one place", () => {
     expect(contextFromRow(row)).toEqual({
       fixtureId: 4242,
       leagueId: 39,
@@ -205,10 +188,9 @@ describe("prediction report reaches both prediction trees", () => {
       family: "BTTS",
       kickoffAt: "2026-08-22T14:00:00Z"
     });
-    for (const host of [src("App.tsx"), readWorkspaceSource()]) {
-      expect(host).toMatch(/<ReportPredictionDialog/);
-      // Neither host maps the row itself — the dialog owns that.
-      expect(host.includes("contextFromRow")).toBe(false);
-    }
+    const host = readWorkspaceSource();
+    expect(host).toMatch(/<ReportPredictionDialog/);
+    // The host does not map the row itself — the dialog owns that.
+    expect(host.includes("contextFromRow")).toBe(false);
   });
 });
