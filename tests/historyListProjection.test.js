@@ -32,7 +32,7 @@ const REQUIRED_COLUMNS = [
   "score_home", "score_away", "validation", "match_status", "recommended_pick",
   "recommended_confidence", "saved_at", "model_version",
   "recommended_odd", "logo_home", "logo_away", "card_markets",
-  "card_market_validations", "corners_total", "shots_on_target_total",
+  "card_market_validations", "corners_total", "shots_on_target_total", "shots_total", "cards_total",
   "recommended_family", "recommended_period", "recommended_scope", "recommended_book_line",
   // 066: analytics eligibility of the recommended pick. The list projection
   // carries it so the client counts the same slots the server does; the
@@ -300,7 +300,14 @@ test("absent market totals stay absent rather than becoming zero", () => {
   assert.ok(!("marketResults" in rebuilt.raw_payload), "an empty marketResults was invented");
 
   const partial = rehydrateListRow(columnRow({ corners_total: 9, shots_on_target_total: null }));
-  assert.deepEqual(partial.raw_payload.marketResults, { cornersTotal: 9, shotsOnTargetTotal: null });
+  assert.deepEqual(partial.raw_payload.marketResults, { cornersTotal: 9 }, "an unknown total is absent, not zero");
+});
+
+test("a list entry carries the counts its recommendation is about, and only the known ones", () => {
+  const entry = mapDbRowToHistoryListEntry(columnRow({ shots_total: 24, cards_total: 0 }));
+  assert.deepEqual(entry.marketResults, { cornersTotal: 9, shotsOnTargetTotal: 8, shotsTotal: 24, cardsTotal: 0 });
+  const none = mapDbRowToHistoryListEntry(columnRow({ corners_total: null, shots_on_target_total: null }));
+  assert.ok(!("marketResults" in none));
 });
 
 /* ── the aggregate ────────────────────────────────────────────────────────── */

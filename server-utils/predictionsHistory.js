@@ -821,6 +821,20 @@ export function isSettlementRowComplete({ picks, storedValidations, validation, 
   return true;
 }
 
+/** The promoted totals that exist, or null when none does: an absent total never reads as zero. */
+function marketResultsFromColumns(source) {
+  const totals = {
+    cornersTotal: source.corners_total,
+    shotsOnTargetTotal: source.shots_on_target_total,
+    shotsTotal: source.shots_total,
+    cardsTotal: source.cards_total,
+    cardsPoints: source.cards_points,
+    firstHalfGoals: source.first_half_goals
+  };
+  const known = Object.entries(totals).filter(([, value]) => value != null);
+  return known.length ? Object.fromEntries(known) : null;
+}
+
 /**
  * Rebuild the row shape the settlement helpers expect, from columns only.
  *
@@ -851,22 +865,8 @@ export function rehydrateSettlementRow(row) {
     rawPayload.cardMarketValidations = source.card_market_validations;
   }
 
-  const totals = {
-    cornersTotal: source.corners_total,
-    shotsOnTargetTotal: source.shots_on_target_total,
-    shotsTotal: source.shots_total,
-    cardsTotal: source.cards_total,
-    cardsPoints: source.cards_points,
-    firstHalfGoals: source.first_half_goals
-  };
-  // Only build marketResults when at least one total is real, so a row with no
-  // statistics keeps `marketResults` absent exactly as the payload had it.
-  if (Object.values(totals).some((v) => v != null)) {
-    rawPayload.marketResults = {};
-    for (const [key, value] of Object.entries(totals)) {
-      if (value != null) rawPayload.marketResults[key] = value;
-    }
-  }
+  const marketResults = marketResultsFromColumns(source);
+  if (marketResults) rawPayload.marketResults = marketResults;
 
   if (source.recommended_pick != null) {
     rawPayload.recommended = {
@@ -983,6 +983,9 @@ const HISTORY_LIST_ROW_COLUMNS = Object.freeze([
   "card_market_validations",
   "corners_total",
   "shots_on_target_total",
+  // The other two counts a recommendation can be about, shown beside it.
+  "shots_total",
+  "cards_total",
   // 056
   "recommended_family",
   "recommended_period",
@@ -1024,18 +1027,15 @@ export const HISTORY_LIST_SELECT = HISTORY_LIST_ROW_COLUMNS.join(", ");
  * and those helpers are settlement code that this phase must not touch. So the
  * three column values are presented under the key path they already expect.
  *
- * marketResults is synthesised ONLY from the two promoted totals, and stays
- * absent when both are NULL — an absent total must never read as a real zero.
+ * marketResults is synthesised ONLY from the promoted totals, and stays
+ * absent when all are NULL — an absent total must never read as a real zero.
  */
 export function rehydrateListRow(row) {
   const source = row && typeof row === "object" ? row : {};
   const out = {};
   for (const column of HISTORY_LIST_ROW_COLUMNS) out[column] = source[column] ?? null;
 
-  const marketResults =
-    out.corners_total === null && out.shots_on_target_total === null
-      ? null
-      : { cornersTotal: out.corners_total, shotsOnTargetTotal: out.shots_on_target_total };
+  const marketResults = marketResultsFromColumns(out);
 
   out.raw_payload = {
     cardMarkets: out.card_markets,
@@ -1102,6 +1102,7 @@ export function mapDbRowToHistoryListEntry(row) {
     recommended.bookLine = source.recommended_book_line;
   }
 
+  const marketResults = marketResultsFromColumns(source);
   return {
     id: source.fixture_id,
     leagueId: source.league_id,
@@ -1123,6 +1124,7 @@ export function mapDbRowToHistoryListEntry(row) {
     recommendedMarketValid: source.recommended_market_valid ?? undefined,
     modelVersion: source.model_version,
     logos: logoHome || logoAway ? { home: logoHome, away: logoAway } : null,
+    ...(marketResults ? { marketResults } : {}),
     // Replaces the `probs` object. Read by useDashboardHistory's pending count.
     hasCornersMarket: Boolean(cardMarkets && cardMarkets.corners),
     hasShotsMarket: Boolean(cardMarkets && cardMarkets.shots)

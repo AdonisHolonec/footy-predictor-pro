@@ -392,6 +392,8 @@ export const en: Dict = {
     tabLabs: "Lab",
     tabAnalysis: "Analysis",
     tabAdvanced: "Advanced",
+    pickCountNow: "now: {n}",
+    pickCountFinal: "final: {n}",
     decisionTitle: "Recommendation",
     detailUnavailableTitle: "Match detail unavailable",
     detailUnavailableBody: "We couldn't load this match's detail. Your Results list is unchanged.",

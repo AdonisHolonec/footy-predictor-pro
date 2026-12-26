@@ -2,7 +2,11 @@ import { useEffect, useRef } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { PredictionRow } from "../types";
 import { isFinalMatchStatus, resolveCardMarketOutcome } from "../utils/cardMarketOutcome";
+import { isMissingFinalCount } from "../utils/pickActual";
 import { fetchWithAuth } from "../utils/apiAuth";
+
+/** The server keeps its answer this long, so asking sooner cannot bring anything new. */
+const ASK_AGAIN_MS = 15 * 60_000;
 
 type SetPreds = Dispatch<SetStateAction<PredictionRow[]>>;
 
@@ -19,6 +23,8 @@ function needsHtGoals(row: PredictionRow): boolean {
 function needsMarketTotals(row: PredictionRow): boolean {
   if (!isFinalMatchStatus(row.status)) return false;
   if (row.insufficientData) return false;
+  // On every plan: the count shown beside the recommendation.
+  if (isMissingFinalCount(row)) return true;
   const hasCorners = Boolean(row.probs?.corners);
   const hasShots = Boolean(row.probs?.shotsOnTarget);
   const hasCards = Boolean(row.probs?.cards);
@@ -60,10 +66,12 @@ export function useMarketTotalsHydrate(
   setByUserRef.current = options?.setPredictionsByUser;
   const userId = options?.userId;
   const inFlight = useRef(new Set<number>());
+  const askedAt = useRef(new Map<number, number>());
 
   useEffect(() => {
     if (!enabled) return;
-    const targets = preds.filter(needsMarketTotals).slice(0, 8);
+    const due = (row: PredictionRow) => Date.now() - (askedAt.current.get(Number(row.id)) ?? 0) >= ASK_AGAIN_MS;
+    const targets = preds.filter((row) => needsMarketTotals(row) && due(row)).slice(0, 8);
     if (!targets.length) return;
 
     let cancelled = false;
@@ -77,7 +85,9 @@ export function useMarketTotalsHydrate(
           const json = (await res.json()) as {
             marketResults?: PredictionRow["marketResults"];
           };
-          if (cancelled || !json?.marketResults) continue;
+          if (cancelled) continue;
+          askedAt.current.set(id, Date.now());
+          if (!json?.marketResults) continue;
           const mr = json.marketResults;
           const patch = (p: PredictionRow): PredictionRow => {
             if (Number(p.id) !== id) return p;

@@ -109,7 +109,7 @@ export default function MatchModal({
     decisionPrice, dq, edgeScore,
     ext, finalPickResult, firstHalfPick, firstHalfVerdict,
     hasExactConfidence, hasFinalScore, hasLiveScore, hasNumericScore, homeColor, htGoalsActual,
-    isFocus, isFreeLike, isPremiumLike, kickoffDate, modalRef, recommendedLabel,
+    isFocus, isFreeLike, isPremiumLike, kickoffDate, modalRef, recommendedActual, recommendedLabel,
     recommendedOdd, setSpecialLegCount, showStandingsBlock, showTierUpgradeLocks,
     specialBetCandidatesLen, specialBetCombinedOdd, specialBetLegs, specialCombinedOutcome,
     specialCombinedTone, specialLegCount, standingsRows, tr, xgData
@@ -382,6 +382,7 @@ export default function MatchModal({
             <PickCard
               pickLabel={recommendedLabel.label}
               familyKey={recommendedLabel.familyKey}
+              actual={recommendedActual}
               odd={recommendedOdd}
               confidencePct={hasExactConfidence ? confPct : null}
               confidenceCategory={confidenceCategory}

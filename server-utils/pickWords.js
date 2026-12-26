@@ -85,6 +85,18 @@ export function pickFamily(pick, family) {
 const onTarget = (pick, family) => plainFamily(family) === "shots on target" || /\bsot\b|on target|la poart|pe poart/i.test(pick);
 
 const LINE_MARKET = { GOALS: "goals", CORNERS: "corners", CARDS: "cards" };
+
+/**
+ * What an over/under pick counts, as the key of its word above; null for a pick on the
+ * result itself (who wins, both score, exact score).
+ * @returns {"goals"|"corners"|"cards"|"shots"|"shotsOnTarget"|null}
+ */
+export function pickCounts(pick, family) {
+  const raw = String(pick || "");
+  if (!overUnder(raw)) return null;
+  const market = pickFamily(raw, family);
+  return market === "SHOTS" ? (onTarget(raw, family) ? "shotsOnTarget" : "shots") : LINE_MARKET[market] ?? null;
+}
 const PART = { first_half: "firstHalf", second_half: "secondHalf", extra_time: "extraTime" };
 const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
@@ -119,7 +131,7 @@ export function pickWords({ pick, family, period, scope, bookLine, line }, teams
   if (market === "CORRECT_SCORE") return during(say("correctScore", { score: raw }));
 
   const ou = overUnder(raw);
-  const noun = market === "SHOTS" ? (onTarget(raw, family) ? "shotsOnTarget" : "shots") : LINE_MARKET[market];
+  const noun = pickCounts(raw, family);
   if (!ou || !noun) return raw;
   // The bookmaker's own line wins over the one in the label, which older rows rounded (10.25 as "10.3").
   const saved = bookLine ?? line;

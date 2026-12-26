@@ -13,6 +13,7 @@ import { deriveDataQuality, deriveSignalEdge } from "../SignalLab";
 import type { PredictionRow, XGData } from "../../types";
 import { hasRunningScore } from "../../utils/appUtils";
 import { listSpecialBetCandidates, pickSpecialBetLegs, outcomeTextClass, specialBetCombinedOdd as specialBetCombinedOddValue, specialBetCombinedOutcome } from "../../utils/specialBet";
+import { pickActual } from "../../utils/pickActual";
 import { resolveCardMarketOutcome } from "../../utils/cardMarketOutcome";
 import { fetchWithAuth } from "../../utils/apiAuth";
 import { formatRecommendedPick } from "../../utils/formatRecommendation";
@@ -47,18 +48,24 @@ export function useMatchModalModel(args: UseMatchModalModelArgs) {
     return { homeXG: match.luckStats.hXG, awayXG: match.luckStats.aXG };
   });
 
+  const [finalTotals, setFinalTotals] = useState<XGData["marketResults"] | null>(null);
+  // Asked again at the final whistle: what was read during the match is not the final count.
+  const finished = isFinalStatus(match.status);
+
   useEffect(() => {
     let cancelled = false;
     fetchWithAuth(`/api/fixtures?view=xg&fixtureId=${match.id}`)
       .then((res) => res.json())
       .then((data) => {
-        if (!cancelled && !data?.error) setXgData(data);
+        if (cancelled || data?.error) return;
+        setXgData(data);
+        setFinalTotals(finished ? data.marketResults : null);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [match.id]);
+  }, [match.id, finished]);
 
   const homeColor = logoColors[match.logos?.home || ""] || hashColor(match.teams.home);
   const awayColor = logoColors[match.logos?.away || ""] || hashColor(match.teams.away);
@@ -84,6 +91,7 @@ export function useMatchModalModel(args: UseMatchModalModelArgs) {
   const finalPickResult =
     recommendedOutcome === "win" ? true : recommendedOutcome === "loss" ? false : null;
   const recommendedLabel = formatRecommendedPick(match.recommended, match.teams, tr);
+  const recommendedActual = pickActual(match, finalTotals);
   const kickoffDate = new Date(match.kickoff);
   const hasExactConfidence =
     match.recommended?.confidence != null && Number.isFinite(Number(match.recommended?.confidence));
@@ -189,7 +197,7 @@ export function useMatchModalModel(args: UseMatchModalModelArgs) {
     decisionPrice, detailTab, dq, edgeScore,
     effectiveAccessTier, ext, finalPickResult, firstHalfPick, firstHalfVerdict,
     hasExactConfidence, hasFinalScore, hasLiveScore, hasNumericScore, homeColor, htGoalsActual,
-    isFocus, isFreeLike, isPremiumLike, kickoffDate, modalRef, recommendedLabel,
+    isFocus, isFreeLike, isPremiumLike, kickoffDate, modalRef, recommendedActual, recommendedLabel,
     recommendedOdd, setDetailTab, setSpecialLegCount, showStandingsBlock, showTierUpgradeLocks,
     specialBetCandidatesLen, specialBetCombinedOdd, specialBetLegs, specialCombinedOutcome,
     specialCombinedTone, specialLegCount, standingsRows, tab, tr, xgData
