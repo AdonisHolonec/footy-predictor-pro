@@ -272,11 +272,11 @@ describe("MatchListRow · interaction and accessibility", () => {
 });
 
 describe("MatchListRow · layout grammar", () => {
-  it("puts when and the pick on their own line, beside the teams from lg", () => {
+  it("puts the pick, then when, on their own line, beside the teams from lg", () => {
     const { slot } = renderRow(row());
     expect(slot("facts")?.className).toMatch(/col-span-3/);
     expect(slot("facts")?.className).toMatch(/lg:col-span-1/);
-    expect([...slot("facts")!.children].map((n) => n.getAttribute("data-slot"))).toEqual(["time", null]);
+    expect([...slot("facts")!.children].map((n) => n.getAttribute("data-slot"))).toEqual([null, "time"]);
     expect(slot("prediction")!.nextElementSibling!.contains(slot("confidence"))).toBe(true);
     expect(slot("prediction")!.nextElementSibling!.contains(slot("odds"))).toBe(true);
   });
