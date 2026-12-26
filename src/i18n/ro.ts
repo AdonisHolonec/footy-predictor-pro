@@ -217,6 +217,7 @@ export const ro: Dict = {
     selectLeague: "Selectează o ligă.",
     showingSaved: "Afișez {n} predicții salvate pentru această dată.",
     generated: "Au fost generate {n} predicții.",
+    generatedNone: "Încă nu avem predicții pentru ligile tale în ziua aleasă. Revino mai târziu sau alege alte ligi.",
     restoredHistory: "Am restaurat {n} predicții din istoric.",
     planUpgraded: "Plan actualizat — rulează Predict din nou pentru piețele complete.",
     restoredNotice: "Am restaurat {n} predicții salvate — fără generare nouă.",

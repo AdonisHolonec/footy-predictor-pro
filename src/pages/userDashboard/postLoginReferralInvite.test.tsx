@@ -337,7 +337,7 @@ describe("the wiring that ships", () => {
 
   it("it is not coupled to Predict: the promo trigger and the completion callback do not mention it", () => {
     const runStart = dashboard.indexOf("const predictAction = buildPredictAction({");
-    const runEnd = dashboard.indexOf("useEffect(() => {", dashboard.indexOf("async function warmAndPredict()", runStart));
+    const runEnd = dashboard.indexOf("async function restoreOrPredict()", dashboard.indexOf("async function warmAndPredict()", runStart));
     expect(dashboard.slice(runStart, runEnd)).not.toMatch(/referralInvite|ReferralInvite/);
     const completionStart = dashboard.indexOf("onPredictCompleted: async (deduped, token) => {");
     expect(dashboard.slice(completionStart, dashboard.indexOf("loadHistory();", completionStart))).not.toMatch(

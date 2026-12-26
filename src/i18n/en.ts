@@ -217,6 +217,7 @@ export const en: Dict = {
     selectLeague: "Select a league.",
     showingSaved: "Showing {n} saved predictions for this date.",
     generated: "{n} predictions were generated.",
+    generatedNone: "We have no predictions for your leagues on this day yet. Come back later or choose other leagues.",
     restoredHistory: "Restored {n} predictions from history.",
     planUpgraded: "Plan upgraded — run Predict again for full markets.",
     restoredNotice: "Restored {n} saved predictions — no new generation used.",

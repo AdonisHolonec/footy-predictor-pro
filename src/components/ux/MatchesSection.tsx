@@ -7,7 +7,7 @@ import SegmentedControl from "../../design-system/SegmentedControl";
 import Button from "../../design-system/Button";
 import EmptyState from "../../design-system/EmptyState";
 import SectionHeader from "../../design-system/SectionHeader";
-import Skeleton from "../../design-system/Skeleton";
+import MatchListSkeleton from "./MatchListSkeleton";
 import MatchList from "./MatchList";
 import MatchListRow, { type MarketFocus } from "./MatchListRow";
 import type { MatchesSubFilter } from "./appNav";
@@ -256,15 +256,7 @@ export default function MatchesSection({
       )}
 
       {!matches.length && loading ? (
-        <div className="overflow-hidden rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)]" aria-hidden>
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <div key={idx} className="flex h-[92px] items-center gap-3 border-b border-[var(--fp-border)] px-3 last:border-b-0">
-              <Skeleton className="h-8 w-8" />
-              <Skeleton className="h-6 flex-1" />
-              <Skeleton className="h-8 w-8" />
-            </div>
-          ))}
-        </div>
+        <MatchListSkeleton />
       ) : emptiedByMarket ? (
         /*
           There ARE matches — none of them carries this market. Same EmptyState

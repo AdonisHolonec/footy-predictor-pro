@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { assertAdmin, getRequester, readBearer } from "../server-utils/authAdmin.js";
+import { handleOpenToday } from "../server-utils/openToday.js";
 import { USER_TIERS, maskPredictionForTier } from "../server-utils/accessTier.js";
 import { loadEntitlement } from "../server-utils/entitlement.js";
 import { isWarmPredictQuotaExempt } from "../server-utils/userDailyWarmPredictUsage.js";
@@ -1682,12 +1683,16 @@ async function handleClosingOdds(req, res) {
  * GET or POST /api/history?closing=1 — capture near-kickoff closing odds for CLV.
  * GET or POST /api/history?view=special-bets — Global Special Bet, reached as
  *   /api/special-bets through the rewrite in vercel.json (Hobby function cap).
+ * POST /api/history?view=open-today — ties today's calculated matches to the signed-in account.
  */
 async function handlerImpl(req, res, timing) {
   // Checked first: Global Special Bet is its own resource, not a projection of
   // predictions_history, and it must not inherit this handler's read defaults.
   if (String(req.query.view || "") === "special-bets") {
     return handleGlobalSpecialBets(req, res);
+  }
+  if (String(req.query.view || "") === "open-today") {
+    return handleOpenToday(req, res, { getRequester });
   }
 
   const syncOn = String(req.query.sync || "") === "1" || String(req.query.sync || "").toLowerCase() === "true";

@@ -32,6 +32,7 @@ export default function WorkspaceViews() {
     setToast,
     setUpgradePrompt,
     warmPredictBusy,
+    openingToday,
     navView,
     matchesFilter,
     setMatchesFilter,
@@ -131,6 +132,7 @@ export default function WorkspaceViews() {
     {navView === "home" && (
       <HomeSection
         matches={homePreds}
+        loading={warmPredictBusy || openingToday}
         counts={homeCounts}
         dayStripOpen={dayStripOpen}
         onToggleDayStrip={() => setDayStripOpen((open) => !open)}
@@ -178,7 +180,7 @@ export default function WorkspaceViews() {
         onOpenLeagues={() => setIsLeaguesOpen(true)}
         onRefresh={() => void restoreOrPredict()}
         refreshBusy={warmPredictBusy}
-        loading={warmPredictBusy && !visiblePreds.length}
+        loading={(warmPredictBusy || openingToday) && !visiblePreds.length}
       />
     )}
 

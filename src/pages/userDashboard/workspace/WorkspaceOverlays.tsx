@@ -55,7 +55,6 @@ export default function WorkspaceOverlays() {
     setCommandOpen,
     upgradePrompt,
     setUpgradePrompt,
-    setOnboardingAutoPredict,
     setNavView,
     t,
     prefs,
@@ -214,10 +213,7 @@ export default function WorkspaceOverlays() {
           setSelectedLeagueIdsLimited(leagueIds);
           updateFilters({ preferredMarkets: markets });
           void markOnboardingComplete().catch(() => {});
-          // First value moment: generate predictions right away instead of dropping
-          // the new user on an empty dashboard. Deferred via effect — warm/predict
-          // read selectedLeagueIds, which hasn't propagated yet in this handler.
-          setOnboardingAutoPredict(leagueIds.length > 0);
+          // Today's matches then open by themselves, see useOpenToday.
         }}
       />
     )}

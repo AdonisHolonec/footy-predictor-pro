@@ -7,6 +7,7 @@ exports[`workspace characterization > makes the same requests while mounting 1`]
   "/api/fixtures?date=2026-12-20",
   "/api/fixtures?view=leagues",
   "/api/history?days=30&limit=2000&mine=1&view=list",
+  "/api/history?view=open-today&leagueIds=39,140",
   "/api/referral?view=bonus",
   "/api/special-bets?limit=10&offset=0",
 ]
