@@ -100,6 +100,15 @@ export function useWorkspaceModel() {
     refreshTierStatus
   });
   const {
+    prefs,
+    setLocale: setPrefsLocale,
+    setTheme,
+    toggleWatchlist,
+    updateFilters,
+    isWatched,
+    markNotificationsSeen
+  } = useUiPrefs(user?.id);
+  const {
     reportRow,
     setReportRow,
     predictPromoOpen,
@@ -116,6 +125,7 @@ export function useWorkspaceModel() {
   } = useWorkspaceDialogs({
     user,
     session,
+    mayAsk: prefs.openedMatch && !selectedMatch,
     onReferralAccepted: () => setToast(t("account.referral.inviteAccepted", { days: REFERRAL_REWARD_DAYS })),
     onPushEnabled: () => setToast(t("account.push.prompt.enabled"))
   });
@@ -129,8 +139,7 @@ export function useWorkspaceModel() {
   /*
    * Matches segment + search are a way of LOOKING at the slate, not an
    * account preference: they live for the session and survive tab switches,
-   * but a new session starts on "all" with an empty search. (valueOnly /
-   * minConfidence stay persistent — Settings calls them "saved filters".)
+   * but a new session starts on "all" with an empty search.
    */
   const [matchesFilter, setMatchesFilter] = useState<MatchesSubFilter>("all");
   // Same lifetime as the segment beside it: the session, never storage. The
@@ -139,15 +148,6 @@ export function useWorkspaceModel() {
   const [marketFilter, setMarketFilter] = useState<MarketFilter>("all");
   const [matchSearch, setMatchSearch] = useState("");
   const { t, setLocale, locale } = useLocale();
-  const {
-    prefs,
-    setLocale: setPrefsLocale,
-    setTheme,
-    toggleWatchlist,
-    updateFilters,
-    isWatched,
-    markNotificationsSeen
-  } = useUiPrefs(user?.id);
 
   useEffect(() => {
     if (prefs.locale && prefs.locale !== locale) setLocale(prefs.locale);
@@ -402,6 +402,7 @@ export function useWorkspaceModel() {
   */
   const predictAction = buildPredictAction({
     state: predictState,
+    explainedOnPage: freeExpired,
     blockedBy: freeExpired ? "quota" : pastDaySelected ? "pastDay" : lockedDay ? "dayLocked" : "quota",
     labels: {
       label: t("shell.predict"),
@@ -413,11 +414,12 @@ export function useWorkspaceModel() {
     },
     run: () => {
       /*
+        Not before the first opened match: a newcomer waits for matches, not for an offer.
         Promo first, request second, same tick. The dialog is a side effect of
         the press, not of the result: a run that fails or returns nothing still
         had its promo, and dismissing the promo cancels nothing.
       */
-      setPredictPromoOpen(true);
+      if (prefs.openedMatch) setPredictPromoOpen(true);
       void warmAndPredict();
     }
   });
@@ -545,7 +547,13 @@ export function useWorkspaceModel() {
     await warmAndPredict();
   }
 
-  const openMatch = useCallback((match: PredictionRow) => setSelectedMatch(match), []);
+  const openMatch = useCallback(
+    (match: PredictionRow) => {
+      setSelectedMatch(match);
+      updateFilters({ openedMatch: true });
+    },
+    [updateFilters]
+  );
 
   // Navigation changes the destination and nothing else: the Matches segment
   // a user chose is still there when they come back (it used to reset to "all").

@@ -23,11 +23,12 @@ import { useWorkspaceDialogs } from "./useWorkspaceDialogs";
 const onboarded = { id: "u1", onboardingCompleted: true, favoriteLeagues: [39] } as never;
 const fresh = { id: "u1", onboardingCompleted: false, favoriteLeagues: [] } as never;
 
-function setup(user = onboarded) {
+function setup(user = onboarded, mayAsk = true) {
   return renderHook(() =>
     useWorkspaceDialogs({
       user,
       session: { access_token: "t" } as never,
+      mayAsk,
       onReferralAccepted: vi.fn(),
       onPushEnabled: vi.fn()
     })
@@ -45,6 +46,11 @@ describe("useWorkspaceDialogs — the arrival-dialog rule", () => {
   it("lets the push prompt through when nothing else is up", () => {
     setup();
     expect(lastBlocked()).toBe(false);
+  });
+
+  it("waits until a first match has been opened and closed", () => {
+    setup(onboarded, false);
+    expect(lastBlocked()).toBe(true);
   });
 
   it("blocks it while the referral invite is open", () => {

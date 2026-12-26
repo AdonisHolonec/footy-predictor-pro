@@ -125,6 +125,8 @@ export type PredictAction = {
   reason: string | null;
   /** The single string a surface should show: the reason if any, else the hint. */
   hint: string;
+  /** False when the page itself states the reason: no bubble on top of it. */
+  bubble: boolean;
   /** Accessible name; always opens with the visible label (WCAG 2.5.3). */
   accessibleName: string;
   /** Starts a run, or does nothing. Never call the underlying function directly. */
@@ -137,8 +139,10 @@ export function buildPredictAction(input: {
   run: () => void;
   /** Why a "blocked" state is blocked; defaults to the quota. */
   blockedBy?: "quota" | "pastDay" | "dayLocked";
+  /** The page already states the reason, so a bubble would only cover it. */
+  explainedOnPage?: boolean;
 }): PredictAction {
-  const { state, labels, run, blockedBy = "quota" } = input;
+  const { state, labels, run, blockedBy = "quota", explainedOnPage = false } = input;
   const busy = state === "busy";
   const blocked = state === "blocked";
   const blockedReason =
@@ -156,6 +160,7 @@ export function buildPredictAction(input: {
     disabled: busy || blocked,
     reason,
     hint: reason ?? labels.hint,
+    bubble: !(blocked && explainedOnPage),
     /*
       Busy and blocked append the reason to the visible label rather than
       replacing it: a voice-control user saying the button's name must still

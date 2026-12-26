@@ -4,7 +4,7 @@ import type { HistoryEntry, PredictionRow } from "../../types";
 import { deriveNotifications } from "../../utils/deriveNotifications";
 import { isFixtureInPlay } from "../../utils/appUtils";
 import { rankByMarketProbability, type MarketFilter } from "../../utils/marketProbabilityFilter";
-import { hasDerivateMarkets, isFinalStatus, matchesPreferredMarkets } from "./helpers";
+import { hasDerivateMarkets, isFinalStatus, } from "./helpers";
 
 type MatchesSubFilter = MatchesSubFilterPref;
 
@@ -69,33 +69,13 @@ export function useDerivedPredictions({
         return hay.includes(q);
       });
     }
-    /*
-      The Value / High-confidence chips are gone, and they were the only way to
-      set `prefs.valueOnly` / `prefs.minConfidence`. Those two saved filters are
-      therefore no longer applied: a user who left one on must not keep a filter
-      they can no longer see. The pref fields and Settings' display/Reset stay.
-    */
-    // A tier without exact EV (PREMIUM, see valueEngineTierMask.js) receives no EV on
-    // any row. A saved minEv must not then empty the board: the filter applies only
-    // when the feed actually carries EV figures.
-    const evOf = (row: PredictionRow) => Number(row.valueBet?.ev ?? row.valueEngine?.expectedValue);
-    if (prefs.minEv > 0 && rows.some((row) => Number.isFinite(evOf(row)))) {
-      rows = rows.filter((row) => {
-        const e = evOf(row);
-        return Number.isFinite(e) && e >= prefs.minEv;
-      });
-    }
-    if (prefs.preferredMarkets.length) {
-      rows = rows.filter((row) => matchesPreferredMarkets(row, prefs.preferredMarkets));
-    }
+    // Nothing else narrows the list: a filter nobody can see must never hide a match.
     return rows;
   }, [
     preds,
     showSettledMarketsOnly,
     matchesFilter,
     prefs.watchlistFixtureIds,
-    prefs.minEv,
-    prefs.preferredMarkets,
     matchSearch
   ]);
   /*
@@ -123,11 +103,8 @@ export function useDerivedPredictions({
         return hay.includes(q);
       });
     }
-    if (prefs.preferredMarkets.length) {
-      rows = rows.filter((row) => matchesPreferredMarkets(row, prefs.preferredMarkets));
-    }
     return rows;
-  }, [preds, showSettledMarketsOnly, prefs.preferredMarkets, matchSearch]);
+  }, [preds, showSettledMarketsOnly, matchSearch]);
   // No chip filters any more (see visiblePreds): Home shows its base set.
   const homePreds = homeBasePreds;
   const homeCounts = useMemo(

@@ -60,7 +60,6 @@ export default function WorkspaceOverlays() {
     t,
     prefs,
     toggleWatchlist,
-    updateFilters,
     isWatched,
     canShowSpecialBet,
     userPerformanceByLeague,
@@ -210,9 +209,8 @@ export default function WorkspaceOverlays() {
       <OnboardingCarousel
         leagueOptions={ELITE_LEAGUE_META}
         initialLeagueIds={selectedLeagueIds}
-        onComplete={({ leagueIds, markets }) => {
+        onComplete={(leagueIds) => {
           setSelectedLeagueIdsLimited(leagueIds);
-          updateFilters({ preferredMarkets: markets });
           void markOnboardingComplete().catch(() => {});
           // First value moment: generate predictions right away instead of dropping
           // the new user on an empty dashboard. Deferred via effect — warm/predict

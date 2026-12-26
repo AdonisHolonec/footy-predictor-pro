@@ -3,19 +3,23 @@ import type { ReactNode } from "react";
 type Props = {
   label: string;
   children: ReactNode;
+  /** The page already says it: keep the control, show no bubble. */
+  hidden?: boolean;
   className?: string;
   /** Edge-safe placement for trailing header icons on narrow screens. */
   align?: "center" | "start" | "end";
 };
 
 /** Hover/focus/press tooltip — desktop hover + touch active/focus. */
-export default function Tooltip({ label, children, className = "", align = "center" }: Props) {
+export default function Tooltip({ label, children, className = "", align = "center", hidden = false }: Props) {
   const pos =
     align === "end"
       ? "left-auto right-0 translate-x-0"
       : align === "start"
         ? "left-0 translate-x-0"
         : "left-1/2 -translate-x-1/2";
+
+  if (hidden) return <span className={`inline-flex ${className}`}>{children}</span>;
 
   return (
     <span className={`group/tip relative inline-flex ${className}`} title={label}>
