@@ -1,4 +1,5 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { hasAnsweredOnboarding, rememberOnboardingAnswer } from "../utils/onboardingAnswered";
 import type { ReactNode } from "react";
 import type { AuthChangeEvent, Session, User as SupabaseAuthUser } from "@supabase/supabase-js";
 import type { User } from "../types";
@@ -92,7 +93,7 @@ function mapSupabaseUser(user: SupabaseAuthUser | null, profile: ProfileRow | nu
       it, so there is now a real window where `user` exists with no profile, and
       `Boolean(undefined)` told the dashboard to onboard an existing user.
     */
-    onboardingCompleted: profile ? Boolean(profile.onboarding_completed) : undefined,
+    onboardingCompleted: profile ? Boolean(profile.onboarding_completed) || hasAnsweredOnboarding(user.id) : undefined,
     tier: profile?.tier || "free",
     subscription_expires_at: profile?.subscription_expires_at ?? null,
     premium_trial_activated_at: profile?.premium_trial_activated_at ?? null,
@@ -811,6 +812,9 @@ function useAuthState() {
 
   const markOnboardingComplete = useCallback(async () => {
     if (!supabase || !session?.user?.id) return null;
+    // Closed first, saved second: a refused save must never trap someone in the dialog.
+    rememberOnboardingAnswer(session.user.id);
+    setUser((prev) => prev && { ...prev, onboardingCompleted: true });
     const { error: onboardingError } = await supabase
       .from("profiles")
       .update({ onboarding_completed: true })
