@@ -1,3 +1,4 @@
+import { EMAIL_ALERTS_LIVE } from "../../../constants/featureGates";
 import { SAFE_CONFIDENCE } from "../../../../server-utils/predictionDisplayGate.js";
 import { useEffect, useState } from "react";
 import { loadBillingConfig } from "../../../services/billingService";
@@ -73,7 +74,7 @@ export function useAccountActions({ user, session, preds, setStatus, updateNotif
   }, [preds]);
 
   async function saveNotificationPrefs() {
-    if (notifyEmail && !notifyEmailConsent) {
+    if (EMAIL_ALERTS_LIVE && notifyEmail && !notifyEmailConsent) {
       setStatus(t("account.emailConsentNeeded"));
       return;
     }
@@ -82,8 +83,8 @@ export function useAccountActions({ user, session, preds, setStatus, updateNotif
       await updateNotificationPreferences({
         safe: notifySafe,
         value: notifyValue,
-        email: notifyEmail,
-        emailConsentAcknowledged: notifyEmail ? true : undefined
+        // Not offered: leave the saved choice and its consent date alone.
+        ...(EMAIL_ALERTS_LIVE ? { email: notifyEmail, emailConsentAcknowledged: notifyEmail ? true : undefined } : {})
       });
       setStatus(t("account.alertsSaved"));
     } catch (error) {
