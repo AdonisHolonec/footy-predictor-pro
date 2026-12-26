@@ -9,6 +9,8 @@ import { comparePrice } from "../../utils/priceComparison";
 import { formatRecommendedPick, type MarketFamilyKey } from "../../utils/formatRecommendation";
 import { isSettledOutcome, resolveCardMarketOutcome, type MarketOutcome } from "../../utils/cardMarketOutcome";
 import { formatLiveMinute, isFinalStatus } from "../matchCard/derivations";
+import { pickActual } from "../../utils/pickActual";
+import PickCount from "../match/PickCount";
 import MarketFamilyIcon from "../icons/MarketFamilyIcon";
 import { chancesSpoken, readChances } from "../../utils/matchChances";
 import ChangeBump from "../match/ChangeBump";
@@ -104,6 +106,7 @@ export default function MatchListRow({
   const dayLabel = live || finished ? "" : relativeDayLabel(kickoff, t);
 
   const pick = formatRecommendedPick(row.recommended, row.teams, t);
+  const actual = marketFocus ? null : pickActual(row);
   const conf = Number(row.recommended?.confidence);
   const hasExactConfidence = Number.isFinite(conf);
   const confidenceLabel = hasExactConfidence
@@ -158,7 +161,7 @@ export default function MatchListRow({
           `${row.teams.home} ${t("common.vs")} ${row.teams.away}`,
           dayLabel ? `${dayLabel}, ${whenLabel}` : whenLabel,
           chances ? chancesSpoken(row.teams, chances, t) : "",
-          `${t("card.topPick")} ${pick.label}`,
+          `${t("card.topPick")} ${pick.label}${actual ? `, ${t(actual.final ? "match.pickCountFinal" : "match.pickCountNow", { n: actual.total })}` : ""}`,
           `${t("match.confidence")} ${confidenceLabel}`,
           `${t("match.odd")} ${oddLabel}`,
           priced ? `${t("price.min")} ${priced.minOdd.toFixed(2)}, ${t(priced.status === "edge" ? "price.edgeShort" : "price.noEdgeShort")}` : "",
@@ -226,6 +229,7 @@ export default function MatchListRow({
                 className="shrink-0 opacity-80"
               />
               <span className="line-clamp-2 min-w-0">{marketFocus ? marketFocus.label : pick.label}</span>
+              {actual && <PickCount actual={actual} />}
             </span>
             {/* Each number says what it is: the bar above has percentages of its own. */}
             <span className="mt-1 block leading-snug tabular-nums text-[var(--fp-text-muted)]">

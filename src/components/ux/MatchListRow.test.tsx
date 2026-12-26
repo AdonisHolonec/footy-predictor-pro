@@ -158,7 +158,8 @@ describe("MatchListRow · live", () => {
     // today by definition and a finished one has no upcoming day. Everything
     // else must be structurally identical across states.
     // The minimum odds follow the same rule: after kickoff there is no offer to compare.
-    const DAY_SLOTS = new Set(["day", "min-odds", "score", "chances"]);
+    // The pick's count is the opposite: before kickoff there is nothing to count.
+    const DAY_SLOTS = new Set(["day", "min-odds", "score", "chances", "pick-count"]);
     const slotsOf = (root: HTMLElement) =>
       [...root.querySelectorAll("[data-slot]")].map((el) => el.getAttribute("data-slot")).filter((s) => !DAY_SLOTS.has(s || ""));
     const preSlots = slotsOf(pre.li);
@@ -347,5 +348,24 @@ describe("Matches · list composition", () => {
     expect(document.querySelector("li[data-match-row]")!.getAttribute("data-match-row")).toBe("live");
     expect(document.querySelectorAll("li[data-match-row]")).toHaveLength(2);
     expect(document.querySelector("table")).toBeNull();
+  });
+});
+
+describe("MatchListRow · the count behind the pick", () => {
+  const corners = { recommended: { pick: "Over 11.5", family: "Corners", confidence: 70, odd: 1.8 } };
+  const count = (c: HTMLElement) => c.querySelector("[data-slot='pick-count']");
+
+  it("follows the pick while the match is on, and in the spoken name", () => {
+    const team = (n: number) => ({ possession: 50, shotsTotal: 1, shotsOnTarget: 1, corners: n, yellowCards: 0, redCards: 0 });
+    const { container } = renderRow(row({ ...corners, status: "2H", score: { home: 0, away: 0, minute: 60 }, momentum: { raw: { home: team(4), away: team(3) } } }));
+    expect(count(container)?.textContent).toMatch(/: 7$/);
+    expect(count(container)?.getAttribute("data-final")).toBe("false");
+    expect(container.querySelector("button")?.getAttribute("aria-label")).toMatch(/: 7/);
+  });
+
+  it("gives the final number after the match, and nothing before it", () => {
+    const done = renderRow(row({ ...corners, status: "FT", score: { home: 1, away: 0 }, marketResults: { cornersTotal: 12 } }));
+    expect(count(done.container)?.textContent).toMatch(/final: 12/);
+    expect(count(renderRow(row(corners)).container)).toBeNull();
   });
 });

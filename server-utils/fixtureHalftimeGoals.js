@@ -46,20 +46,23 @@ export function countFirstHalfGoalsFromEvents(events) {
 /**
  * @param {number|string} fixtureId
  * @param {(path: string, params: object, ttl: number) => Promise<{ok: boolean, data?: any}>} getWithCache
- * @returns {Promise<{ firstHalfGoals: number|null, source: string|null }>}
+ * @returns {Promise<{ firstHalfGoals: number|null, source: string|null, status: string|null }>} `status` as the
+ *   provider last gave it, so a caller knows whether the match is still being played
  */
 export async function resolveFixtureFirstHalfGoals(fixtureId, getWithCache) {
   const id = Number(fixtureId);
   if (!Number.isFinite(id) || id <= 0) {
-    return { firstHalfGoals: null, source: null };
+    return { firstHalfGoals: null, source: null, status: null };
   }
 
+  let status = null;
   try {
     const fxReq = await getWithCache("/fixtures", { ids: String(id) }, FIXTURE_HT_TTL_SEC);
     if (fxReq.ok) {
+      status = fxReq.data?.response?.[0]?.fixture?.status?.short ?? null;
       const fromScore = parseHalftimeGoalsFromFixture(fxReq.data?.response?.[0]);
       if (fromScore != null) {
-        return { firstHalfGoals: fromScore, source: "score.halftime" };
+        return { firstHalfGoals: fromScore, source: "score.halftime", status };
       }
     }
   } catch {
@@ -71,12 +74,12 @@ export async function resolveFixtureFirstHalfGoals(fixtureId, getWithCache) {
     if (evReq.ok) {
       const fromEvents = countFirstHalfGoalsFromEvents(evReq.data?.response || []);
       if (fromEvents != null) {
-        return { firstHalfGoals: fromEvents, source: "events" };
+        return { firstHalfGoals: fromEvents, source: "events", status };
       }
     }
   } catch {
     // ignore
   }
 
-  return { firstHalfGoals: null, source: null };
+  return { firstHalfGoals: null, source: null, status };
 }

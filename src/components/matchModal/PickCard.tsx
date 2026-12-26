@@ -1,11 +1,15 @@
 import { useLocale } from "../../context/LocaleContext";
 import type { MarketFamilyKey } from "../../utils/formatRecommendation";
 import type { PriceComparison } from "../../utils/priceComparison";
+import type { PickActual } from "../../utils/pickActual";
+import PickCount from "../match/PickCount";
 import MarketFamilyIcon from "../icons/MarketFamilyIcon";
 
 type Props = {
   pickLabel: string;
   familyKey: MarketFamilyKey;
+  /** The real count behind an over/under pick, once the match is on. */
+  actual?: PickActual | null;
   odd: number | null;
   /** Exact confidence percent, or null when the plan hides it. */
   confidencePct: number | null;
@@ -18,7 +22,7 @@ type Props = {
 };
 
 /** The recommended pick: what, at which odds, and whether those odds are worth it. Display only. */
-export default function PickCard({ pickLabel, familyKey, odd, confidencePct, confidenceCategory, price, started = false }: Props) {
+export default function PickCard({ pickLabel, familyKey, actual = null, odd, confidencePct, confidenceCategory, price, started = false }: Props) {
   const { t } = useLocale();
   const edge = price?.status === "edge";
   const verdict =
@@ -41,6 +45,11 @@ export default function PickCard({ pickLabel, familyKey, odd, confidencePct, con
             <MarketFamilyIcon familyKey={familyKey} className="shrink-0" />
             <span className="line-clamp-2 min-w-0 break-words">{pickLabel}</span>
           </h3>
+          {actual && (
+            <p className="mt-2">
+              <PickCount actual={actual} className="bg-[var(--fp-bg-card)]" />
+            </p>
+          )}
         </div>
         {odd != null && Number.isFinite(odd) && (
           <div

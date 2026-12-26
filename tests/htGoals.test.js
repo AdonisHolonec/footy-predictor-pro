@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   countFirstHalfGoalsFromEvents,
-  parseHalftimeGoalsFromFixture
+  parseHalftimeGoalsFromFixture,
+  resolveFixtureFirstHalfGoals
 } from "../server-utils/fixtureHalftimeGoals.js";
 
 test("parseHalftimeGoalsFromFixture ignores null (does not become 0)", () => {
@@ -22,4 +23,12 @@ test("countFirstHalfGoalsFromEvents counts only FH goals", () => {
   ];
   assert.equal(countFirstHalfGoalsFromEvents(events), 2);
   assert.equal(countFirstHalfGoalsFromEvents([]), null);
+});
+
+test("the resolver also says whether the match is still being played", async () => {
+  const fixture = (short, halftime) => ({ ok: true, data: { response: [{ fixture: { status: { short } }, score: { halftime } }] } });
+  const live = await resolveFixtureFirstHalfGoals(1, async (path) => (path === "/fixtures" ? fixture("2H", { home: 1, away: 0 }) : { ok: false }));
+  assert.equal(live.status, "2H");
+  const unknown = await resolveFixtureFirstHalfGoals(1, async () => ({ ok: false }));
+  assert.equal(unknown.status, null);
 });

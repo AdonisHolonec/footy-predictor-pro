@@ -392,6 +392,8 @@ export const ro: Dict = {
     tabLabs: "Lab",
     tabAnalysis: "Analiză",
     tabAdvanced: "Avansat",
+    pickCountNow: "acum: {n}",
+    pickCountFinal: "final: {n}",
     decisionTitle: "Recomandare",
     detailUnavailableTitle: "Detaliile meciului nu sunt disponibile",
     detailUnavailableBody: "Nu am putut încărca detaliile acestui meci. Lista de rezultate rămâne neschimbată.",

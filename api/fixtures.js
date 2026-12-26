@@ -720,7 +720,10 @@ async function handleXg(req, res) {
     const htResolved = await resolveFixtureFirstHalfGoals(fid, getWithCache);
     const firstHalfGoals = htResolved.firstHalfGoals;
 
-    const statsReq = await getWithCache("/fixtures/statistics", { fixture: fid }, 900);
+    // The live poll and the settlement read this same cache entry: a long life given to it
+    // while the match is on would freeze the live counts for everyone, for a quarter of an hour.
+    const statsTtl = LIVE_IN_PLAY_STATUSES.has(String(htResolved.status || "").toUpperCase()) ? MOMENTUM_STATS_CACHE_TTL_SEC : 900;
+    const statsReq = await getWithCache("/fixtures/statistics", { fixture: fid }, statsTtl);
     if (!statsReq.ok) {
       if (firstHalfGoals != null) {
         return res.status(200).json({
