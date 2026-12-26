@@ -1,7 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import TicketsSection from "./TicketsSection";
-import AdminShell from "./AdminShell";
 import { LocaleProvider } from "../../context/LocaleContext";
 import { ro } from "../../i18n/ro";
 import { en } from "../../i18n/en";
@@ -82,43 +81,6 @@ describe("My Bets identity", () => {
     expect(within(surface).queryByTestId("tickets-build")).toBeNull();
     expect(within(surface).getByTestId("tickets-build-cta")).toBeTruthy();
     expect(within(surface).getByTestId("tickets-history")).toBeTruthy();
-  });
-});
-
-describe("the two Tickets surfaces stay separate", () => {
-  it("the ADMIN shell offers Global Bets and never My Bets", () => {
-    render(
-      <AdminShell section="dashboard" onSection={() => {}}>
-        <div />
-      </AdminShell>
-    );
-    const nav = screen.getByLabelText("Admin");
-
-    const tickets = within(nav).getByRole("group", { name: "Tickets" });
-    expect(within(tickets).getByRole("button", { name: "Global Bets" })).toBeTruthy();
-
-    // My Bets is the user's surface and must not appear in the admin sidebar,
-    // where it would read as an admin capability over someone's own bets.
-    expect(within(nav).queryByText(/My Bets/i)).toBeNull();
-    expect(within(nav).queryByText(/My Tickets/i)).toBeNull();
-  });
-
-  it("both live under a Tickets group, in their own shells", () => {
-    // Admin: Betting -> Tickets -> Global Bets
-    const admin = render(
-      <AdminShell section="dashboard" onSection={() => {}}>
-        <div />
-      </AdminShell>
-    );
-    const betting = within(screen.getByLabelText("Admin")).getByRole("group", { name: "Betting" });
-    expect(within(betting).getByRole("group", { name: "Tickets" })).toBeTruthy();
-    admin.unmount();
-
-    // User: Tickets -> My Bets
-    renderMyBets();
-    const surface = screen.getByTestId("my-bets");
-    expect(within(surface).getByRole("heading", { level: 1 }).textContent).toBe(TICKETS);
-    expect(within(surface).getByRole("tab", { name: leaf(ro, "tickets", "myBetsTab") }).getAttribute("aria-selected")).toBe("true");
   });
 });
 

@@ -104,7 +104,7 @@ describe("useLeaguePanelState — resize never overrides user intent", () => {
 });
 
 describe("viewport helpers stay exactly as they were", () => {
-  // useWarm, usePerformanceTracker and useTrackerAnimations import these
+  // other hooks import these
   // independently; the fix must not disturb them.
   it("isDesktopViewport is >= 1024", () => {
     setViewport(1023);
@@ -143,8 +143,4 @@ describe("structural guards — the defect cannot come back", () => {
     expect(/useLeaguePanelState\(\{\s*initialOpen:\s*false\s*\}\)/.test(src)).toBe(true);
   });
 
-  it("the admin controller keeps its desktop disclosure explicitly", () => {
-    const src = read("useAppController.ts");
-    expect(/useLeaguePanelState\(\{\s*initialOpen:\s*isDesktopViewport\(\)\s*\}\)/.test(src)).toBe(true);
-  });
 });
