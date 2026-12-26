@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { LocaleProvider } from "./context/LocaleContext";
 import RootRouter from "./RootRouter";
 import { capturePendingReferral } from "./utils/referralLink";
+import { installStaleBuildReload } from "./utils/staleBuildReload";
 import "./index.css";
 
 /*
@@ -15,6 +16,7 @@ import "./index.css";
   claims anything — it only remembers the code for the explicit prompt.
 */
 capturePendingReferral();
+installStaleBuildReload();
 
 const container = document.getElementById("root");
 if (!container) {
