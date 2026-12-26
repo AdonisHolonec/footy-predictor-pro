@@ -117,6 +117,16 @@ describe("UX-C · order and defaults", () => {
     expect(document.getElementById(toggle.getAttribute("aria-controls")!)).toBe(layer("details"));
   });
 
+  it("the market list repeats the pitch's whole numbers, even where plain rounding would differ", () => {
+    renderDetail({ ...FUTURE, probs: { p1: 61.4, pX: 21.4, p2: 17.2, pGG: 50, pO25: 55, pU35: 70, pO15: 78 } });
+    const pitch = [...layer("chances")!.querySelectorAll(".fp-zone-number")].map((n) => n.textContent);
+    openDetails();
+    fireEvent.click(disclosure("panels", "model1x2"));
+    const list = [...disclosure("panels", "model1x2").parentElement!.querySelectorAll("span.tabular-nums")].map((n) => n.textContent);
+    expect(list).toEqual(pitch);
+    expect(list.reduce((sum, n) => sum + parseInt(n!, 10), 0)).toBe(100);
+  });
+
   it("drops the pre-match chances once kickoff has passed, even if the status is late", () => {
     renderDetail({ status: "NS", kickoff: new Date(Date.now() - HOUR).toISOString() });
     expect(layer("chances")).toBeNull();

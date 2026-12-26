@@ -72,7 +72,7 @@ export default function PickLedgerPanel({ days }: { days: 30 | 45 | 90 }) {
         <>
           <ol className="mt-3 divide-y divide-[var(--fp-border)] rounded-[var(--fp-radius-lg)] bg-[var(--fp-bg-card)] shadow-fp-sm" aria-busy={loading}>
             {ledger.items.map((p) => {
-              const pick = formatRecommendedPick(p.pick, p.family, t, p);
+              const pick = formatRecommendedPick(p, { home: p.home, away: p.away }, t);
               const outcome = OUTCOME[p.outcome];
               return (
                 <li key={p.fixtureId} className="space-y-1.5 px-4 py-3">
@@ -88,7 +88,7 @@ export default function PickLedgerPanel({ days }: { days: 30 | 45 | 90 }) {
                     />
                   </div>
                   <div className="flex items-center justify-between gap-3">
-                    <p className="min-w-0 text-base tabular-nums text-[var(--fp-text)]" title={pick.ariaLabel}>
+                    <p className="min-w-0 text-base tabular-nums text-[var(--fp-text)]">
                       <span className="font-semibold">{pick.label}</span>
                       {p.odd != null && `, ${t("match.oddShort", { odd: p.odd.toFixed(2) })}`}
                     </p>

@@ -238,7 +238,7 @@ export default function PredictionFocusCard({
     : null;
   const cardsOdd = cards ? matchingMarketOdd(row.marketOdds?.cards, cards.side, cards.line) : null;
   const recOdd = recommendedOdd(row);
-  const recommendedLabel = formatRecommendedPick(row.recommended?.pick, row.recommended?.family, t, row.recommended);
+  const recommendedLabel = formatRecommendedPick(row.recommended, row.teams, t);
 
   // Value Edge: EV = (AI probability × odd) − 1, using the AI's own confidence for the
   // recommended pick — only ever shown when both are real numbers and EV is positive.
@@ -532,8 +532,8 @@ export default function PredictionFocusCard({
             <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)]">{t("card.mainPick")}</p>
             {/* Visual label is compact (FT/FH/ET); aria keeps the verbose period name. */}
             <p
-              aria-label={recommendedLabel.ariaLabel}
-              title={recommendedLabel.ariaLabel}
+              aria-label={recommendedLabel.label}
+              title={recommendedLabel.label}
               className="flex items-center gap-1 truncate font-display text-[length:var(--fp-body)] font-bold leading-tight text-[var(--fp-accent)]"
             >
               <MarketFamilyIcon familyKey={recommendedLabel.familyKey} className="shrink-0" />

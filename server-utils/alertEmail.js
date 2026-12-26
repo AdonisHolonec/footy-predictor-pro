@@ -5,6 +5,7 @@
  * Rows are promoted `predictions_history` columns, plus `bookmakers_used`.
  */
 import { CONTACT_EMAIL } from "./contact.js";
+import { pickSayer, pickWords } from "./pickWords.js";
 import { SAFE_CONFIDENCE, passesMinDisplayOdds } from "./predictionDisplayGate.js";
 import { priceVerdict } from "./priceRule.js";
 import { TOKENS, esc, wholePercents } from "./publicPages/publicPageFormat.js";
@@ -51,35 +52,13 @@ export function selectAlerts({ profile, rows, sent, now }) {
     .slice(0, MAX_MATCHES);
 }
 
-const LINE_MARKET = {
-  Corners: "cornere",
-  Cards: "cartonașe",
-  Shots: "șuturi în total",
-  "Shots on Target": "șuturi pe poartă",
-  "Over/Under": "goluri"
-};
-
-/** The pick as someone would say it. An unknown shape stays as stored, never guessed. */
-export function pickWords(row) {
-  const pick = String(row.recommended_pick || "").trim();
-  const { home_team: home, away_team: away } = row;
-  const result = {
-    1: `Câștigă ${home}`,
-    X: "Egal",
-    2: `Câștigă ${away}`,
-    "1X": `${home} nu pierde`,
-    X2: `${away} nu pierde`,
-    12: "Nu se termină egal",
-    GG: "Ambele echipe marchează",
-    NGG: "Nu marchează ambele echipe"
-  }[pick.toUpperCase()];
-  if (result) return result;
-  const line = pick.match(/(over|peste|under|sub)\s+(\d+(?:\.\d+)?)/i);
-  const market = LINE_MARKET[row.recommended_family];
-  if (!line || !market) return pick;
-  const half = row.recommended_period === "first_half" ? " în prima repriză" : "";
-  return `${/over|peste/i.test(line[1]) ? "Peste" : "Sub"} ${row.recommended_book_line ?? line[2]} ${market}${half}`;
-}
+const say = pickSayer("ro");
+const pickOf = (row) =>
+  pickWords(
+    { pick: row.recommended_pick, family: row.recommended_family, period: row.recommended_period, scope: row.recommended_scope, bookLine: row.recommended_book_line },
+    { home: row.home_team, away: row.away_team },
+    say
+  );
 
 const kickoff = new Intl.DateTimeFormat("ro-RO", {
   timeZone: "Europe/Bucharest",
@@ -121,7 +100,7 @@ function chanceBar(row) {
     [shown.away, fields.away.field, fields.away.ink]
   ];
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:10px 0 2px"><tr>${zones
-    .map(([n, field, ink]) => `<td width="${n}%" bgcolor="${field}" style="background:${field};color:${ink};font-size:15px;font-weight:bold;padding:6px 8px">${n}</td>`)
+    .map(([n, field, ink]) => `<td width="${n}%" bgcolor="${field}" style="background:${field};color:${ink};font-size:15px;font-weight:bold;padding:6px 8px">${n}%</td>`)
     .join("")}</tr></table>`;
 }
 
@@ -132,7 +111,7 @@ function matchCard(item) {
 <div style="font-size:14px;color:${TOKENS["--fp-text-muted"]}">${esc(row.league_name)}, ${esc(kickoff.format(new Date(row.kickoff_at)))}</div>
 <div style="font-size:18px;font-weight:bold;margin-top:2px">${esc(pair(row))}</div>
 ${chanceBar(row)}
-<div style="font-size:17px;font-weight:bold;margin-top:10px">${esc(pickWords(row))}${
+<div style="font-size:17px;font-weight:bold;margin-top:10px">${esc(pickOf(row))}${
     good ? ` <span style="background:${TOKENS["--fp-highlight"]};border-radius:6px;padding:2px 8px;font-size:14px;white-space:nowrap">Preț bun</span>` : ""
   }</div>
 <div style="font-size:16px;margin-top:2px">${esc(facts(item))}</div>
@@ -144,7 +123,7 @@ export function buildAlertEmail(items) {
   const title = subjectFor(items);
   const hasBar = items.some((item) => chanceBar(item.row));
   const notes = [];
-  if (hasBar) notes.push("Bara arată șansele, în %: gazde, egal, oaspeți.");
+  if (hasBar) notes.push("Bara arată șansele: gazde, egal, oaspeți.");
   if (items.some((item) => item.price?.status === "untested")) {
     notes.push("La cornere, șuturi în total și șansă dublă nu comparăm cota: încă testăm cât de exact e modelul.");
   }
@@ -171,7 +150,7 @@ ${notes.map((note) => `<p style="font-size:14px;line-height:1.45;color:${muted};
 </body></html>`;
   const text = [
     title,
-    ...items.map(({ row, ...item }) => `${pair(row)}\n${row.league_name}, ${kickoff.format(new Date(row.kickoff_at))}\n${pickWords(row)}. ${facts({ row, ...item })}.`),
+    ...items.map(({ row, ...item }) => `${pair(row)}\n${row.league_name}, ${kickoff.format(new Date(row.kickoff_at))}\n${pickOf(row)}. ${facts({ row, ...item })}.`),
     `Vezi meciurile: ${APP_URL}`,
     notes.filter((note) => !note.startsWith("Bara")).join("\n"),
     `Oprește alertele din Notificări: ${SETTINGS_URL}`

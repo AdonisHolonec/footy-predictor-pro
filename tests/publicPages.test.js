@@ -90,7 +90,7 @@ test("a settled match shows the score, the verdict and the pick, right or wrong"
   const won = await match([played()]);
   assert.match(won.body, /2–1/);
   assert.match(won.body, /S-a confirmat\./);
-  assert.match(won.body, /peste 7,5 cornere<\/strong> la cota <span class="num">1,83/);
+  assert.match(won.body, /Peste 7,5 cornere<\/strong> la cota <span class="num">1,83/);
   const lost = await match([played({ score_home: 0, validation: "loss" })]);
   assert.match(lost.body, /Nu s-a confirmat\./);
   assert.match(lost.body, /Pierdut\./);
@@ -211,7 +211,7 @@ test("English pages carry no Romanian copy, state UTC, and keep an open pick pri
     assert.ok(!body.includes("SECRETPICK") && !/undefined|NaN/.test(body));
   }
   assert.match(pages[0].body, /18:00 UTC/);
-  assert.match(pages[1].body, /over 7\.5 corners<\/strong> at odds of <span class="num">1\.83/);
+  assert.match(pages[1].body, /Over 7\.5 corners<\/strong> at odds of <span class="num">1\.83/);
 });
 
 test("both languages define the same texts", () => {

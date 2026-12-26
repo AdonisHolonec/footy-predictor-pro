@@ -31,6 +31,7 @@ import LiveLayer from "./matchModal/LiveLayer";
 import { partsGate, type DetailPart } from "./matchModal/detailParts";
 import { formatLiveMinute } from "./matchCard/derivations";
 import { pitchFields } from "../../server-utils/teamKits.js";
+import { wholePercents } from "../../server-utils/publicPages/publicPageFormat.js";
 import { readChances } from "../utils/matchChances";
 import { matchFacts, matchHeadline } from "../utils/matchFacts";
 import { useLocale } from "../context/LocaleContext";
@@ -216,7 +217,10 @@ export default function MatchModal({
   const isInPlay = isFixtureInPlay(match.status);
   // The clock counts too: a late status must not present pre-match chances and odds as current.
   const started = isInPlay || hasFinalScore || hasLiveScore || kickoffDate.getTime() <= Date.now();
-  const chances = started ? null : readChances(match.probs);
+  const estimate = readChances(match.probs);
+  const chances = started ? null : estimate;
+  // The same whole numbers as the pitch above, so the two never differ by one.
+  const whole = estimate && wholePercents(estimate);
   const liveMinute = formatLiveMinute(match.score?.minute, match.score?.extra);
   const kickoffTime = clockTime(match.kickoff, locale);
   // In play with no score yet: "vs", never the kickoff time — the match has started.
@@ -419,14 +423,14 @@ export default function MatchModal({
             >
               <div className="space-y-2">
                 <CollapsiblePanel compact title={tr("panels.model1x2")}>
-                  <ProbBar label={match.teams.home} val={match.probs.p1} color={fields.home.field} />
-                  <ProbBar label={tr("panels.draw")} val={match.probs.pX} color="var(--fp-border-strong)" />
-                  <ProbBar label={match.teams.away} val={match.probs.p2} color={fields.away.field} />
+                  <ProbBar label={match.teams.home} val={whole?.home ?? match.probs.p1} color={fields.home.field} />
+                  <ProbBar label={tr("panels.draw")} val={whole?.draw ?? match.probs.pX} color="var(--fp-border-strong)" />
+                  <ProbBar label={match.teams.away} val={whole?.away ?? match.probs.p2} color={fields.away.field} />
                 </CollapsiblePanel>
                 <CollapsiblePanel compact title={tr("panels.doubleChance")} subtitle={tr("match.dcSubtitle")}>
-                  <ProbBar label={tr("match.dc1x")} val={ext.pDC1X} />
-                  <ProbBar label={tr("match.dc12")} val={ext.pDC12} />
-                  <ProbBar label={tr("match.dcx2")} val={ext.pDCX2} />
+                  <ProbBar label={tr("recommendation.teamNoLoss", { team: match.teams.home })} val={ext.pDC1X} />
+                  <ProbBar label={tr("recommendation.noDraw")} val={ext.pDC12} />
+                  <ProbBar label={tr("recommendation.teamNoLoss", { team: match.teams.away })} val={ext.pDCX2} />
                 </CollapsiblePanel>
                 <CollapsiblePanel compact title={tr("panels.goalsMarkets")}>
                   <ProbBar label={tr("match.over15")} val={match.probs.pO15} />

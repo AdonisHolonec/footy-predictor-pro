@@ -108,7 +108,7 @@ export default function GlobalSpecialBetSelectionRow({
       </div>
       <p className="mt-2 flex items-center gap-1.5 text-base font-bold text-[var(--fp-accent)]">
         <MarketFamilyIcon familyKey={marketIconKey(selection.market)} className="shrink-0" />
-        {legPickLabel(selection, t)}
+        {legPickLabel(selection, teams, t)}
       </p>
       {/* Probability leads: it is what the leg was ranked on. The rest is context. */}
       <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm">

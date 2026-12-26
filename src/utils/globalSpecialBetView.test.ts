@@ -145,9 +145,10 @@ describe("market vocabulary", () => {
       const text = (ro as unknown as Record<string, Record<string, string>>)[ns]?.[name] ?? key;
       return text.replace(/\{(\w+)\}/g, (_, v: string) => String(vars[v]));
     };
-    expect(legPickLabel({ market: "corners", selection: "Over 7.5" }, t)).toBe("Peste 7.5 Cornere");
-    expect(legPickLabel({ market: "ou", selection: "Under 2.5" }, t)).toBe("Sub 2.5 Goluri");
-    expect(legPickLabel({ market: "cards", selection: "Over 4.5" }, t)).toBe("Over 4.5");
+    expect(legPickLabel({ market: "corners", selection: "Over 7.5" }, null, t)).toBe("Peste 7.5 cornere");
+    expect(legPickLabel({ market: "ou", selection: "Under 2.5" }, null, t)).toBe("Sub 2.5 goluri");
+    expect(legPickLabel({ market: "dc", selection: "1X" }, ["Arsenal", "Chelsea"], t)).toBe("Arsenal nu pierde");
+    expect(legPickLabel({ market: "cards", selection: "Over 4.5" }, null, t)).toBe("Over 4.5");
   });
 
   it("reads two teams from a stored label, and none from anything else", () => {

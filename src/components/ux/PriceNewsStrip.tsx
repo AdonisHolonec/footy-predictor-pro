@@ -17,7 +17,7 @@ export default function PriceNewsStrip({ news, onOpen }: { news: PriceNews; onOp
     );
   }
   const { row, odd, minOdd } = news;
-  const pick = formatRecommendedPick(row.recommended?.pick, row.recommended?.family, t, row.recommended);
+  const pick = formatRecommendedPick(row.recommended, row.teams, t);
   return (
     <button
       type="button"

@@ -79,7 +79,7 @@ describe("MatchListRow · pre-match", () => {
   it("[4][5] shows both clubs' shirts, and the chances as a split bar", () => {
     const { li, slot } = renderRow(row());
     expect([...li.querySelectorAll("[data-shirt]")].map((n) => n.getAttribute("data-shirt"))).toEqual(["Arsenal", "Chelsea"]);
-    expect([...slot("chances")!.children].map((n) => n.textContent)).toEqual(["50", "25", "25"]);
+    expect([...slot("chances")!.children].map((n) => n.textContent)).toEqual(["50%", "25%", "25%"]);
     expect(li.querySelector("button")!.getAttribute("aria-label")).toMatch(/Arsenal 50%, (Egal|Draw) 25%, Chelsea 25%/);
   });
 

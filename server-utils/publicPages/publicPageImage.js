@@ -77,6 +77,14 @@ function nameLines(value, room, { fit }) {
   return sized.reduce((a, b) => (a.cut !== b.cut ? (a.cut ? b : a) : b.size > a.size ? b : a));
 }
 
+/** The number and a raised, smaller % sign, centred as one. */
+function numberWithSign(value, centre, baseline, size, ink, { width }) {
+  const sign = size * 0.45;
+  const wide = width(String(value), size, FONT.number);
+  const left = centre - (wide + width("%", sign, FONT.number)) / 2;
+  return text(left, baseline, size, FONT.number, ink, value) + text(left + wide, baseline - (size - sign) * 0.72, sign, FONT.number, ink, "%");
+}
+
 function zone({ side, team, name, share, lead, field, ink, x, width, height }, tools) {
   const centre = x + width / 2;
   const number = lead ? Math.min(220, height * 0.38) : 116;
@@ -93,7 +101,7 @@ function zone({ side, team, name, share, lead, field, ink, x, width, height }, t
     shirt = `<svg x="${centre - w / 2}" y="${y}" width="${w}" height="${h}" viewBox="${SHIRT_VIEWBOX}" overflow="visible">${shirtMarkup(team, { clip: side, sticker: true })}</svg>`;
     shirt = `<g transform="rotate(${side === "home" ? -6 : 6} ${centre} ${y + h / 2})">${shirt}</g>`;
   }
-  return rect(x, TOP, width + 1, height, field) + shirt + text(centre, numberEnd, number, FONT.number, ink, share, "middle") + lines.join("");
+  return rect(x, TOP, width + 1, height, field) + shirt + numberWithSign(share, centre, numberEnd, number, ink, tools) + lines.join("");
 }
 
 function matchBody(m, t, tools) {

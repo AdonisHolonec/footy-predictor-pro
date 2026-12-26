@@ -48,10 +48,10 @@ export default function MatchTeams({ match, chances, centre }: Props) {
               return (
                 <span
                   key={side}
-                  className="fp-zone min-w-[1.75rem] pl-2 tabular-nums"
+                  className="fp-zone min-w-[2.5rem] pl-1.5 tabular-nums"
                   style={{ "--share": shown[side], background: zone.field, color: zone.ink } as CSSProperties}
                 >
-                  {shown[side]}
+                  {shown[side]}%
                 </span>
               );
             })}

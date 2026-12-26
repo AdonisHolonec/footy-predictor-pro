@@ -43,9 +43,10 @@ export const VISUALS_CSS = `${MOTION_CSS}
 @media(prefers-reduced-motion:reduce){:root{--fp-dur-slow:0ms;--fp-dur-scene:0ms}}
 .shirt{display:block;aspect-ratio:46/43}
 .pitch{display:flex;height:21rem;margin:0 -16px;overflow:hidden}
-.pitch .fp-zone{display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-width:3.25rem;overflow:hidden;padding:20px 4px 12px}
+.pitch .fp-zone{display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-width:4rem;overflow:hidden;padding:20px 4px 12px}
 .pitch .fp-zone-number{font-size:3rem;font-weight:800;font-stretch:75%;line-height:.85;letter-spacing:-.02em}
 .pitch .lead .fp-zone-number{font-size:6rem}
+.pitch .fp-zone-number small{font-size:.45em;line-height:1;vertical-align:top}
 .pitch .foot-of{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
 .pitch .shirt{width:92%;max-width:9rem;transform:rotate(6deg)}
 .pitch .home .shirt{transform:rotate(-6deg)}
@@ -58,7 +59,7 @@ export const VISUALS_CSS = `${MOTION_CSS}
 .teams :last-child{text-align:right}
 @media(min-width:40rem){.teams{font-size:1rem}}
 .split{display:flex;gap:2px;height:1.5rem;margin-top:4px;border-radius:8px;overflow:hidden;font-size:.875rem;font-weight:700;line-height:1.5rem}
-.split .fp-zone{min-width:1.75rem;padding-left:8px}
+.split .fp-zone{min-width:2.5rem;padding-left:6px}
 .under{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:4px;font-size:.875rem;line-height:1.3;color:var(--fp-text-muted)}
 .goals{margin-right:8px;color:var(--fp-text);font-size:1.125rem;font-weight:800;white-space:nowrap}
 @media(max-width:24rem){.list a{grid-template-columns:1.5rem minmax(0,1fr) 1.5rem;gap:8px}.teams{font-size:.875rem}}
@@ -84,7 +85,7 @@ function zones(m, shown, className, inside) {
 export function pitch(t, m) {
   const shown = wholePercents(m.ours);
   const inside = (s) =>
-    `<span class="fp-zone-number">${shown[s]}</span><span class="foot-of">${
+    `<span class="fp-zone-number">${shown[s]}<small>%</small></span><span class="foot-of">${
       s === "draw" ? "" : shirt(m[s], `p-${s}`, { sticker: true, className: "fp-zone-shirt" })
     }<span class="name">${esc(names(t, m)[s])}</span></span>`;
   return `<div class="pitch" role="img" aria-label="${esc(spoken(t, m, shown))}">${zones(m, shown, (s) => (s === m.favourite ? `${s} lead` : s), inside)}</div>`;
@@ -97,5 +98,5 @@ export function pitch(t, m) {
 export function matchLine(t, m, href, { score, when, verdict }) {
   const shown = wholePercents(m.ours);
   const label = [`${m.home} – ${m.away}`, score, when, spoken(t, m, shown), verdict?.text].filter(Boolean).join(", ");
-  return `<li><a href="${esc(href)}" aria-label="${esc(label)}">${shirt(m.home, `h-${m.id}`)}<span><span class="teams"><span>${esc(m.home)}</span><span>${esc(m.away)}</span></span><span class="split num">${zones(m, shown, () => "", (s) => shown[s])}</span><span class="under"><span class="num">${score && `<strong class="goals">${esc(score)}</strong>`}${esc(when)}</span>${verdict ? `<span class="${verdict.tone}">${esc(verdict.text)}</span>` : ""}</span></span>${shirt(m.away, `a-${m.id}`)}</a></li>`;
+  return `<li><a href="${esc(href)}" aria-label="${esc(label)}">${shirt(m.home, `h-${m.id}`)}<span><span class="teams"><span>${esc(m.home)}</span><span>${esc(m.away)}</span></span><span class="split num">${zones(m, shown, () => "", (s) => `${shown[s]}%`)}</span><span class="under"><span class="num">${score && `<strong class="goals">${esc(score)}</strong>`}${esc(when)}</span>${verdict ? `<span class="${verdict.tone}">${esc(verdict.text)}</span>` : ""}</span></span>${shirt(m.away, `a-${m.id}`)}</a></li>`;
 }
