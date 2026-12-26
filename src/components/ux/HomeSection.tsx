@@ -70,7 +70,7 @@ function CalendarIcon() {
  * Today (direction D) answers "who has the better chance today?"
  *
  *   1. title: the day and how many matches, with the calendar beside it
- *   2. cards to flick through: good prices first, then the clearest favourites
+ *   2. cards to flick through: good odds first, then the clearest favourites
  *   3. what the day's prices say, in one strip
  *   4. live now, then the open ticket, only when there is one
  *   5. the day by league: shirts and a split bar; may repeat a card on purpose,

@@ -53,7 +53,7 @@ describe("price verdict surfaces", () => {
     cleanup();
     const { container } = card({ status: "no_edge", minOdd: 1.51, odd: 1.25 });
     expect(container.innerHTML).not.toMatch(/fp-value|fp-success|fp-danger/);
-    expect(container.textContent).toContain("Probabil, dar plătit prea puțin. Ar merita de la 1.51.");
+    expect(container.textContent).toContain("Probabil, dar cota e prea mică. Ar merita de la 1.51.");
   });
 
   it("calls it likely only when it is, and never offers odds after kickoff", () => {

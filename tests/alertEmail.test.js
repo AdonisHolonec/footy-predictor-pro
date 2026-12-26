@@ -43,7 +43,7 @@ test("good prices come first, then confidence, and the list is capped", () => {
 
 test("the email is Romanian, in Romanian time, with our minimum beside the odds", () => {
   const { subject, html, text } = buildAlertEmail(select([row()]));
-  assert.equal(subject, "Preț bun: Genoa – Udinese");
+  assert.equal(subject, "Cotă bună: Genoa – Udinese");
   for (const part of [html, text]) {
     assert.match(part, /sâmbătă, 26 decembrie/);
     assert.match(part, /19:30/);
@@ -57,7 +57,7 @@ test("the email is Romanian, in Romanian time, with our minimum beside the odds"
 
 test("the subject says how many matches are inside", () => {
   const corners = (fixture_id) => row({ fixture_id, recommended_family: "Corners" });
-  assert.equal(buildAlertEmail(select([row(), corners(2), corners(3)])).subject, "Preț bun: Genoa – Udinese și încă 2 meciuri");
+  assert.equal(buildAlertEmail(select([row(), corners(2), corners(3)])).subject, "Cotă bună: Genoa – Udinese și încă 2 meciuri");
   assert.equal(buildAlertEmail(select([corners(2), corners(3)])).subject, "2 meciuri cu încredere ridicată");
 });
 
@@ -66,7 +66,7 @@ test("a market under test gets no price claim, and the email says why", () => {
   assert.equal(subject, "Încredere ridicată: Genoa – Udinese");
   assert.match(html, /Sub 11\.5 cornere/);
   assert.match(html, /încă testăm/);
-  assert.doesNotMatch(html, /merită de la|Preț bun/);
+  assert.doesNotMatch(html, /merită de la|Cotă bună/);
 });
 
 test("names from the feed cannot inject markup or header lines", () => {

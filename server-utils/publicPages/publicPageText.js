@@ -65,7 +65,7 @@ const ro = {
     pick: ["Pickul recomandat a fost", "la cota"],
     outcomes: { win: "Câștigat", loss: "Pierdut", push: "Miză returnată", half_win: "Câștigat pe jumătate", half_loss: "Pierdut pe jumătate" },
     allPicks: "Vezi toate pickurile, câștigate și pierdute",
-    cta: ["Pickul recomandat", "Îl vezi în cont, cu prețul minim la care merită. După meci îl publicăm aici, oricum ar ieși.", "Vezi pickul în cont"],
+    cta: ["Pickul recomandat", "Îl vezi în cont, cu cota de la care merită. După meci îl publicăm aici, oricum ar ieși.", "Vezi pickul în cont"],
     form: "Ultimele 5 meciuri dinainte",
     formLetters: { W: ["V", "victorie"], D: ["E", "egal"], L: ["Î", "înfrângere"] },
     formKey: "V victorie, E egal, Î înfrângere. Cel mai recent e ultimul."
@@ -143,7 +143,7 @@ const en = {
     pick: ["The recommended pick was", "at odds of"],
     outcomes: { win: "Won", loss: "Lost", push: "Stake returned", half_win: "Half won", half_loss: "Half lost" },
     allPicks: "See every pick, won and lost",
-    cta: ["Recommended pick", "It is in your account, with the lowest price worth taking. After the match we publish it here, whatever the result.", "See the pick in your account"],
+    cta: ["Recommended pick", "It is in your account, with the odds from which it is worth it. After the match we publish it here, whatever the result.", "See the pick in your account"],
     form: "Last 5 matches before this one",
     formLetters: { W: ["W", "win"], D: ["D", "draw"], L: ["L", "loss"] },
     formKey: "W win, D draw, L loss. The latest is last."
