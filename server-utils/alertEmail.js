@@ -75,8 +75,8 @@ const oneLine = (text) => text.replace(/\s+/g, " ").trim();
 function subjectFor(items) {
   const value = items.filter((item) => item.types.includes("value"));
   const others = items.length - 1;
-  if (value.length === 1) return `Preț bun: ${pair(value[0].row)}${others ? ` și încă ${others === 1 ? "un meci" : `${others} meciuri`}` : ""}`;
-  if (value.length > 1) return `${value.length} meciuri la preț bun`;
+  if (value.length === 1) return `Cotă bună: ${pair(value[0].row)}${others ? ` și încă ${others === 1 ? "un meci" : `${others} meciuri`}` : ""}`;
+  if (value.length > 1) return `${value.length} meciuri cu cotă bună`;
   return items.length === 1 ? `Încredere ridicată: ${pair(items[0].row)}` : `${items.length} meciuri cu încredere ridicată`;
 }
 
@@ -112,7 +112,7 @@ function matchCard(item) {
 <div style="font-size:18px;font-weight:bold;margin-top:2px">${esc(pair(row))}</div>
 ${chanceBar(row)}
 <div style="font-size:17px;font-weight:bold;margin-top:10px">${esc(pickOf(row))}${
-    good ? ` <span style="background:${TOKENS["--fp-highlight"]};border-radius:6px;padding:2px 8px;font-size:14px;white-space:nowrap">Preț bun</span>` : ""
+    good ? ` <span style="background:${TOKENS["--fp-highlight"]};border-radius:6px;padding:2px 8px;font-size:14px;white-space:nowrap">Cotă bună</span>` : ""
   }</div>
 <div style="font-size:16px;margin-top:2px">${esc(facts(item))}</div>
 </td></tr>`;

@@ -13,7 +13,7 @@ const topChance = (row: PredictionRow) => {
   return chances ? Math.max(...Object.values(chances)) : 0;
 };
 
-/** Cards to flick through: picks at a good price first, then the clearest favourites. */
+/** Cards to flick through: picks with good odds first, then the clearest favourites. */
 export function todayDeck(rows: PredictionRow[]): PredictionRow[] {
   return rows
     .filter((row) => isUpcoming(row) && !row.insufficientData && topChance(row) > 0)
