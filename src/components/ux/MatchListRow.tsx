@@ -21,8 +21,8 @@ import { useSeen } from "../match/useSeen";
  * MatchListRow — the consumer list unit (direction D).
  *
  * LIST = scan + selection. The first line answers "who has the better chance"
- * without reading: shirts, names, the split bar. The second line holds the time
- * and our pick with its confidence and price. Everything else lives in Match Detail.
+ * without reading: shirts, names, the split bar. The second line holds our pick
+ * with its confidence and price, and the time at its right edge. Everything else lives in Match Detail.
  *
  * ONE structure for pre-match, live and settled; only the data changes. In play
  * there is no bar: those were the chances before kickoff. From `lg` the two
@@ -199,23 +199,8 @@ export default function MatchListRow({
           }
         />
 
-        {/* WHEN, then the DECISION: the pick, and under it how sure we are and what it pays. */}
+        {/* The DECISION: the pick, and under it how sure we are and what it pays; then WHEN. */}
         <span data-slot="facts" className="col-span-3 flex min-w-0 items-start gap-2.5 text-sm leading-tight lg:col-span-1">
-          <span
-            data-slot="time"
-            className={`flex shrink-0 items-center gap-1 whitespace-nowrap font-medium tabular-nums ${showDay ? "lg:w-28" : "lg:w-14"} ${
-              live ? "text-[var(--fp-live)]" : "text-[var(--fp-text-muted)]"
-            }`}
-          >
-            {showDay && dayLabel && <span data-slot="day">{dayLabel},</span>}
-            <span data-slot="time-value" className="flex items-center gap-1">
-              {live && (
-                <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fp-live)] motion-safe:animate-pulse" />
-              )}
-              {timeLabel}
-            </span>
-          </span>
-
           <span className="min-w-0 flex-1">
             <span
               data-slot="prediction"
@@ -274,10 +259,25 @@ export default function MatchListRow({
           </span>
           {/* The verdict is the RECOMMENDATION's; beside another market it would lie. */}
           {!marketFocus && verdict && outcomeLabel ? (
-            <span data-slot="verdict" className="shrink-0">
+            <span data-slot="verdict" className="shrink-0 self-center">
               <StatusBadge status={outcome ?? undefined} tone={settlementTone(outcome)} label={outcomeLabel} />
             </span>
           ) : null}
+          {/* Last, on the right edge, so the times of a list read as one column. */}
+          <span
+            data-slot="time"
+            className={`flex shrink-0 items-center justify-end gap-1 self-center whitespace-nowrap font-medium tabular-nums ${showDay ? "lg:w-28" : "lg:w-16"} ${
+              live ? "text-[var(--fp-live)]" : "text-[var(--fp-text-muted)]"
+            }`}
+          >
+            {showDay && dayLabel && <span data-slot="day">{dayLabel},</span>}
+            <span data-slot="time-value" className="flex items-center gap-1">
+              {live && (
+                <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fp-live)] motion-safe:animate-pulse" />
+              )}
+              {timeLabel}
+            </span>
+          </span>
         </span>
       </button>
 
