@@ -37,11 +37,12 @@ export async function sendToSubscriptions({
   subscriptions,
   payload,
   vapid,
-  sendNotification = defaultSendNotification
+  sendNotification = defaultSendNotification,
+  ttlSeconds = PUSH_TTL_SECONDS
 }) {
   const body = JSON.stringify(payload);
   const options = {
-    TTL: PUSH_TTL_SECONDS,
+    TTL: ttlSeconds,
     urgency: "normal",
     timeout: SEND_TIMEOUT_MS,
     vapidDetails: { subject: vapid.subject, publicKey: vapid.publicKey, privateKey: vapid.privateKey }

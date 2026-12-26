@@ -1,6 +1,8 @@
 import { isAuthorizedCronOrInternalRequest } from "../../server-utils/cronRequestAuth.js";
 import { getSupabaseAdmin, assertSupabaseConfigured } from "../../server-utils/supabaseAdmin.js";
 import { getApiUsage, getWithCache, kv } from "../../server-utils/fetcher.js";
+import { runPlanEndedSafely } from "../../server-utils/push/pushPlanEvents.js";
+import { getVapidConfig } from "../../server-utils/push/vapidConfig.js";
 import { runLineupShadow } from "../../server-utils/lineupShadow/runLineupShadow.js";
 import { createShadowPredictor } from "../../server-utils/lineupShadow/shadowPredict.js";
 import { runBenchmarkSweep } from "../../server-utils/predictionBenchmark/runBenchmarkSweep.js";
@@ -485,6 +487,14 @@ async function handlerImpl(req, res) {
       logError("cron.prediction_benchmark_sweep_failed", { error: err?.message || String(err) });
       return res.status(200).json({ ok: false, mode, error: err?.message || "sweep_failed" });
     }
+  }
+
+  // Tells users whose plan or free days just ran out. Hourly, in the daytime only; folded
+  // here for the Hobby serverless function limit.
+  if (mode === "plan-ended") {
+    const result = await runPlanEndedSafely({ kv, getVapidConfig, getSupabaseAdmin });
+    if (result.due || result.ok === false) logInfo("cron.plan_ended", result);
+    return res.status(200).json({ mode, ...result });
   }
 
   // CH-015 lineup-time shadow refresh — off unless LINEUP_SHADOW_ENABLED=1. Writes only

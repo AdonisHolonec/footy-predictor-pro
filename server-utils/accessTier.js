@@ -14,7 +14,7 @@ const kv = createClient({
   token: process.env.KV_REST_API_TOKEN || process.env.Database_KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN
 });
 
-const FREE_DAYS_LIMIT = Math.max(1, Number(process.env.FREE_TIER_DAYS_LIMIT || 10));
+export const FREE_DAYS_LIMIT = Math.max(1, Number(process.env.FREE_TIER_DAYS_LIMIT || 10));
 
 /** Daily match caps — Premium/Ultra must never be below Free (audit P0). */
 function buildMatchLimitByTier() {

@@ -826,7 +826,7 @@ export const en: Dict = {
     },
     push: {
       title: "Push notifications",
-      description: "Get new tickets, winning tickets and, up to 3 times a day, the high-confidence matches from your favourite leagues on this device.",
+      description: "Get new tickets, winning tickets, changes to your plan and when it ends and, up to 3 times a day, the high-confidence matches from your favourite leagues on this device.",
       prompt: {
         title: "Turn on notifications",
         intro: "Be the first to know, straight on your phone, without opening the app:",
