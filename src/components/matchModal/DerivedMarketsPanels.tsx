@@ -33,6 +33,9 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
     match, tr, tab, xgData, locked,
     isPremiumLike, firstHalfPick, firstHalfVerdict, htGoalsActual, showInternals = false
   } = props;
+  // A total settles a line only once the match is over: in play the same number
+  // would print "Won"/"Lost" on a count that is still moving.
+  const whenFinal = (total: number | null | undefined) => (isFinalMatchStatus(match.status) ? (total ?? null) : null);
   return (
     <>
           {/* === PRIMA REPRIZĂ — derivată din distribuţia goluri pe minute (/teams/statistics) === */}
@@ -44,12 +47,12 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
               className={tab(["derived"])}
             >
               {showInternals && match.modelMeta?.firstHalf && (
-                <div className="mb-3 text-right font-mono text-[10px] text-[var(--fp-text-muted)] tabular-nums">
+                <div className="mb-3 text-right text-sm text-[var(--fp-text-muted)] tabular-nums">
                   <div>
                     λ FH · {match.modelMeta.firstHalf.lambdaHome.toFixed(2)} vs{" "}
                     {match.modelMeta.firstHalf.lambdaAway.toFixed(2)}
                   </div>
-                  <div className="text-[10px] text-[var(--fp-text-muted)]">
+                  <div className="text-sm text-[var(--fp-text-muted)]">
                     scale · {(match.modelMeta.firstHalf.scaleHome * 100).toFixed(0)}% /{" "}
                     {(match.modelMeta.firstHalf.scaleAway * 100).toFixed(0)}%
                     {match.modelMeta.firstHalf.baselineUsed ? " · baseline" : ""}
@@ -109,7 +112,7 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
             <CollapsiblePanel
               compact
               title={tr("match.htLockedTitle")}
-              badge={<span className="text-[10px] font-bold text-[var(--fp-warning)]">🔒</span>}
+              badge={<span className="text-sm font-bold text-[var(--fp-warning)]">🔒</span>}
               className={tab(["derived"])}
             >
               <p className="text-sm text-[var(--fp-text-muted)]">
@@ -125,16 +128,11 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
                 <CollapsiblePanel compact title={tr("match.featCorners")} subtitle={tr("match.cornersSub")}>
                   <PoissonMarketSection
                     showInternals={showInternals}
-                    title={tr("match.featCorners")}
-                    subtitle={tr("match.cornersSub")}
-                    accent="var(--fp-accent)"
-                    icon="⚑"
                     data={match.probs.corners}
                     homeLabel={match.teams.home}
                     awayLabel={match.teams.away}
-                    actualTotal={xgData?.marketResults?.cornersTotal ?? null}
+                    actualTotal={whenFinal(xgData?.marketResults?.cornersTotal)}
                     quotedOdd={match.marketOdds?.corners?.odd ?? null}
-                    framed={false}
                   />
                 </CollapsiblePanel>
               )}
@@ -142,18 +140,10 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
                 <CollapsiblePanel compact title={tr("match.featShots")} subtitle={tr("match.shotsSub")}>
                   <PoissonMarketSection
                     showInternals={showInternals}
-                    title={tr("match.featShots")}
-                    subtitle={tr("match.shotsSub")}
-                    accent="var(--fp-accent)"
-                    icon="◎"
                     data={match.probs.shotsOnTarget}
                     homeLabel={match.teams.home}
                     awayLabel={match.teams.away}
-                    actualTotal={
-                      xgData?.marketResults?.shotsOnTargetTotal ??
-                      match.marketResults?.shotsOnTargetTotal ??
-                      null
-                    }
+                    actualTotal={whenFinal(xgData?.marketResults?.shotsOnTargetTotal ?? match.marketResults?.shotsOnTargetTotal)}
                     quotedOdd={(() => {
                       const pick = deriveAlignedOuPick(
                         match.probs.shotsOnTarget.total,
@@ -165,7 +155,6 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
                       if (!pick) return null;
                       return shotsDisplayOdd(match, pick.side, pick.line);
                     })()}
-                    framed={false}
                   />
                 </CollapsiblePanel>
               )}
@@ -173,14 +162,10 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
                 <CollapsiblePanel compact title={tr("match.shotsTotalTitle")} subtitle={tr("match.shotsTotalSub")}>
                   <PoissonMarketSection
                     showInternals={showInternals}
-                    title={tr("match.shotsTotalTitle")}
-                    subtitle={tr("match.shotsTotalSub")}
-                    accent="var(--fp-warning)"
-                    icon="⌖"
                     data={match.probs.shotsTotal}
                     homeLabel={match.teams.home}
                     awayLabel={match.teams.away}
-                    actualTotal={xgData?.marketResults?.shotsTotal ?? null}
+                    actualTotal={whenFinal(xgData?.marketResults?.shotsTotal)}
                     quotedOdd={(() => {
                       const pick = deriveAlignedOuPick(
                         match.probs.shotsTotal.total,
@@ -191,7 +176,6 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
                       // tolerance here reliably priced the wrong bet.
                       return matchingMarketOdd(match.marketOdds?.shotsTotal, pick.side, pick.line);
                     })()}
-                    framed={false}
                   />
                 </CollapsiblePanel>
               )}
@@ -199,21 +183,11 @@ export default function DerivedMarketsPanels(props: DerivedMarketsPanelsProps) {
                 <CollapsiblePanel compact title={tr("match.featCards")} subtitle={tr("match.cardsSub")}>
                   <PoissonMarketSection
                     showInternals={showInternals}
-                    title={tr("match.featCards")}
-                    subtitle={tr("match.cardsSub")}
-                    accent="var(--fp-warning)"
-                    icon="▢"
                     data={match.probs.cards}
                     homeLabel={match.teams.home}
                     awayLabel={match.teams.away}
-                    actualTotal={
-                      // C3: a card count is only "final" once the match is; in play it is not shown.
-                      isFinalMatchStatus(match.status)
-                        ? (xgData?.marketResults?.cardsTotal ?? match.marketResults?.cardsTotal ?? null)
-                        : null
-                    }
+                    actualTotal={whenFinal(xgData?.marketResults?.cardsTotal ?? match.marketResults?.cardsTotal)}
                     quotedOdd={match.marketOdds?.cards?.odd ?? null}
-                    framed={false}
                   />
                 </CollapsiblePanel>
               )}

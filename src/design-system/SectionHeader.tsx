@@ -58,7 +58,7 @@ export default function SectionHeader({
         </div>
         {(meta != null || action != null) && (
           <div className="flex shrink-0 items-center gap-2">
-            {meta != null && <span className="text-xs text-[var(--fp-text-muted)]">{meta}</span>}
+            {meta != null && <span className="text-sm text-[var(--fp-text-muted)]">{meta}</span>}
             {action}
           </div>
         )}

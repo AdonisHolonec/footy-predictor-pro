@@ -414,13 +414,6 @@
 .fp-readable [class*="border-white/"] {
   border-color: var(--fp-border) !important;
 }
-.fp-readable thead {
-  background-color: var(--fp-navy) !important;
-  color: #ffffff !important;
-}
-.fp-readable thead [class*="text-"] {
-  color: #ffffff !important;
-}
 
 /*
   View transitions between workspace destinations (utils/viewTransition.ts).

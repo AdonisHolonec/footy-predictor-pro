@@ -44,7 +44,7 @@ export default function TeamSnapshotCard({
             {snap.form.split("").map((ch, i) => (
               <span
                 key={`${ch}-${i}`}
-                className={`inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-md border text-xs font-bold ${
+                className={`inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-md border text-sm font-bold ${
                   ch === "W"
                     ? "border-fp-success/40 bg-fp-success/15 text-[var(--fp-success)]"
                     : ch === "L"

@@ -43,7 +43,7 @@ export default function CalibrationChart({ history, embedded = false }: Props) {
       {!embedded && (<><h2 className="font-display text-[length:var(--fp-section)] font-semibold text-[var(--fp-text)]">
         {t("stats.calibrationTitle")}
       </h2>
-      <p className="mt-1 text-xs text-[var(--fp-text-muted)]">{t("stats.calibrationSub")}</p></>)}
+      <p className="mt-1 text-sm text-[var(--fp-text-muted)]">{t("stats.calibrationSub")}</p></>)}
       <div className={embedded ? "space-y-3" : "mt-4 space-y-3"}>
         {buckets.map((b) => (
           <div key={b.labelKey}>

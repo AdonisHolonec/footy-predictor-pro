@@ -271,7 +271,7 @@ export default function HistorySpecialBetCard({ row, onOpenDetails, canShowSpeci
                     : "bg-[var(--fp-danger)] text-white"
                 }`}
               >
-                {combinedOutcome === "win" ? t("card.chipWin") : t("card.chipLose")}
+                {combinedOutcome === "win" ? t("history.win") : t("history.loss")}
               </span>
             ) : null}
           </div>

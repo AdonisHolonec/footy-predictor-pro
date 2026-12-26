@@ -28,7 +28,6 @@ export default function WorkspaceOverlays() {
   const {
     user,
     userTier,
-    session,
     markOnboardingComplete,
     isLeaguesOpen,
     setIsLeaguesOpen,
@@ -79,10 +78,7 @@ export default function WorkspaceOverlays() {
       open={perfCounterModalOpen}
       onClose={() => setPerfCounterModalOpen(false)}
       days={30}
-      globalByLeague={userPerformanceByLeague}
-      accessToken={session?.access_token ?? null}
-      isAdmin={false}
-      leagueTableHeading="Predicțiile tale · pe ligă (ultimele 30 zile)"
+      byLeague={userPerformanceByLeague}
     />
     {/* UX-J: a detail that could not be loaded for a list-only row gets a
         small, closable notice — never a modal fed a partial row, never a
@@ -193,10 +189,7 @@ export default function WorkspaceOverlays() {
         leaguesSorted={leaguesSorted}
         selectedSet={new Set(selectedLeagueIds)}
         selectedLeagueIds={selectedLeagueIds}
-        isLeaguesOpen
         searchLeague={searchLeague}
-        eliteLeagues={ELITE_LEAGUES}
-        setIsLeaguesOpen={setIsLeaguesOpen}
         setSearchLeague={setSearchLeague}
         setSelectedLeagueIds={setSelectedLeagueIdsLimited}
         selectEliteLeagues={() => setSelectedLeagueIdsLimited(ELITE_LEAGUES.map((id) => Number(id)))}

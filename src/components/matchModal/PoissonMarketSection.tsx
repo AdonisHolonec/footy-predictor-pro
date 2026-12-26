@@ -7,21 +7,12 @@ import type { PoissonMarketProbs } from "../../types";
 import { deriveBestOverUnderPick, formatLineKey, marketResultBadge } from "./helpers";
 
 export default function PoissonMarketSection({
-  title,
-  subtitle,
-  accent,
-  icon,
   data,
   homeLabel,
   awayLabel,
   actualTotal,
   quotedOdd,
-  framed = true
-, showInternals = false }: {
-  title: string;
-  subtitle: string;
-  accent: string;
-  icon: string;
+  showInternals = false }: {
   data: PoissonMarketProbs;
   /** Account › Model internals. Off: λ, expected-total and sample lines are not rendered. */
   showInternals?: boolean;
@@ -29,7 +20,6 @@ export default function PoissonMarketSection({
   awayLabel: string;
   actualTotal?: number | null;
   quotedOdd?: number | null;
-  framed?: boolean;
 }) {
   const { t: tr } = useLocale();
   const totalKeys = Object.keys(data.total || {});
@@ -44,13 +34,6 @@ export default function PoissonMarketSection({
         : actualTotal < bestPick.line
       : null;
 
-  const settledShell =
-    settled === true
-      ? "ring-1 ring-fp-success/50 border-fp-success/40 bg-fp-success/10"
-      : settled === false
-        ? "ring-1 ring-fp-danger/50 border-fp-danger/40 bg-fp-danger/10"
-        : "border-[var(--fp-border)] bg-[var(--fp-bg-muted)]";
-
   const toneClass = (pct: number) => {
     if (pct >= 60) return "text-[var(--fp-success)]";
     if (pct >= 40) return "text-[var(--fp-warning)]";
@@ -58,45 +41,9 @@ export default function PoissonMarketSection({
   };
 
   return (
-    <section
-      className={`relative ${framed ? "rounded-[var(--fp-radius)] border p-4 shadow-inner sm:p-5" : "rounded-xl border p-3 sm:p-4"} ${settled != null ? settledShell : framed ? "" : "border-transparent"}`}
-      style={
-        framed && settled == null
-          ? { borderColor: `${accent}40`, background: `linear-gradient(180deg, ${accent}0d, transparent)` }
-          : undefined
-      }
-    >
-      {settled != null ? (
-        <span
-          className={`absolute -right-1 -top-2 z-10 rounded-md px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider shadow-sm sm:text-[10px] ${
-            settled
-              ? "bg-[var(--fp-success)] text-white"
-              : "bg-[var(--fp-danger)] text-white"
-          }`}
-        >
-          {settled ? tr("card.chipWin") : tr("card.chipLose")}
-        </span>
-      ) : null}
-      {framed ? (
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-2 border-b border-[var(--fp-border)] pb-2">
-          <div>
-            <h3 className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: accent }}>
-              {icon} {title}
-            </h3>
-            <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">{subtitle}</p>
-          </div>
-          {showInternals && <div className="text-right font-mono text-[10px] tabular-nums">
-            <div className="text-[var(--fp-text-muted)]">
-              λ · {data.lambdaHome.toFixed(1)} vs {data.lambdaAway.toFixed(1)}
-            </div>
-            <div className="text-[10px] text-[var(--fp-text-muted)]">
-              total aşteptat ≈ {data.expectedTotal.toFixed(1)}
-              {data.usedFallback ? " · fallback" : ""}
-            </div>
-          </div>}
-        </div>
-      ) : showInternals ? (
-        <div className="mb-3 text-right font-mono text-[10px] tabular-nums text-[var(--fp-text-muted)]">
+    <section>
+      {showInternals ? (
+        <div className="mb-3 text-right text-sm tabular-nums text-[var(--fp-text-muted)]">
           λ · {data.lambdaHome.toFixed(1)} vs {data.lambdaAway.toFixed(1)} · ≈ {data.expectedTotal.toFixed(1)}
           {data.usedFallback ? " · fallback" : ""}
         </div>
@@ -119,7 +66,7 @@ export default function PoissonMarketSection({
               })}
               <tr className="border-t border-[var(--fp-border)]">
                 <td className="py-1 pr-2 text-[var(--fp-text-muted)]">{tr("match.mostLikely")}</td>
-                <td className="py-1 pl-2 text-right text-[var(--fp-warning)]">{data.mostProbableTotal}</td>
+                <td className="py-1 pl-2 text-right font-semibold text-[var(--fp-text)]">{data.mostProbableTotal}</td>
               </tr>
             </tbody>
           </table>
@@ -153,8 +100,8 @@ export default function PoissonMarketSection({
                 })}
                 <tr className="border-t border-[var(--fp-border)]">
                   <td className="py-1 pr-2 text-[var(--fp-text-muted)]">{tr("match.mostLikely")}</td>
-                  <td className="py-1 pl-2 text-right text-[var(--fp-warning)]">{data.mostProbableHome}</td>
-                  <td className="py-1 pl-2 text-right text-[var(--fp-warning)]">{data.mostProbableAway}</td>
+                  <td className="py-1 pl-2 text-right font-semibold text-[var(--fp-text)]">{data.mostProbableHome}</td>
+                  <td className="py-1 pl-2 text-right font-semibold text-[var(--fp-text)]">{data.mostProbableAway}</td>
                 </tr>
               </tbody>
             </table>
@@ -163,7 +110,7 @@ export default function PoissonMarketSection({
       </div>
 
       {showInternals && (data.sampleHome != null || data.sampleAway != null || data.leagueBaseline != null) && (
-        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--fp-border)] pt-2 font-mono text-[10px] text-[var(--fp-text-muted)]">
+        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--fp-border)] pt-2 tabular-nums text-sm text-[var(--fp-text-muted)]">
           {data.sampleHome != null && <span>{tr("match.sampleHome", { n: data.sampleHome })}</span>}
           {data.sampleAway != null && <span>{tr("match.sampleAway", { n: data.sampleAway })}</span>}
           {data.leagueBaseline != null && (

@@ -30,8 +30,8 @@ export default function PredictionContributionsChart({
       {framed ? (
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-[var(--fp-border)] pb-2">
           <div>
-            <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--fp-accent)]">{t("panels.whyPrediction")}</h3>
-            <p className="mt-0.5 text-xs font-medium text-[var(--fp-text-muted)]">
+            <h3 className="text-sm font-bold text-[var(--fp-accent)]">{t("panels.whyPrediction")}</h3>
+            <p className="mt-0.5 text-sm font-medium text-[var(--fp-text-muted)]">
               {t("panels.whyPredictionSub", {
                 pick: data.pick ? `· ${data.pick}` : "",
                 schema: data.schemaVersion || "contrib-v1"
@@ -40,7 +40,7 @@ export default function PredictionContributionsChart({
           </div>
           {data.confidence != null ? (
             <div className="flex flex-col items-end">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--fp-text-muted)]">{t("panels.confidence")}</span>
+              <span className="text-sm font-bold text-[var(--fp-text-muted)]">{t("panels.confidence")}</span>
               <span className="text-lg font-bold tabular-nums text-[var(--fp-success)]">{Math.round(data.confidence)}%</span>
             </div>
           ) : null}
@@ -61,7 +61,7 @@ export default function PredictionContributionsChart({
               key={item.key}
               className="grid grid-cols-[6.5rem_1fr_3rem] items-center gap-2 sm:grid-cols-[8.5rem_1fr_3.25rem]"
             >
-              <div className="truncate text-[10px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)]">
+              <div className="truncate text-sm font-bold text-[var(--fp-text-muted)]">
                 {item.label}
               </div>
               <div className="relative h-2.5 rounded-full bg-[var(--fp-bg-muted)]">
@@ -82,7 +82,7 @@ export default function PredictionContributionsChart({
                 ) : null}
               </div>
               <div
-                className={`text-right text-xs font-bold tabular-nums ${
+                className={`text-right text-sm font-bold tabular-nums ${
                   positive ? "text-[var(--fp-success)]" : negative ? "text-[var(--fp-danger)]" : "text-[var(--fp-text-muted)]"
                 }`}
               >
@@ -94,7 +94,7 @@ export default function PredictionContributionsChart({
       </div>
 
       {data.net != null ? (
-        <div className="mt-3 flex items-center justify-between border-t border-[var(--fp-border)] pt-2 text-[10px] font-bold uppercase tracking-wider text-[var(--fp-text-muted)]">
+        <div className="mt-3 flex items-center justify-between border-t border-[var(--fp-border)] pt-2 text-sm font-bold text-[var(--fp-text-muted)]">
           <span>{t("panels.netLean")}</span>
           <span className={data.net >= 0 ? "text-[var(--fp-success)]" : "text-[var(--fp-danger)]"}>{fmt(data.net)}</span>
         </div>

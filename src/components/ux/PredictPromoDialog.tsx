@@ -66,7 +66,7 @@ export default function PredictPromoDialog({ open, onClose, onRecommend }: Props
             {t("dash.predictPromoBody")}
           </p>
           {/* The offer's terms, in the product's own existing words. */}
-          <p className="mt-2 text-[11px] text-[var(--fp-text-muted)]">{t("account.header.referralHint")}</p>
+          <p className="mt-2 text-sm text-[var(--fp-text-muted)]">{t("account.header.referralHint")}</p>
         </div>
       </div>
     </Dialog>

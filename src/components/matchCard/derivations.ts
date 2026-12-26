@@ -88,10 +88,10 @@ export function statusChip(
   }
   if (hasFinalScore) {
     if (finalPickResult === true) {
-      return { label: t("card.chipWin"), className: "border-fp-success/35 bg-fp-success/10 text-[var(--fp-success)]" };
+      return { label: t("history.win"), className: "border-fp-success/35 bg-fp-success/10 text-[var(--fp-success)]" };
     }
     if (finalPickResult === false) {
-      return { label: t("card.chipLose"), className: "border-fp-danger/30 bg-fp-danger/10 text-[var(--fp-danger)]" };
+      return { label: t("history.loss"), className: "border-fp-danger/30 bg-fp-danger/10 text-[var(--fp-danger)]" };
     }
     return { label: t("card.chipFinal"), className: "border-[var(--fp-border)] bg-[var(--fp-bg-muted)] text-[var(--fp-text-muted)]" };
   }

@@ -40,11 +40,11 @@ export default function FeatureImportanceChart({
     const top = items.slice(0, 4);
     return (
       <div className="mt-2 space-y-1 border-t border-white/[0.06] pt-2">
-        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-fp-accent/75">
+        <div className="tabular-nums text-sm text-fp-accent/75">
           {t("panels.keyFactors")}
         </div>
         {top.map((item, i) => (
-          <div key={item.key} className="flex items-center gap-2 font-mono text-[10px]">
+          <div key={item.key} className="flex items-center gap-2 tabular-nums text-sm">
             <span className="w-16 shrink-0 truncate text-[var(--fp-text-muted)]">{item.label}</span>
             <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-fp-bg/60">
               <div
@@ -64,17 +64,17 @@ export default function FeatureImportanceChart({
       {framed ? (
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-[var(--fp-border)] pb-2">
           <div>
-            <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--fp-accent)]">{t("panels.keyFactors")}</h3>
-            <p className="mt-0.5 text-xs font-medium text-[var(--fp-text-muted)]">{t("panels.keyFactorsSub")}</p>
+            <h3 className="text-sm font-bold text-[var(--fp-accent)]">{t("panels.keyFactors")}</h3>
+            <p className="mt-0.5 text-sm font-medium text-[var(--fp-text-muted)]">{t("panels.keyFactorsSub")}</p>
           </div>
           {showInternals && (
-            <div className="text-xs font-semibold text-[var(--fp-text-muted)]">
+            <div className="text-sm font-semibold text-[var(--fp-text-muted)]">
               {importance.schemaVersion || "fi-v1"} · Σ {importance.total ?? 100}%
             </div>
           )}
         </div>
       ) : showInternals ? (
-        <div className="mb-2 text-right text-[10px] font-semibold text-[var(--fp-text-muted)]">
+        <div className="mb-2 text-right text-sm font-semibold text-[var(--fp-text-muted)]">
           {importance.schemaVersion || "fi-v1"} · Σ {importance.total ?? 100}%
         </div>
       ) : null}
@@ -82,7 +82,7 @@ export default function FeatureImportanceChart({
       <div className="space-y-2.5">
         {items.map((item, i) => (
           <div key={item.key} className="grid grid-cols-[6.5rem_1fr_2.75rem] items-center gap-2 sm:grid-cols-[8.5rem_1fr_3rem]">
-            <div className="truncate text-[10px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)]">
+            <div className="truncate text-sm font-bold text-[var(--fp-text-muted)]">
               {item.label}
             </div>
             <div className="h-2.5 overflow-hidden rounded-full bg-[var(--fp-bg-muted)]">

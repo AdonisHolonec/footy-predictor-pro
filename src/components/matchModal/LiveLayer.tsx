@@ -104,7 +104,7 @@ export default function LiveLayer({ match, tr, hasLiveScore, confidenceLabel, re
               <dt className="text-[var(--fp-text-muted)]">{tr("detail.liveRecent")}</dt>
               <dd
                 data-slot="live-recent"
-                className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-sm tabular-nums text-[var(--fp-text)]"
+                className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm tabular-nums text-[var(--fp-text)]"
               >
                 {recent.map((ev, i) => (
                   <span key={`${ev.minute}-${ev.kind}-${i}`} className="inline-flex items-center gap-1">
@@ -157,7 +157,7 @@ export default function LiveLayer({ match, tr, hasLiveScore, confidenceLabel, re
           <ol data-slot="live-events" className="space-y-1.5 text-sm">
             {[...events].reverse().map((ev, i) => (
               <li key={`${ev.minute}-${ev.kind}-${i}`} className="flex items-center gap-2">
-                <span className="w-12 shrink-0 font-mono text-xs tabular-nums text-[var(--fp-text-muted)]">
+                <span className="w-12 shrink-0 text-sm tabular-nums text-[var(--fp-text-muted)]">
                   {formatMinute(ev.minute, ev.extra)}
                 </span>
                 <span role="img" aria-label={eventLabel(tr, ev.kind)}>

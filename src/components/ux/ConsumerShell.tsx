@@ -113,7 +113,7 @@ export default function ConsumerShell({
   };
 
   const railBtn =
-    "flex h-9 items-center gap-1.5 rounded-[var(--fp-radius-sm)] px-2.5 text-xs font-semibold transition-colors hover-fine:bg-[var(--fp-accent-muted)] hover-fine:text-[var(--fp-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]";
+    "flex h-11 items-center gap-1.5 rounded-[var(--fp-radius-sm)] px-2.5 text-sm font-semibold transition-colors hover-fine:bg-[var(--fp-accent-muted)] hover-fine:text-[var(--fp-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]";
 
   const desktopNav = (
     <nav className="hidden items-center gap-0.5 lg:flex" aria-label={t("nav.primary")}>
@@ -135,7 +135,7 @@ export default function ConsumerShell({
             <span>{label}</span>
             {item.id === "matches" && liveCount > 0 && (
               <span
-                className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--fp-live)] px-1 font-mono text-[10px] font-bold leading-none text-[var(--fp-on-live)]"
+                className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--fp-live)] px-1 tabular-nums text-xs font-bold leading-none text-[var(--fp-on-live)]"
                 aria-label={t("nav.liveCount", { n: liveCount })}
               >
                 {liveCount}
@@ -184,7 +184,7 @@ export default function ConsumerShell({
               type="button"
               onClick={() => onNavigate("home")}
               title={t("nav.today")}
-              className="min-w-0 truncate text-left font-display text-sm font-bold leading-none tracking-tight text-[var(--fp-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)] sm:text-base"
+              className="min-h-11 min-w-0 truncate text-left font-display text-sm font-bold leading-none tracking-tight text-[var(--fp-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)] sm:text-base"
               aria-label={t("shell.brandAria")}
             >
               Footy<span className="text-[var(--fp-accent)]">Predictor</span>
@@ -333,7 +333,7 @@ export default function ConsumerShell({
               type="button"
               onClick={() => pressTab(item.id)}
               data-nav={item.id}
-              className="relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-xs font-semibold transition-colors duration-fp ease-fp focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]"
+              className="relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-sm font-semibold transition-colors duration-fp ease-fp focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]"
               aria-current={isActive ? "page" : undefined}
             >
               <span
@@ -344,7 +344,7 @@ export default function ConsumerShell({
                 <NavIcon id={item.id} />
                 {item.id === "matches" && liveCount > 0 && (
                   <span
-                    className="absolute -right-0.5 -top-0.5 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[var(--fp-live)] px-0.5 font-mono text-[10px] font-bold leading-none text-[var(--fp-on-live)]"
+                    className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--fp-live)] px-1 tabular-nums text-xs font-bold leading-none text-[var(--fp-on-live)]"
                     aria-label={t("nav.liveCount", { n: liveCount })}
                   >
                     {liveCount}

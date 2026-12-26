@@ -26,13 +26,13 @@ export default function WorkspaceBanners() {
   return (
     <>
     {(warmPredictBusy || accountBusy) && (
-      <span className="mb-3 inline-flex items-center gap-1 rounded-full border border-fp-accent/30 bg-[var(--fp-accent-muted)] px-2 py-1 font-mono text-[10px] uppercase tracking-wide text-[var(--fp-accent)]">
+      <span className="mb-3 inline-flex items-center gap-1 rounded-full border border-fp-accent/30 bg-[var(--fp-accent-muted)] px-2 py-1 tabular-nums text-sm text-[var(--fp-accent)]">
         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--fp-accent)] motion-reduce:animate-none" />
         {t("dash.loading")}
       </span>
     )}
     {dateSyncBadgeUntil > Date.now() && (
-      <span className="mb-3 ml-2 inline-flex items-center gap-1 rounded-full border border-fp-success/35 bg-fp-success/10 px-2 py-1 font-mono text-[10px] uppercase tracking-wide text-[var(--fp-success)]">
+      <span className="mb-3 ml-2 inline-flex items-center gap-1 rounded-full border border-fp-success/35 bg-fp-success/10 px-2 py-1 tabular-nums text-sm text-[var(--fp-success)]">
         {t("dash.dataSynced")}
       </span>
     )}
@@ -42,7 +42,7 @@ export default function WorkspaceBanners() {
       </Banner>
     )}
     {rehydratedNotice && (
-      <Banner tone="info" className="mb-3 !text-xs">
+      <Banner tone="info" className="mb-3 !text-sm">
         <span className="font-semibold text-[var(--fp-accent)]">{t("dash.rehydratedLabel")}</span>{" "}
         <span className="text-[var(--fp-text-muted)]">{rehydratedNotice}</span>
       </Banner>

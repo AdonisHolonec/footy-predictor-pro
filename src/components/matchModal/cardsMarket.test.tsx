@@ -137,6 +137,22 @@ describe("C3 · Cards market panel", () => {
     expect(panel.textContent).not.toMatch(anyOf("match", "finalTotal"));
   });
 
+  it("shots: a line is settled only at the final whistle, never on the running count", () => {
+    const shots = { ...CORNERS, total: { o6_5: 70 } };
+    const probs = { p1: 30, pX: 28, p2: 42, pGG: 50, pO25: 55, pU35: 70, pO15: 78, shotsOnTarget: shots };
+    const verdict = new RegExp(`${esc(E.history.win)}|${esc(R.history.win)}`);
+    const openShots = () => {
+      const d = [...layer("markets")!.querySelectorAll("button[aria-expanded]")].find((b) => startsWith("match", "featShots").test(b.textContent || ""))!;
+      fireEvent.click(d);
+      return d.parentElement!.textContent;
+    };
+    renderDetail({ probs, status: "2H", score: { home: 0, away: 1, minute: 61 }, marketResults: { shotsOnTargetTotal: 8 } });
+    expect(openShots()).not.toMatch(verdict);
+    cleanup();
+    renderDetail({ probs, status: "FT", score: { home: 0, away: 1, minute: 90 }, marketResults: { shotsOnTargetTotal: 8 } });
+    expect(openShots()).toMatch(verdict);
+  });
+
   it("[12] non-Ultra: probs.cards is masked server-side, so no Cards panel renders and nothing is invented", () => {
     renderDetail({ probs: { p1: 30, pX: 28, p2: 42, pGG: 50, pO25: 55, pU35: 70, pO15: 78, corners: CORNERS } }, { accessTier: "premium" });
     openMarkets();

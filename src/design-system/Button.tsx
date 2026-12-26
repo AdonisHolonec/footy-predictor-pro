@@ -72,7 +72,7 @@ const ARIA_DISABLED_CLASS =
   "aria-disabled:active:bg-[var(--fp-disabled-surface)] aria-disabled:active:border-[var(--fp-disabled-border)]";
 
 const sizeClass: Record<Size, string> = {
-  sm: "min-h-9 px-3 text-xs",
+  sm: "min-h-[var(--fp-touch)] px-3 text-sm",
   md: "min-h-[var(--fp-touch)] px-4 text-sm",
   lg: "min-h-12 px-5 text-sm font-semibold"
 };

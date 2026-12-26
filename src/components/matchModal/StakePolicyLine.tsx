@@ -20,7 +20,7 @@ export default function StakePolicyLine({ bucket, cap, tr }: StakePolicyLineProp
   const bucketLabel = named === key ? raw : named;
   const capLabel = cap != null && Number.isFinite(Number(cap)) ? ` · ${tr("match.stakeCap", { cap: Number(cap) })}` : "";
   return (
-    <p className="font-mono tabular-nums">
+    <p className="tabular-nums">
       {tr("match.stakeBucket", { bucket: bucketLabel })}
       {capLabel}
     </p>

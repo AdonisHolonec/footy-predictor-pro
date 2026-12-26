@@ -107,7 +107,7 @@ export default function ConfidenceEnginePanel({
             title={isAvailable ? undefined : t("panels.dimUnavailable")}
           >
             <div className="flex items-center justify-between gap-1">
-              <div className="truncate text-[10px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)]">
+              <div className="truncate text-sm font-bold text-[var(--fp-text-muted)]">
                 {translateDimensionLabel(t, key)}
               </div>
               <div className={`text-sm font-bold tabular-nums ${scoreToneClass(score, isAvailable)}`}>
@@ -121,7 +121,7 @@ export default function ConfidenceEnginePanel({
               />
             </div>
             {!isAvailable && (
-              <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--fp-text-faint)]">
+              <div className="mt-0.5 text-sm font-bold text-[var(--fp-text-faint)]">
                 {t("common.na")}
               </div>
             )}
@@ -143,22 +143,22 @@ export default function ConfidenceEnginePanel({
         }
         badge={
           <span
-            className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${categoryTone(category)}`}
+            className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-sm font-bold ${categoryTone(category)}`}
           >
             {categoryLabel} · {overall}%
           </span>
         }
       >
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-          <p className="text-xs font-medium text-[var(--fp-text-muted)]">{t("panels.contextReliabilitySub")}</p>
+          <p className="text-sm font-medium text-[var(--fp-text-muted)]">{t("panels.contextReliabilitySub")}</p>
           <div className="text-right">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--fp-text-muted)]">
+            <div className="text-sm font-bold text-[var(--fp-text-muted)]">
               {t("panels.contextReliability")}
             </div>
             <div className={`font-display text-2xl font-bold tabular-nums ${overallToneClass(overall)}`}>{overall}%</div>
             {liveAdjustedLabel && (
               <div
-                className={`mt-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                className={`mt-0.5 text-sm font-semibold ${
                   liveAdjustment?.reason === "aligned"
                     ? "text-[var(--fp-success)]"
                     : liveAdjustment?.reason === "contradicted"
@@ -189,7 +189,7 @@ export default function ConfidenceEnginePanel({
 
       {dimLines.length > 0 && (
         <CollapsiblePanel compact title={t("panels.dimensionBreakdown")}>
-          <ul className="space-y-1 text-xs font-medium leading-relaxed text-[var(--fp-text-muted)]">
+          <ul className="space-y-1 text-sm font-medium leading-relaxed text-[var(--fp-text-muted)]">
             {dimLines.map((line, i) => (
               <li key={`${i}-${line.slice(0, 16)}`} className="flex gap-2">
                 <span>•</span>

@@ -65,7 +65,7 @@ export default function SuccessRateTracker({
     <>
       {!isHero && (<div className="mb-3 flex flex-col gap-0.5 border-b border-[var(--fp-border)] pb-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--fp-accent)]">{t("tracker.performance")}</p>
+          <p className="text-sm font-bold text-[var(--fp-accent)]">{t("tracker.performance")}</p>
           <h3 className="font-display text-base font-semibold text-[var(--fp-text)] sm:text-lg">{t("tracker.successRate")}</h3>
         </div>
         <p className="text-sm font-medium tabular-nums text-[var(--fp-text-muted)]">{t("tracker.settledN", { n: stats.settled })}</p>
@@ -107,7 +107,7 @@ export default function SuccessRateTracker({
       {(onExcludedWorstLossDaysCountChange || excludedWorstLossDaysCount > 0) && (
         <div className="mb-4 rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--fp-text-muted)]">Window optimizer</p>
+            <p className="text-sm font-bold text-[var(--fp-text-muted)]">Window optimizer</p>
             {onExcludedWorstLossDaysCountChange && (
               <div className="inline-flex rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-0.5">
                 {[0, 1, 2, 3].map((n) => (
@@ -116,7 +116,7 @@ export default function SuccessRateTracker({
                     type="button"
                     title={`Exclude worst ${n} day(s)`}
                     onClick={() => onExcludedWorstLossDaysCountChange(n)}
-                    className={`rounded-md px-2 py-1 text-[10px] font-semibold ${
+                    className={`rounded-md px-2 py-1 text-sm font-semibold ${
                       excludedWorstLossDaysCount === n
                         ? "bg-[var(--fp-accent-muted)] text-[var(--fp-accent)]"
                         : "text-[var(--fp-text-muted)] hover:text-[var(--fp-text)]"
@@ -129,7 +129,7 @@ export default function SuccessRateTracker({
             )}
           </div>
           {excludedWorstLossDaysCount > 0 && (
-            <p className="mt-1.5 text-xs text-[var(--fp-text-muted)]">
+            <p className="mt-1.5 text-sm text-[var(--fp-text-muted)]">
               Excluded from counter: {excludedWorstLossDaysCount} worst loss day(s).
             </p>
           )}
@@ -138,7 +138,7 @@ export default function SuccessRateTracker({
               {excludedLossDays.slice(0, 3).map((d) => (
                 <span
                   key={d.day}
-                  className="rounded-full border border-fp-danger/30 bg-fp-danger/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--fp-danger)]"
+                  className="rounded-full border border-fp-danger/30 bg-fp-danger/10 px-2 py-0.5 text-sm font-semibold text-[var(--fp-danger)]"
                 >
                   {d.day} · L{d.losses}/{d.settled}
                 </span>
@@ -150,11 +150,11 @@ export default function SuccessRateTracker({
 
       {!isHero && (<div className="grid grid-cols-3 gap-1.5 sm:gap-3">
         <div className="rounded-[var(--fp-radius-sm)] border border-fp-success/35 bg-fp-success/10 px-2 py-3 sm:px-3">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--fp-success)] sm:text-[10px]">{t("tracker.wins")}</p>
+          <p className="text-sm font-bold text-[var(--fp-success)]">{t("tracker.wins")}</p>
           <p className="mt-1 font-display text-xl font-bold tabular-nums text-[var(--fp-text)] sm:text-2xl">{animatedWins}</p>
         </div>
         <div className="rounded-[var(--fp-radius-sm)] border border-fp-danger/35 bg-fp-danger/10 px-2 py-3 sm:px-3">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--fp-danger)] sm:text-[10px]">{t("tracker.losses")}</p>
+          <p className="text-sm font-bold text-[var(--fp-danger)]">{t("tracker.losses")}</p>
           <p className="mt-1 font-display text-xl font-bold tabular-nums text-[var(--fp-text)] sm:text-2xl">{animatedLosses}</p>
         </div>
         <div
@@ -162,7 +162,7 @@ export default function SuccessRateTracker({
             isWinRatePulsing ? "ring-2 ring-fp-accent/30" : ""
           }`}
         >
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--fp-accent)] sm:text-[10px]">{t("tracker.hitRate")}</p>
+          <p className="text-sm font-bold text-[var(--fp-accent)]">{t("tracker.hitRate")}</p>
           {/*
             A rate needs a denominator. `historyStatsFromRows` falls back to
             `winRate: 0` when nothing has settled, which is a placeholder, not a
@@ -191,21 +191,21 @@ export default function SuccessRateTracker({
       </div>)}
 
       {modelHealth && (modelHealth.brier != null || modelHealth.logLoss != null || modelHealth.ece != null) && (
-        <div className="mt-4 grid grid-cols-3 gap-2 rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-2 text-xs">
+        <div className="mt-4 grid grid-cols-3 gap-2 rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-2 text-sm">
           <div className="flex flex-col items-center">
-            <span className="font-semibold uppercase text-[var(--fp-text-muted)]">Brier</span>
+            <span className="font-semibold text-[var(--fp-text-muted)]">Brier</span>
             <span className={`mt-0.5 font-bold tabular-nums ${healthToneClass(modelHealth.brier, 0.185, 0.205)}`}>
               {modelHealth.brier != null ? modelHealth.brier.toFixed(3) : "—"}
             </span>
           </div>
           <div className="flex flex-col items-center">
-            <span className="font-semibold uppercase text-[var(--fp-text-muted)]">LogLoss</span>
+            <span className="font-semibold text-[var(--fp-text-muted)]">LogLoss</span>
             <span className={`mt-0.5 font-bold tabular-nums ${healthToneClass(modelHealth.logLoss, 0.98, 1.05)}`}>
               {modelHealth.logLoss != null ? modelHealth.logLoss.toFixed(3) : "—"}
             </span>
           </div>
           <div className="flex flex-col items-center">
-            <span className="font-semibold uppercase text-[var(--fp-text-muted)]">ECE</span>
+            <span className="font-semibold text-[var(--fp-text-muted)]">ECE</span>
             <span className={`mt-0.5 font-bold tabular-nums ${healthToneClass(modelHealth.ece, 3, 6)}`}>
               {modelHealth.ece != null ? `${modelHealth.ece.toFixed(1)}%` : "—"}
             </span>
@@ -214,7 +214,7 @@ export default function SuccessRateTracker({
       )}
 
       {pendingHistoryCount > 0 && (
-        <div className={isHero ? "mt-3 text-sm text-[var(--fp-text)]" : "mt-4 rounded-[var(--fp-radius-sm)] border border-fp-warning/30 bg-fp-warning/10 px-3 py-2 text-center text-xs font-medium text-[var(--fp-text)]"}>
+        <div className={isHero ? "mt-3 text-sm text-[var(--fp-text)]" : "mt-4 rounded-[var(--fp-radius-sm)] border border-fp-warning/30 bg-fp-warning/10 px-3 py-2 text-center text-sm font-medium text-[var(--fp-text)]"}>
           {/*
             Worded as "label: count" in both locales on purpose. `translate`
             interpolates `{n}` and has no plural machinery, and the catalogues
@@ -234,10 +234,10 @@ export default function SuccessRateTracker({
         </div>
       )}
       {isHistorySyncing && (
-        <p className="mt-2 text-center text-xs font-bold uppercase tracking-wider text-[var(--fp-accent)]">{t("tracker.sync")}</p>
+        <p className="mt-2 text-center text-sm font-bold text-[var(--fp-accent)]">{t("tracker.sync")}</p>
       )}
       {onBreakdownClick && !isHero && (
-        <p className="mt-2 text-center text-xs font-semibold text-[var(--fp-accent)]">{t("tracker.openConsole")}</p>
+        <p className="mt-2 text-center text-sm font-semibold text-[var(--fp-accent)]">{t("tracker.openConsole")}</p>
       )}
     </>
   );

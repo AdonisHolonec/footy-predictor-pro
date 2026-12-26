@@ -140,7 +140,7 @@ export default function MyTicketsPanel({ className = "" }: { className?: string 
                 }`}
               >
                 <span className="min-w-0">
-                  <span className="block font-mono text-[10px] uppercase tracking-wide text-[var(--fp-text-muted)]">
+                  <span className="block tabular-nums text-sm text-[var(--fp-text-muted)]">
                     {kindLabel(ticket.category)} · {formatWhen(ticket.created_at)}
                   </span>
                   {/* The user's own words, as text. */}
@@ -165,7 +165,7 @@ export default function MyTicketsPanel({ className = "" }: { className?: string 
                           key={message.id}
                           className="rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-2.5"
                         >
-                          <p className="font-mono text-[10px] uppercase tracking-wide text-[var(--fp-text-muted)]">
+                          <p className="tabular-nums text-sm text-[var(--fp-text-muted)]">
                             {message.author_role === "admin" ? t("myTickets.fromTeam") : t("myTickets.fromYou")} ·{" "}
                             {formatWhen(message.created_at)}
                           </p>

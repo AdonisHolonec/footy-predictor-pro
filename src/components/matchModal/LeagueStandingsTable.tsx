@@ -17,9 +17,9 @@ export default function LeagueStandingsTable({
   const { t } = useLocale();
   return (
     <div className="max-h-56 overflow-auto rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)]">
-      <table className="w-full min-w-[480px] text-left text-xs">
+      <table className="w-full min-w-[480px] text-left text-sm">
         <thead className="sticky top-0 z-[1] border-b border-[var(--fp-border)] bg-[var(--fp-bg-muted)] text-[var(--fp-text-muted)]">
-          <tr className="uppercase tracking-wide">
+          <tr className="">
             <th className="px-2 py-2 font-bold">#</th>
             <th className="px-2 py-2 font-bold">{t("match.team")}</th>
             <th className="px-2 py-2 font-bold">{t("match.played")}</th>

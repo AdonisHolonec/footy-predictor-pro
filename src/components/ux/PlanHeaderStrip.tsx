@@ -358,9 +358,9 @@ export function CornerBadge({
       */
       className={`pointer-events-none absolute ${
         placement === "corner"
-          ? "-right-2 -top-2.5"
+          ? "-right-2 -top-1.5"
           : "-left-2.5 top-1/2 -translate-y-1/2"
-      } ${tone === "active" ? "rotate-6" : "-rotate-6"} rounded-full px-1 py-0 font-mono text-[10px] font-bold uppercase leading-none tracking-tight text-[var(--fp-on-accent)] shadow-sm ${skin}`}
+      } ${tone === "active" ? "rotate-6" : "-rotate-6"} rounded-full px-1 py-0.5 text-xs font-bold leading-none text-[var(--fp-on-accent)] shadow-sm ${skin}`}
     >
       {label}
     </span>
@@ -553,7 +553,7 @@ export default function PlanHeaderStrip({
         {!notice && counting ? <CornerBadge tone="active" label={t("account.header.badgeActive")} /> : null}
         {/* nowrap: "+5 zile" breaking across two lines grew the card past the
             56px bar it has to live inside. */}
-        <span className="whitespace-nowrap font-mono text-[10px] font-bold uppercase tracking-wider">
+        <span className="whitespace-nowrap text-sm font-bold">
           {notice ? notice.plan.title : t(`account.header.tier.${tier}`)}
         </span>
         {/*
@@ -579,7 +579,7 @@ export default function PlanHeaderStrip({
           hierarchy is carried by the line above being mono, bold, uppercase and
           tracked instead — weight and case, not transparency.
         */}
-        <span className="whitespace-nowrap text-[10px] font-semibold" data-testid="plan-detail">
+        <span className="whitespace-nowrap text-xs font-semibold sm:text-sm" data-testid="plan-detail">
           {notice ? (
             notice.plan.detail
           ) : quotaSpent ? (
@@ -624,10 +624,10 @@ export default function PlanHeaderStrip({
                     form so nothing is lost to assistive technology.
                   */}
                   <span aria-hidden="true">{" · "}</span>
-                  <span className="font-mono font-bold sm:hidden" aria-hidden="true">
+                  <span className="font-bold tabular-nums sm:hidden" aria-hidden="true">
                     {compactRemaining(remaining)}
                   </span>
-                  <span className="hidden font-mono font-bold sm:inline" aria-hidden="true">
+                  <span className="hidden font-bold tabular-nums sm:inline" aria-hidden="true">
                     {remaining}
                   </span>
                   <span className="sr-only">{spokenRemaining}</span>
@@ -671,7 +671,7 @@ export default function PlanHeaderStrip({
                   out of a parent's 0.8. The parent no longer dims at all. */}
               {/* Sighted users get the compact form; AT gets the words, because
                   "11z 3h 47m" announces as unparseable single letters. */}
-              <span className="font-mono font-bold" data-testid="plan-time" aria-hidden="true">
+              <span className="font-bold tabular-nums" data-testid="plan-time" aria-hidden="true">
                 {remaining}
               </span>
               <span className="sr-only">{spokenRemaining}</span>

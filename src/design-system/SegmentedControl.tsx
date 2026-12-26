@@ -76,7 +76,7 @@ export default function SegmentedControl<V extends string>({
   variant = "tinted",
   frame = "track",
   size = "sm",
-  optionClassName = "px-2.5 text-xs",
+  optionClassName = "px-2.5 text-sm",
   className = "",
   trailing
 }: Props<V>) {
