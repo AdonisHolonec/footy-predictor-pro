@@ -5,6 +5,7 @@ import { getSupabaseAdmin } from "../../server-utils/supabaseAdmin.js";
 import { todayCalendarEuropeBucharest } from "../../server-utils/fixtureCalendarDateKey.js";
 import { parseCronLeagueIds } from "../../server-utils/cronLeagueIds.js";
 import { getApiUsage, getWithCache } from "../../server-utils/fetcher.js";
+import { TTL_CAP_HEADER } from "../../server-utils/cacheTtlCap.js";
 import { withObservationScope } from "../../server-utils/observability/metricsStore.js";
 import {
   extractFixtureMarketStats,
@@ -19,6 +20,13 @@ import {
 
 /** The push digest must finish with ~40s to spare inside maxDuration (300s). */
 const PUSH_DIGEST_DEADLINE_MS = 260_000;
+
+/**
+ * `?run=morning`: today's matches are there before people wake up, and nothing else changes.
+ * What it read expires before the 11:20 UTC run (Hobby may start it up to an hour late), it
+ * sends no push and leaves the statistics refresh, with its own API budget, to the later runs.
+ */
+const MORNING_TTL_CAP_SEC = 5 * 60 * 60;
 
 const MARKET_REFRESH_BUDGET_CALLS = Math.max(
   0,
@@ -385,6 +393,7 @@ async function handlerImpl(req, res) {
   );
   const season = Number(req.query.season || process.env.PREWARM_SEASON || inferSeason(dateRaw));
   const syncDays = Math.max(1, Math.min(Number(req.query.syncDays || process.env.CRON_HISTORY_SYNC_DAYS || 45), 120));
+  const morning = String(req.query.run || "") === "morning";
   const base = resolvePublicBaseUrl();
   const startedAt = new Date().toISOString();
   // C10: shared soft/hard circuit (defaults 80% / 95%, reserve 80). Legacy CRON_* envs still override soft/hard %.
@@ -450,7 +459,8 @@ async function handlerImpl(req, res) {
     const cronSecret = String(process.env.CRON_SECRET || "");
     const cronHeaders = {
       Accept: "application/json",
-      "x-internal-cron": "warm-predict"
+      "x-internal-cron": "warm-predict",
+      ...(morning ? { [TTL_CAP_HEADER]: String(MORNING_TTL_CAP_SEC) } : {})
     };
     if (cronSecret) {
       cronHeaders.Authorization = `Bearer ${cronSecret}`;
@@ -501,7 +511,7 @@ async function handlerImpl(req, res) {
     // refresh incremental rolling stats (buget strict de apeluri noi la /fixtures/statistics)
     let marketRefresh = null;
     try {
-      marketRefresh = await refreshMarketRolling({ leagueIds, season });
+      marketRefresh = morning ? { skipped: true, reason: "morning_run" } : await refreshMarketRolling({ leagueIds, season });
     } catch (err) {
       marketRefresh = { error: err?.message || "market_refresh_failed" };
     }
@@ -509,14 +519,16 @@ async function handlerImpl(req, res) {
     const pipelineOk = predictRes.ok;
     // Push digest only after a successful predict, so it announces this run's
     // fresh rows. runPushDigestSafely never throws; its summary rides the response.
-    const push = pipelineOk
-      ? await runPushDigestSafely({
+    if (morning) await logMorningRun({ ok: pipelineOk, usageBefore: usageCount, predictBody });
+    const noPush = morning ? "morning_run" : pipelineOk ? null : "predict_failed";
+    const push = noPush
+      ? { skipped: true, reason: noPush }
+      : await runPushDigestSafely({
           getVapidConfig: () => getVapidConfig(),
           getSupabaseAdmin,
           // keep a margin inside maxDuration (300s) for the response itself
           deadlineAt: Date.parse(startedAt) + PUSH_DIGEST_DEADLINE_MS
-        })
-      : { skipped: true, reason: "predict_failed" };
+        });
     return res.status(pipelineOk ? 200 : 502).json({
       ok: pipelineOk,
       step: !predictRes.ok ? "predict" : "done",
@@ -563,6 +575,23 @@ async function handlerImpl(req, res) {
       base,
       startedAt
     });
+  }
+}
+
+/** What the morning run cost, kept where it can be read later: runtime logs last an hour on this plan. */
+async function logMorningRun({ ok, usageBefore, predictBody }) {
+  try {
+    const { count } = await getApiUsage();
+    await getSupabaseAdmin().from("history_sync_log").insert({
+      source: "morning_run",
+      method: "GET",
+      ok,
+      scanned: Array.isArray(predictBody) ? predictBody.length : 0,
+      updated: 0,
+      estimated_calls: Math.max(0, count - usageBefore)
+    });
+  } catch (error) {
+    console.warn("[morning-run.log_failed]", error?.message || error);
   }
 }
 

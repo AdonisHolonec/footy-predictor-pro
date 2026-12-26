@@ -22,7 +22,8 @@ Protected endpoints use `isAuthorizedCronOrInternalRequest` from `server-utils/c
 
 `GET` or `POST` **`/api/cron/warm-predict`** (see `vercel.json`) runs after Vercel invokes it with **`Authorization: Bearer` + `CRON_SECRET`**. The handler then calls this deployment’s **`/api/warm`** (with `standings=1` & `teamstats=1`) and **`/api/predict`** over HTTPS, **without** a user JWT, so **no per-user daily Warm/Predict quota** applies (anonymous path; optional KV hourly limits still apply if configured).
 
-- **Schedule** in `vercel.json` is UTC (`2 21 * * *` by default: ~00:02 Europe/Bucharest during EEST; adjust for winter or exact minute).
+- **Schedule** in `vercel.json` is UTC: 04:20, 11:20, 14:20 and 17:20. On Hobby a run may start up to an hour late.
+- **`?run=morning`** (04:20 UTC): same leagues and model, but its odds, fixtures and injuries expire after 5 hours, it sends no push and skips the team statistics refresh. Its API cost is logged in `history_sync_log` as `morning_run`.
 - **`CRON_WARM_PREDICT_DATE`**: optional `YYYY-MM-DD`; otherwise **today** in `Europe/Bucharest`.
 - **`CRON_WARM_PREDICT_LEAGUE_IDS`**: optional; defaults to **`PREWARM_LEAGUE_IDS`** or the built-in elite list.
 - **`CRON_WARM_PREDICT_BASE_URL`**: optional absolute origin (e.g. `https://your-app.vercel.app`); if unset, uses `https://${VERCEL_URL}` on Vercel.
