@@ -166,10 +166,10 @@ export default function CommandPalette({
       presentation="palette"
       closeOnBackdrop
       zClassName="z-[var(--fp-z-palette)]"
-      aria-label="Global search"
+      aria-label={t("palette.title")}
       initialFocusRef={inputRef}
-      backdropClassName="bg-black/60"
-      panelClassName="w-full max-w-lg overflow-hidden rounded-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] shadow-xl"
+      backdropClassName="bg-fp-navy/45 backdrop-blur-[2px]"
+      panelClassName="w-full max-w-lg overflow-hidden rounded-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] shadow-fp-lg"
     >
       <input
         ref={inputRef}
@@ -200,9 +200,9 @@ export default function CommandPalette({
             onClose();
           }
         }}
-        placeholder="Search team, competition, prediction, history…"
-        className="w-full border-b border-[var(--fp-border)] bg-transparent px-4 py-3 text-sm text-[var(--fp-text)] outline-none placeholder:text-[var(--fp-text-faint)]"
-        aria-label="Search"
+        placeholder={t("palette.placeholder")}
+        className="w-full border-b border-[var(--fp-border)] bg-transparent px-4 py-3.5 text-base text-[var(--fp-text)] outline-none placeholder:text-[var(--fp-text-faint)]"
+        aria-label={t("palette.title")}
       />
       <ul className="max-h-72 overflow-y-auto py-2" role="listbox">
         {actions.map((a, idx) => (
@@ -215,7 +215,7 @@ export default function CommandPalette({
                 with the rest of the contract rather than being restated here.
               */
               {...a.surfaceProps}
-              className={`flex min-h-[var(--fp-touch)] w-full items-center px-4 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)] ${
+              className={`flex min-h-[var(--fp-touch)] w-full items-center px-4 text-left text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)] ${
                 a.disabled
                   ? "cursor-not-allowed text-[var(--fp-text-muted)]"
                   : idx === activeIndex
@@ -242,7 +242,7 @@ export default function CommandPalette({
           </li>
         ))}
         {!actions.length && (
-          <li className="px-4 py-3 text-sm text-[var(--fp-text-muted)]">No results — try another team or league.</li>
+          <li className="px-4 py-3 text-sm text-[var(--fp-text-muted)]">{t("palette.empty")}</li>
         )}
       </ul>
     </Overlay>

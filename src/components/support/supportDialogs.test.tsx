@@ -5,6 +5,7 @@ import SupportDialog from "./SupportDialog";
 import FeedbackDialog from "./FeedbackDialog";
 import ReportPredictionDialog, { contextFromRow } from "./ReportPredictionDialog";
 import { errorKeyForStatus } from "./useSupportSubmit";
+import { formatRecommendedPick } from "../../utils/formatRecommendation";
 import type { PredictionRow } from "../../types";
 
 /**
@@ -217,7 +218,9 @@ describe("ReportPredictionDialog", () => {
     render(<ReportPredictionDialog open row={row} onClose={() => {}} />);
     expect(screen.getByText(/Rapid/)).toBeTruthy();
     expect(screen.getByText(/FCSB/)).toBeTruthy();
-    expect(screen.getByText(/Over 2\.5/)).toBeTruthy();
+    // The pick is shown in the app's own words, not as the code the server receives.
+    expect(screen.getByRole("dialog").textContent).toContain(formatRecommendedPick(row.recommended, row.teams, (key) => key).label);
+    expect(screen.queryByText(/Over 2\.5/)).toBeNull();
     // The user never retypes what the app already knows.
     expect(screen.queryByLabelText(/fixture/i)).toBeNull();
   });
@@ -297,7 +300,7 @@ describe("dialog behaviour", () => {
     render(<SupportDialog open onClose={() => {}} />);
     expect(send("support.send")).toBeTruthy();
     expect(send("support.cancel")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "common.close" })).toBeTruthy();
     // Focus starts inside the dialog, not behind it.
     expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
   });

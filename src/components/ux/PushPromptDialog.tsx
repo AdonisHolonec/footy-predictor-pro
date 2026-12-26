@@ -37,7 +37,7 @@ export default function PushPromptDialog({ open, status, busy, error, onEnable, 
         <p className="text-[length:var(--fp-body)] leading-relaxed text-[var(--fp-text)]">{t("account.push.prompt.intro")}</p>
         <ul className="space-y-2.5">
           {BENEFITS.map((key) => (
-            <li key={key} className="flex items-start gap-2.5 text-sm leading-snug text-[var(--fp-text)]">
+            <li key={key} className="flex items-start gap-2.5 text-base leading-snug text-[var(--fp-text)]">
               <span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fp-accent)]" />
               <span>{t(key)}</span>
             </li>
@@ -45,13 +45,13 @@ export default function PushPromptDialog({ open, status, busy, error, onEnable, 
         </ul>
 
         {needsInstall ? (
-          <p className="rounded-lg border border-white/10 p-3 text-sm text-[var(--fp-text)]">{t("account.push.iosInstall")}</p>
+          <p className="rounded-[var(--fp-radius)] bg-[var(--fp-bg-muted)] p-3 text-base text-[var(--fp-text)]">{t("account.push.iosInstall")}</p>
         ) : (
           <p className="text-sm text-[var(--fp-text-muted)]">{t("account.push.prompt.footnote")}</p>
         )}
 
         {error ? (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm font-medium text-[var(--fp-danger)]">
             {t(PUSH_ERROR_KEY[error])}
           </p>
         ) : null}

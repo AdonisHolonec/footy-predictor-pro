@@ -82,7 +82,7 @@ export default function Toast({ message, onDismiss, durationMs = 5000, dismissLa
       onMouseLeave={resume}
       onFocus={pause}
       onBlur={resume}
-      className={`fixed bottom-24 left-1/2 z-[var(--fp-z-toast)] flex max-w-[min(92vw,24rem)] -translate-x-1/2 items-center gap-2 rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-elevated)] px-4 py-3 text-sm text-[var(--fp-text)] shadow-lg lg:bottom-8 ${className}`}
+      className={`fixed bottom-24 left-1/2 z-[var(--fp-z-toast)] flex w-max max-w-[min(92vw,24rem)] -translate-x-1/2 items-center gap-2 rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] py-1.5 pl-4 pr-1.5 text-base leading-snug text-[var(--fp-text)] shadow-lg lg:bottom-8 ${className}`}
     >
       <span className="min-w-0 flex-1">{message}</span>
       {action}
@@ -90,7 +90,7 @@ export default function Toast({ message, onDismiss, durationMs = 5000, dismissLa
         type="button"
         aria-label={dismissLabel}
         onClick={onDismiss}
-        className="inline-flex h-9 min-w-9 shrink-0 items-center justify-center rounded-[var(--fp-radius-sm)] text-[var(--fp-text-muted)] transition hover:bg-[var(--fp-bg-muted)] hover:text-[var(--fp-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]"
+        className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--fp-radius-sm)] text-[var(--fp-text-muted)] transition hover:bg-[var(--fp-bg-muted)] hover:text-[var(--fp-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]"
       >
         <span aria-hidden="true">✕</span>
       </button>

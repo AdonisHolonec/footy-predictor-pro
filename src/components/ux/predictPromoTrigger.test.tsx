@@ -171,7 +171,7 @@ describe("Predict promo — the explicit press", () => {
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise((res) => (resolve = res))));
     const { predictButton, rows } = mount();
     fireEvent.click(predictButton());
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: /^(Close|Închide)$/ }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await flush();
     expect(predictButton().getAttribute("aria-busy")).toBe("true");

@@ -10,7 +10,7 @@ function polarityClass(polarity?: PredictionReason["polarity"]): string {
     case "negative":
       return "text-[var(--fp-danger)] border-fp-danger/25 bg-fp-danger/8";
     default:
-      return "text-[var(--fp-text)] border-white/10 bg-fp-bg-elevated/20";
+      return "text-[var(--fp-text)] border-[var(--fp-border)] bg-fp-bg-elevated/20";
   }
 }
 
@@ -57,7 +57,7 @@ export default function ExplanationCard({
     if (top.length === 0 && formReasons.length === 0) return null;
     return (
       <div className="mt-2 space-y-1 border-t border-white/[0.06] pt-2">
-        <div className="tabular-nums text-sm text-fp-accent/75">{t("panels.reasoning")}</div>
+        <div className="text-sm font-semibold text-[var(--fp-text)]">{t("panels.reasoning")}</div>
         <ul className="space-y-0.5 tabular-nums text-sm leading-snug text-[var(--fp-text-muted)]">
           {top.map((r) => (
             <li key={`${r.code}-${r.label}`} className="truncate" title={reasonText(t, r)}>
@@ -93,9 +93,9 @@ export default function ExplanationCard({
 
   const body = (
     <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-white/5 pb-3">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--fp-border)] pb-3">
           <div>
-            <h3 className="tabular-nums text-sm text-fp-accent/80">
+            <h3 className="text-sm font-semibold text-[var(--fp-text)]">
               {t("panels.predictionExplanation")}
             </h3>
             <p className="mt-1 tabular-nums text-sm text-[var(--fp-text-muted)]">
@@ -130,7 +130,7 @@ export default function ExplanationCard({
       {(explanation.formHome || explanation.formAway || formReasons.length > 0) && (
         <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {(explanation.formHome || formReasons.find((r) => r.code === "home_form")) && (
-            <div className="rounded-xl border border-white/10 bg-fp-bg-elevated/20 px-3 py-2">
+            <div className="rounded-xl border border-[var(--fp-border)] bg-fp-bg-elevated/20 px-3 py-2">
               <div className="text-sm text-[var(--fp-text-muted)]">{t("panels.homeForm")}</div>
               <div className="mt-1 tabular-nums text-sm font-semibold text-[var(--fp-text)]">
                 {localForm(explanation.formHome || formReasons.find((r) => r.code === "home_form")?.label.replace(/^Home Form\s+/i, ""), t)}
@@ -138,7 +138,7 @@ export default function ExplanationCard({
             </div>
           )}
           {(explanation.formAway || formReasons.find((r) => r.code === "away_form")) && (
-            <div className="rounded-xl border border-white/10 bg-fp-bg-elevated/20 px-3 py-2">
+            <div className="rounded-xl border border-[var(--fp-border)] bg-fp-bg-elevated/20 px-3 py-2">
               <div className="text-sm text-[var(--fp-text-muted)]">{t("panels.awayForm")}</div>
               <div className="mt-1 tabular-nums text-sm font-semibold text-[var(--fp-text)]">
                 {localForm(explanation.formAway || formReasons.find((r) => r.code === "away_form")?.label.replace(/^Away Form\s+/i, ""), t)}
@@ -156,5 +156,5 @@ export default function ExplanationCard({
     </>
   );
 
-  return <section className="rounded-[var(--fp-radius)] border border-white/5 bg-fp-bg/30 p-5">{body}</section>;
+  return <section className="rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-fp-bg/30 p-5">{body}</section>;
 }

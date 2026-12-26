@@ -293,7 +293,7 @@ export const en: Dict = {
     strongSignalTip: "Strong signal (>85%)",
     hot: "HOT",
     topPick: "Top pick",
-    specialBet: "Build ticket · Top signals",
+    specialBet: "Match ticket",
     specialBetLocked: "Tickets are available on the Ultra plan.",
     legs: "{n} legs",
     combinedOdd: "combined odd {odd}",
@@ -451,7 +451,7 @@ export const en: Dict = {
     filterCards: "Cards",
     filterSubs: "Subs",
     filterVar: "VAR",
-    insufficientTitle: "Insufficient data for model",
+    insufficientTitle: "Not enough data for this match",
     unsupportedNationalCompetition: "National-team competitions are not supported by the model yet. This match is deliberately left without a prediction until a dedicated data adapter exists.",
     openFocus: "Open focus mode",
     h2hContext: "Head-to-head context",
@@ -473,7 +473,7 @@ export const en: Dict = {
     htLockedTitle: "First half · locked",
     htLocked: "First-half predictions come with the higher plans.",
     htLockedUltra: "First-half predictions come with Ultra.",
-    specialBet: "Build ticket · Top signals",
+    specialBet: "Match ticket",
     specialBetLegs: "{n} legs",
     combinedOdd: "combined odd {odd}",
     marketGgNgg: "Both teams score",
@@ -560,11 +560,15 @@ export const en: Dict = {
     tierLeanOff: "Lean against",
     tierStrongOff: "Strong against"
   },
+  palette: {
+    title: "Search",
+    placeholder: "Search teams, competitions or pages…",
+    empty: "No results. Try another team or competition."
+  },
   upgrade: {
-    required: "Upgrade required",
-    unlock: "Unlock {feature}",
-    body: "This feature is available on the {plan} plan (or higher). Upgrade to see full confidence, advanced signals, and markets.",
-    go: "Go to upgrade",
+    title: "{feature}, on the {plan} plan",
+    body: "See what each plan includes and how to turn it on.",
+    go: "See the plans",
     notNow: "Not now"
   },
   pricing: {
@@ -1480,7 +1484,6 @@ export const en: Dict = {
     details: "More detail",
     detailsPlaceholder: "Optional — anything that helps us reproduce it.",
     detailsHint: "Optional.",
-    contextPick: "Pick",
     contextNote: "Match, league and prediction details are sent with this report.",
     send: "Send report",
     successMessage: "Report sent. Thank you for helping us improve.",

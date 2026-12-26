@@ -54,7 +54,7 @@ describe("Dialog", () => {
 
   it("calls onClose from the close button", () => {
     const { onClose } = renderDialog();
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: /^(Close|Închide)$/ }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

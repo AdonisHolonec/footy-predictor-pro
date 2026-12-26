@@ -166,7 +166,7 @@ export default function AuthLinkNotice({ className = "" }: { className?: string 
           type="button"
           data-slot="auth-link-notice-dismiss"
           onClick={() => setDismissed(true)}
-          className="text-sm font-semibold text-[var(--fp-accent-text)] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)]"
+          className="min-h-11 text-sm font-semibold text-[var(--fp-accent-text)] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)]"
         >
           {t("auth.backToLogin")}
         </button>

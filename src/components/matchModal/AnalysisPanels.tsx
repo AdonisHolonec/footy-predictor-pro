@@ -192,7 +192,7 @@ export default function AnalysisPanels(props: AnalysisPanelsProps) {
           <div className={`grid grid-cols-1 gap-6 lg:grid-cols-2 ${tab(["marketPicks"])}`}>
             <section className="rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-6 lg:col-span-2">
               <div className="mb-4 flex items-center justify-between gap-2">
-                <h3 className="tabular-nums text-sm text-fp-accent/80">{tr("match.marketsScore")}</h3>
+                <h3 className="text-sm font-semibold text-[var(--fp-text)]">{tr("match.marketsScore")}</h3>
                 <span className="tabular-nums text-sm text-[var(--fp-text-muted)]">
                   {tr("match.probConfidence")}
                 </span>

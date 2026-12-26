@@ -6,6 +6,7 @@ import Select from "../../design-system/Select";
 import Textarea from "../../design-system/Textarea";
 import { SUPPORT_LIMITS, submitPredictionReport, type SupportContext } from "../../services/supportService";
 import type { PredictionRow } from "../../types";
+import { formatRecommendedPick } from "../../utils/formatRecommendation";
 import { useSupportSubmit } from "./useSupportSubmit";
 
 /**
@@ -94,7 +95,6 @@ export default function ReportPredictionDialog({ open, onClose, row, onSubmitted
 
   const busy = status === "submitting";
   const done = status === "success";
-  const context = row ? contextFromRow(row) : {};
 
   return (
     <Dialog
@@ -129,20 +129,20 @@ export default function ReportPredictionDialog({ open, onClose, row, onSubmitted
       ) : (
         <div className="space-y-4">
           {row ? (
-            <div className="rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2">
-              <p className="font-display text-sm font-semibold text-[var(--fp-text)]">
+            <div className="rounded-[var(--fp-radius)] bg-[var(--fp-bg-muted)] p-4">
+              <p className="text-base font-bold text-[var(--fp-text)]">
                 {row.teams?.home} <span className="text-[var(--fp-text-muted)]">{t("common.vs")}</span>{" "}
                 {row.teams?.away}
               </p>
-              <p className="mt-0.5 tabular-nums text-sm text-fp-accent/70">
+              <p className="mt-0.5 text-sm text-[var(--fp-text-muted)]">
                 {row.league}
               </p>
-              {context.recommendation ? (
-                <p className="mt-1 text-sm text-[var(--fp-text-muted)]">
-                  {t("predictionReport.contextPick")}: {context.recommendation}
+              {row.recommended?.pick ? (
+                <p className="mt-2 text-base font-semibold text-[var(--fp-text)]">
+                  {formatRecommendedPick(row.recommended, row.teams, t).label}
                 </p>
               ) : null}
-              <p className="mt-1 text-sm text-[var(--fp-text-faint)]">{t("predictionReport.contextNote")}</p>
+              <p className="mt-2 text-sm text-[var(--fp-text-muted)]">{t("predictionReport.contextNote")}</p>
             </div>
           ) : null}
 
