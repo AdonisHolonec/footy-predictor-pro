@@ -36,7 +36,7 @@ export default function MatchTeams({ match, chances, centre }: Props) {
     <>
       <TeamMark team={home} logo={match.logos?.home} />
       <span className="min-w-0" data-slot="teams">
-        <span className="flex items-end justify-between gap-2.5 overflow-hidden text-[0.9375rem] font-semibold leading-tight text-[var(--fp-text)] sm:text-base">
+        <span className="flex items-end justify-between gap-2.5 overflow-hidden text-[0.9375rem] font-semibold leading-tight text-[var(--fp-text)] max-[359px]:gap-1.5 max-[359px]:text-sm sm:text-base">
           <span data-slot="home">{home}</span>
           {centre}
           <span data-slot="away" className="text-right">{away}</span>

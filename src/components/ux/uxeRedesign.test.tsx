@@ -408,9 +408,9 @@ describe("UX-E redesign · responsive contract + accessibility", () => {
     // Earliest first: row 0 is the settled Arsenal fixture (a win).
     const first = document.querySelectorAll("li[data-match-row]")[0]!;
     // The badge carries a text label at sm+ and a labelled icon below sm — never colour alone.
-    const odds = first.querySelector("[data-slot='odds']")!;
-    expect(odds.textContent).toMatch(either("history", "win"));
-    const icon = odds.querySelector("svg, [role='img']")!;
+    const verdict = first.querySelector("[data-slot='verdict']")!;
+    expect(verdict.textContent).toMatch(either("history", "win"));
+    const icon = verdict.querySelector("svg, [role='img']")!;
     expect(icon).toBeTruthy();
     expect((icon.getAttribute("aria-label") || icon.querySelector("title")?.textContent || "").trim().length).toBeGreaterThan(0);
     for (const [ns, key] of [["history", "win"], ["history", "loss"], ["history", "pendingBadge"]]) {

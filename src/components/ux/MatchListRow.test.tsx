@@ -92,10 +92,11 @@ describe("MatchListRow · pre-match", () => {
   it("[6][7][8] shows prediction, confidence and odds", () => {
     const { slot } = renderRow(row());
     expect(slot("prediction")?.textContent).toMatch(/2\.5/);
-    expect(slot("confidence")?.textContent).toBe("78%");
+    // Each number is named: the bar above it has percentages of its own.
+    expect(slot("confidence")?.textContent).toBe(`${R.match.confidence} 78%`);
     // 78% breaks even at 1.29 (rounded up), stated beside the offered price.
-    expect(slot("min-odds")?.textContent).toBe("min 1.29");
-    expect(slot("odds")?.textContent).toBe("min 1.291.85");
+    expect(slot("min-odds")?.textContent).toBe("merită de la 1.29");
+    expect(slot("odds")?.textContent).toBe("cota 1.85");
   });
 
   /*
@@ -203,7 +204,7 @@ describe("MatchListRow · live", () => {
 describe("MatchListRow · fallbacks and settled", () => {
   it("[12] shows the compact fallback when odds are missing", () => {
     const { slot } = renderRow(row({ recommended: { pick: "Over 2.5", family: "Over/Under", confidence: 78 }, odds: undefined }));
-    expect(slot("odds")?.textContent).toBe(E.card.noBookOdd);
+    expect(slot("odds")?.textContent).toBe(R.price.none);
   });
 
   it("[13] a club without a known shirt shows its crest, and the neutral shirt when that fails to load", () => {
@@ -274,7 +275,9 @@ describe("MatchListRow · layout grammar", () => {
     const { slot } = renderRow(row());
     expect(slot("facts")?.className).toMatch(/col-span-3/);
     expect(slot("facts")?.className).toMatch(/lg:col-span-1/);
-    expect([...slot("facts")!.children].map((n) => n.getAttribute("data-slot"))).toEqual(["time", "prediction", "confidence", "odds"]);
+    expect([...slot("facts")!.children].map((n) => n.getAttribute("data-slot"))).toEqual(["time", null]);
+    expect(slot("prediction")!.nextElementSibling!.contains(slot("confidence"))).toBe(true);
+    expect(slot("prediction")!.nextElementSibling!.contains(slot("odds"))).toBe(true);
   });
 
   it("never cuts a team name", () => {

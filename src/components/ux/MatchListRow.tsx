@@ -112,7 +112,7 @@ export default function MatchListRow({
       ? String(row.recommended.confidenceCategory)
       : "—";
   const odd = recommendedOdd(row);
-  const oddLabel = formatBookOdd(odd, t("card.noBookOdd"));
+  const oddLabel = formatBookOdd(odd, t("price.none"));
 
   // The minimum belongs to the recommendation, so another market's focus hides it.
   const price = marketFocus ? null : comparePrice(row);
@@ -137,7 +137,8 @@ export default function MatchListRow({
   const whenLabel = live ? `${timeLabel} ${scoreLabel}` : finished ? `${t("list.fullTimeShort")} ${scoreLabel}` : kickoffLabel;
   // Same rounding the confidence slot has always used: one slot, one format.
   const focusProbabilityLabel = marketFocus ? `${Math.round(marketFocus.probability)}%` : "";
-  const focusOddLabel = marketFocus ? formatBookOdd(marketFocus.odd, t("card.noBookOdd")) : "";
+  const focusOddLabel = marketFocus ? formatBookOdd(marketFocus.odd, t("price.none")) : "";
+  const shownOdd = marketFocus ? focusOddLabel : oddLabel;
   const accessibleName = (
     marketFocus
       ? [
@@ -192,8 +193,8 @@ export default function MatchListRow({
           }
         />
 
-        {/* WHEN, then the DECISION: prediction, confidence, price. */}
-        <span data-slot="facts" className="col-span-3 flex min-w-0 items-center gap-2.5 text-sm leading-tight lg:col-span-1">
+        {/* WHEN, then the DECISION: the pick, and under it how sure we are and what it pays. */}
+        <span data-slot="facts" className="col-span-3 flex min-w-0 items-start gap-2.5 text-sm leading-tight lg:col-span-1">
           <span
             data-slot="time"
             className={`flex shrink-0 items-center gap-1 whitespace-nowrap font-medium tabular-nums ${showDay ? "lg:w-28" : "lg:w-14"} ${
@@ -209,56 +210,67 @@ export default function MatchListRow({
             </span>
           </span>
 
-          <span
-            data-slot="prediction"
-            className={`flex min-w-0 flex-1 items-center gap-1 font-bold ${
-              settled && !marketFocus ? "text-[var(--fp-text)]" : "text-[var(--fp-accent)]"
-            }`}
-            title={marketFocus ? marketFocus.name : pick.label}
-          >
-            <MarketFamilyIcon
-              familyKey={marketFocus ? marketFocus.familyKey : pick.familyKey}
-              className="shrink-0 opacity-80"
-            />
-            <span className="line-clamp-2 min-w-0">{marketFocus ? marketFocus.label : pick.label}</span>
+          <span className="min-w-0 flex-1">
+            <span
+              data-slot="prediction"
+              className={`flex min-w-0 items-center gap-1 text-base font-bold leading-tight ${
+                settled && !marketFocus ? "text-[var(--fp-text)]" : "text-[var(--fp-accent)]"
+              }`}
+              title={marketFocus ? marketFocus.name : pick.label}
+            >
+              <MarketFamilyIcon
+                familyKey={marketFocus ? marketFocus.familyKey : pick.familyKey}
+                className="shrink-0 opacity-80"
+              />
+              <span className="line-clamp-2 min-w-0">{marketFocus ? marketFocus.label : pick.label}</span>
+            </span>
+            {/* Each number says what it is: the bar above has percentages of its own. */}
+            <span className="mt-1 block leading-snug tabular-nums text-[var(--fp-text-muted)]">
+              <span
+                /* A different fact gets a different name, so nothing can read a
+                   market probability while believing it is a confidence. */
+                data-slot={marketFocus ? "market-probability" : "confidence"}
+                className="whitespace-nowrap"
+              >
+                {t(marketFocus ? "dash.marketProbability" : "match.confidence")}{" "}
+                <strong className="font-semibold text-[var(--fp-text)]">{marketFocus ? focusProbabilityLabel : confidenceLabel}</strong>
+              </span>
+              {", "}
+              <span data-slot="odds" className="whitespace-nowrap">
+                {shownOdd === t("price.none") ? (
+                  shownOdd
+                ) : (
+                  <>
+                    {t("price.odds")}{" "}
+                    <strong
+                      data-price={priced?.status}
+                      className={
+                        priced?.status === "edge"
+                          ? "rounded-[var(--fp-radius-sm)] bg-[var(--fp-value)] px-1.5 py-0.5 font-semibold text-[var(--fp-on-value)]"
+                          : "font-semibold text-[var(--fp-text)]"
+                      }
+                    >
+                      {shownOdd}
+                    </strong>
+                  </>
+                )}
+              </span>
+              {priced && (
+                <>
+                  {", "}
+                  <span data-slot="min-odds" className="whitespace-nowrap">
+                    {t("price.minShort", { min: priced.minOdd.toFixed(2) })}
+                  </span>
+                </>
+              )}
+            </span>
           </span>
-          <span
-            /* A different fact gets a different name, so nothing can read a
-               market probability while believing it is a confidence. */
-            data-slot={marketFocus ? "market-probability" : "confidence"}
-            className="shrink-0 font-semibold tabular-nums text-[var(--fp-text)]"
-          >
-            {marketFocus ? focusProbabilityLabel : confidenceLabel}
-          </span>
-          <span
-            data-slot="odds"
-            className="flex shrink-0 items-center justify-end gap-1.5 tabular-nums text-[var(--fp-text-muted)] lg:min-w-[6.5rem]"
-          >
-            {priced ? (
-              <>
-                {/* Narrow rows keep the pick whole; there the chip and Match Detail carry it. */}
-                <span data-slot="min-odds" className="hidden sm:inline">{t("price.minShort", { min: priced.minOdd.toFixed(2) })}</span>
-                <span
-                  data-price={priced.status}
-                  className={`rounded-[var(--fp-radius-sm)] px-1.5 py-0.5 font-semibold ${
-                    priced.status === "edge"
-                      ? "bg-[var(--fp-value)] text-[var(--fp-on-value)]"
-                      : "bg-[var(--fp-bg-muted)] text-[var(--fp-text)]"
-                  }`}
-                >
-                  {oddLabel}
-                </span>
-              </>
-            ) : marketFocus ? (
-              focusOddLabel
-            ) : (
-              oddLabel
-            )}
-            {/* The verdict is the RECOMMENDATION's; beside another market it would lie. */}
-            {!marketFocus && settled && outcomeLabel ? (
+          {/* The verdict is the RECOMMENDATION's; beside another market it would lie. */}
+          {!marketFocus && settled && outcomeLabel ? (
+            <span data-slot="verdict" className="shrink-0">
               <StatusBadge status={outcome ?? undefined} tone={settlementTone(outcome)} label={outcomeLabel} />
-            ) : null}
-          </span>
+            </span>
+          ) : null}
         </span>
       </button>
 

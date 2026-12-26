@@ -124,7 +124,7 @@ describe("UX-D · Today live ticker", () => {
     expect(r.querySelector("[data-slot='score']")?.textContent).toBe("2–1");
     expect(r.querySelector("[data-slot='prediction']")?.textContent).toMatch(/2\.5/);
     expect(r.querySelector("[data-slot='confidence']")?.textContent).toMatch(/%/);
-    expect(r.querySelector("[data-slot='odds']")?.textContent).toBe("1.80");
+    expect(r.querySelector("[data-slot='odds']")?.textContent).toMatch(/ 1\.80$/);
     expect(ticker.querySelector("[data-testid='momentum-root'], table, [aria-label*='robab']")).toBeNull();
     expect(ticker.textContent).not.toMatch(/Saka|Havertz|possession|Posesie/i);
   });
