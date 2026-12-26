@@ -80,7 +80,7 @@ describe("ActiveTicketCard", () => {
     const onOpen = vi.fn();
     inRo(<ActiveTicketCard bet={bet()} nowMs={NOW} onOpen={onOpen} />);
     const card = screen.getByTestId("today-ticket");
-    expect(card.textContent).toContain("Combo · 3 selecții");
+    expect(card.textContent).toContain("Combinat · 3 selecții");
     expect(card.textContent).toContain("1/3");
     // One leg kicked off and is still open.
     expect(card.textContent).toMatch(/1 în desfășurare/);

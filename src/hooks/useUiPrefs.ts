@@ -14,9 +14,6 @@ export type { Locale };
  */
 export type MatchesSubFilterPref = "all" | "live" | "favorites" | "picks";
 
-/** Mirrors the 1X2 / Over-Under / BTTS market family used by marketTiers and the accuracy tracker. */
-export type MarketPref = "oneXTwo" | "overUnder" | "btts";
-
 export type UiPrefsV3 = {
   theme: UiTheme;
   locale: Locale;
@@ -26,15 +23,14 @@ export type UiPrefsV3 = {
   pinnedLeagueIds: number[];
   savedFilterName: string | null;
   minConfidence: number;
-  minEv: number;
   valueOnly: boolean;
   settledOnly: boolean;
   matchSearch: string;
   matchesFilter: MatchesSubFilterPref;
   dashboardWidgets: string[];
   notificationsSeenIds: string[];
-  /** From onboarding — empty means no preference, show every market. */
-  preferredMarkets: MarketPref[];
+  /** A match was opened at least once: until then nothing asks for notifications or a recommendation. */
+  openedMatch: boolean;
   /** In-app "big live swing" alerts (client-derived, never emailed) — on by default. */
   notifyLiveSwing: boolean;
   /** Account › Model internals. Off: the Advanced tab and λ/version/pipeline data stay out of the UI. */
@@ -50,14 +46,13 @@ const DEFAULT_PREFS: UiPrefsV3 = {
   pinnedLeagueIds: [],
   savedFilterName: null,
   minConfidence: 0,
-  minEv: 0,
   valueOnly: false,
   settledOnly: false,
   matchSearch: "",
   matchesFilter: "all",
   dashboardWidgets: ["kpi", "continue", "recommended", "value", "matches"],
   notificationsSeenIds: [],
-  preferredMarkets: [],
+  openedMatch: false,
   notifyLiveSwing: true,
   showModelInternals: false
 };
@@ -172,12 +167,11 @@ export function useUiPrefs(userId?: string | null) {
         Pick<
           UiPrefsV3,
           | "minConfidence"
-          | "minEv"
           | "valueOnly"
           | "settledOnly"
           | "matchSearch"
           | "matchesFilter"
-          | "preferredMarkets"
+          | "openedMatch"
           | "notifyLiveSwing"
           | "showModelInternals"
         >

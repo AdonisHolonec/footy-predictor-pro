@@ -34,9 +34,6 @@ export default function SettingsView({
   onSupportSubmitted
 }: SettingsViewProps) {
   const { t, locale, setLocale } = useLocale();
-  // Only these two still narrow the match list, and nothing in the app sets them
-  // any more: the way out is offered to the accounts that carry one from before.
-  const hasOldFilter = prefs.minEv > 0 || prefs.preferredMarkets.length > 0;
   const groupTitle = "text-base font-semibold text-[var(--fp-text)]";
 
   return (
@@ -79,15 +76,6 @@ export default function SettingsView({
             {t("shell.filterLeagues")}
           </Button>
         </div>
-        {hasOldFilter && (
-          <div className="space-y-2" data-testid="old-filter">
-            <h2 className={groupTitle}>{t("dash.savedFilters")}</h2>
-            <p className="text-base text-[var(--fp-text-muted)]">{t("dash.savedFiltersSub")}</p>
-            <Button variant="secondary" onClick={() => updateFilters({ minEv: 0, preferredMarkets: [] })}>
-              {t("dash.resetFilters")}
-            </Button>
-          </div>
-        )}
         <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4">
           <span className="min-w-0">
             <span className={`block ${groupTitle}`}>{t("account.modelInternals")}</span>

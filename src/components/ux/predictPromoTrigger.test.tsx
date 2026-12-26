@@ -248,7 +248,7 @@ describe("Predict promo — the wiring that ships", () => {
     const end = dashboard.indexOf("async function warmAndPredict()", start);
     expect(start).toBeGreaterThan(0);
     const run = dashboard.slice(start, end);
-    expect(run).toMatch(/run: \(\) => \{\s*\/\*[\s\S]*?\*\/\s*setPredictPromoOpen\(true\);\s*void warmAndPredict\(\);\s*\}/);
+    expect(run).toMatch(/run: \(\) => \{\s*\/\*[\s\S]*?\*\/\s*if \(prefs\.openedMatch\) setPredictPromoOpen\(true\);\s*void warmAndPredict\(\);\s*\}/);
     // Only the press opens it: never the completion callback, never the run itself.
     expect((dashboard.match(/setPredictPromoOpen\(true\)/g) || []).length).toBe(1);
     const completionStart = dashboard.indexOf("onPredictCompleted: async (deduped, token) => {");

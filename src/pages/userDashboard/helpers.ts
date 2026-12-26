@@ -1,4 +1,3 @@
-import type { MarketPref } from "../../hooks/useUiPrefs";
 import type { PredictionRow, User } from "../../types";
 import { normalizeSelectedDates } from "../../utils/appUtils";
 
@@ -117,17 +116,6 @@ export function clampTierDates(baseDate: string, tier: string | undefined, dates
   const allowed = new Set(buildTierDates(baseDate, tier));
   const filtered = normalizeSelectedDates((dates || []).filter((d) => allowed.has(d)));
   return filtered.length ? filtered : [baseDate];
-}
-
-/** True when `row` has an actionable (non-toss) tier for at least one of the onboarding-picked markets. */
-export function matchesPreferredMarkets(row: PredictionRow, preferredMarkets: MarketPref[]) {
-  if (!preferredMarkets.length) return true;
-  const tiers = row.predictions?.marketTiers;
-  return preferredMarkets.some((market) => {
-    const tier =
-      market === "oneXTwo" ? tiers?.oneXtwo?.tier : market === "overUnder" ? tiers?.over25?.tier : tiers?.gg?.tier;
-    return Boolean(tier) && tier !== "toss";
-  });
 }
 
 /** A countdown as HH:MM:SS (hours may exceed 99); non-positive input reads as zero. */

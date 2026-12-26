@@ -233,6 +233,7 @@ export default function ConsumerShell({
                   title and its accessible name all said "generating".
                 */
                 label={predictAction.hint}
+                hidden={!predictAction.bubble}
                 align="end"
               >
                 <span className="inline-flex">

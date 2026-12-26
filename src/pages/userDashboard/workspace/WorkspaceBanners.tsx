@@ -9,6 +9,7 @@ export default function WorkspaceBanners() {
   const {
     userTier,
     status,
+    navView,
     warmPredictBusy,
     t,
     preds,
@@ -18,6 +19,9 @@ export default function WorkspaceBanners() {
     pastDaySelected,
     predictAction
   } = useWorkspace();
+
+  // The Account card states the end of the free days itself, in full.
+  const saidByAccountCard = navView === "profile" && !predictAction.bubble && status === predictAction.reason;
 
   return (
     <>
@@ -32,7 +36,7 @@ export default function WorkspaceBanners() {
         {t("dash.dataSynced")}
       </span>
     )}
-    {status && (
+    {status && !saidByAccountCard && (
       <Banner tone="info" live="status" className="mb-3 font-semibold">
         {status}
       </Banner>

@@ -11,6 +11,8 @@ export type UpgradePromptState = { feature: string; requiredTier: UpgradeTier } 
 type Args = {
   user: User | null;
   session: { access_token?: string | null } | null;
+  /** A match has been opened before, and none is open now: the first pick comes before any request of ours. */
+  mayAsk: boolean;
   /** Toast shown when the post-login referral invitation is accepted. */
   onReferralAccepted: () => void;
   /** Toast shown when the arrival prompt turns push notifications on. */
@@ -22,14 +24,14 @@ type Args = {
  *
  * They live together because of one rule: the push-notification arrival prompt
  * waits until the referral invitation, the Predict promo, a prediction report
- * and onboarding are all out of the way. Split across hooks, that rule would
+ * and onboarding are all out of the way, and until a first match was opened. Split across hooks, that rule would
  * have to read state it does not own.
  *
  * Hook order inside is the order the dashboard used before extraction, so the
  * effects of the referral invite and the push hooks still run in the same
  * sequence relative to the rest of the workspace.
  */
-export function useWorkspaceDialogs({ user, session, onReferralAccepted, onPushEnabled }: Args) {
+export function useWorkspaceDialogs({ user, session, mayAsk, onReferralAccepted, onPushEnabled }: Args) {
   // Support and Feedback are owned by SupportEntry inside SettingsView; only the
   // prediction report stays here, because it is opened from a card in a list.
   const [reportRow, setReportRow] = useState<PredictionRow | null>(null);
@@ -55,7 +57,7 @@ export function useWorkspaceDialogs({ user, session, onReferralAccepted, onPushE
   const pushPrompt = usePushPrompt({
     userId: user?.id ?? null,
     status: push.status,
-    blocked: referralInvite.open || predictPromoOpen || reportRow !== null || shouldShowOnboarding(user),
+    blocked: !mayAsk || referralInvite.open || predictPromoOpen || reportRow !== null || shouldShowOnboarding(user),
     onEnabled: onPushEnabled
   });
   const [perfCounterModalOpen, setPerfCounterModalOpen] = useState(false);
