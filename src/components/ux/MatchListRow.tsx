@@ -120,6 +120,7 @@ export default function MatchListRow({
 
   const outcome = resolveCardMarketOutcome("recommended", row, marketValidations ?? row.cardMarketValidations ?? null);
   const settled = isSettledOutcome(outcome);
+  const verdict = settled || outcome === "void";
   const outcomeLabel =
     outcome === "win" || outcome === "half_win"
       ? t("history.win")
@@ -127,11 +128,13 @@ export default function MatchListRow({
         ? t("history.loss")
         : outcome === "push"
           ? t("history.outcomePush")
-          : "";
+          : outcome === "void"
+            ? t("history.outcomeVoid")
+            : "";
 
   const scoreLabel = hasScore ? `${row.score?.home}–${row.score?.away}` : t("common.vs");
   const chances = live ? null : readChances(row.probs);
-  const stateLabel = live ? t("card.live") : settled ? outcomeLabel : "";
+  const stateLabel = live ? t("card.live") : verdict ? outcomeLabel : "";
   // The day is spoken once, here: the visible spans below sit inside a button
   // whose aria-label replaces its content, so nothing is read twice.
   const whenLabel = live ? `${timeLabel} ${scoreLabel}` : finished ? `${t("list.fullTimeShort")} ${scoreLabel}` : kickoffLabel;
@@ -266,7 +269,7 @@ export default function MatchListRow({
             </span>
           </span>
           {/* The verdict is the RECOMMENDATION's; beside another market it would lie. */}
-          {!marketFocus && settled && outcomeLabel ? (
+          {!marketFocus && verdict && outcomeLabel ? (
             <span data-slot="verdict" className="shrink-0">
               <StatusBadge status={outcome ?? undefined} tone={settlementTone(outcome)} label={outcomeLabel} />
             </span>

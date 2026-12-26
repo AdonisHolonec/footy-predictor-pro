@@ -935,6 +935,8 @@ export const en: Dict = {
     loss: "Lost",
     pendingBadge: "Pending",
     outcomePush: "Stake returned",
+    outcomeVoid: "No result",
+    voidNote: "“No result”: the match was not played to the end, or its statistics were never published. It is not counted.",
     outcomeHalfWin: "Half won",
     outcomeHalfLoss: "Half lost",
     topPick: "Top pick:",

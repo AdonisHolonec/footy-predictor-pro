@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import HistorySection from "./HistorySection";
@@ -31,7 +31,14 @@ vi.mock("./CalibrationChart", () => ({ default: () => <div data-testid="calibrat
 vi.mock("./HistoryTrustSection", () => ({ default: () => <div data-testid="breakdown" /> }));
 vi.mock("../TrackRecordSection", () => ({ default: () => <div data-testid="track-record" /> }));
 
-afterEach(cleanup);
+// The evening of TODAY: a pick stops waiting three days after kick-off.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-08-21T23:00:00+03:00") });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  cleanup();
+});
 
 function entry(id: number, home: string, kickoff: string, validation: string): HistoryEntry {
   return {

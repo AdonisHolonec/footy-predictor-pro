@@ -770,6 +770,7 @@ export function rehydrateAggregateRow(row) {
 export const SETTLEMENT_ROW_COLUMNS = Object.freeze([
   "fixture_id",
   "kickoff_at",
+  "updated_at",
   "match_status",
   "score_home",
   "score_away",
@@ -879,6 +880,7 @@ export function rehydrateSettlementRow(row) {
   return {
     fixture_id: source.fixture_id ?? null,
     kickoff_at: source.kickoff_at ?? null,
+    updated_at: source.updated_at ?? null,
     validation: source.validation ?? null,
     match_status: source.match_status ?? null,
     score_home: source.score_home ?? null,

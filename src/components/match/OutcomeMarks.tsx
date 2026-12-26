@@ -8,6 +8,7 @@ const MARK: Record<SettlementOutcome, { glyph: string; tone: string }> = {
   loss: { glyph: "✕", tone: "bg-fp-danger/10 text-[var(--fp-danger)]" },
   half_loss: { glyph: "½", tone: "bg-fp-danger/10 text-[var(--fp-danger)]" },
   push: { glyph: "=", tone: "bg-[var(--fp-bg-muted)] text-[var(--fp-text-muted)]" },
+  void: { glyph: "–", tone: "bg-[var(--fp-bg-muted)] text-[var(--fp-text-muted)]" },
   pending: { glyph: "·", tone: "bg-[var(--fp-bg-muted)] text-[var(--fp-text-muted)]" }
 };
 /** Marks past this one arrive together, so a full Saturday does not take seconds to draw. */

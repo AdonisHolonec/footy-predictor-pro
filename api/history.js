@@ -76,6 +76,7 @@ import {
   validationFromMatch
 } from "../server-utils/predictionsHistory.js";
 import { deriveMutableHistoryListColumns } from "../server-utils/historyListColumns.js";
+import { RESULT_WAIT_MS, isResultWaitOver } from "../server-utils/unsettledVerdict.js";
 
 function parseNumericStat(statistics, candidates) {
   if (!Array.isArray(statistics)) return null;
@@ -924,6 +925,22 @@ export async function handleHistorySync(req, res, timing = null) {
         candidates.push(...page);
         if (page.length < scanChunkSize) break;
       }
+      /*
+        Matches that left the window without ever reaching a final status. A provider
+        outage longer than the window strands every match played during it (61 rows of
+        18-19 October 2026), and nothing would look at them again. One bounded page:
+        twenty of them cost one provider call.
+      */
+      const { data: stranded, error: strandedError } = await supabase
+        .from(HISTORY_TABLE)
+        .select("fixture_id, league_id, kickoff_at, recommended_pick, match_status, score_home, score_away, validation, value_bet_validation, raw_payload")
+        .lt("kickoff_at", cutoff)
+        .not("match_status", "in", "(FT,AET,PEN)")
+        .order("kickoff_at", { ascending: false })
+        .order("fixture_id", { ascending: false })
+        .limit(scanChunkSize);
+      if (strandedError) throw strandedError;
+      candidates.push(...(stranded || []));
     });
     counters.scanned = candidates.length;
     recordSyncCounters(timing, counters);
@@ -1225,10 +1242,34 @@ export async function handleHistorySync(req, res, timing = null) {
       finishedRows.push(...page.map(rehydrateSettlementRow));
       if (page.length < scanChunkSize) break;
     }
+    // The stranded matches scan 1 has just recovered are older than the window too, and
+    // a corners or shots pick still needs its statistics. The wait bounds the retries.
+    const { data: recovered, error: recoveredErr } = await phase("scan3Ms", "scan_finished", () =>
+      supabase
+        .from(HISTORY_TABLE)
+        .select(SETTLEMENT_SELECT)
+        .lt("kickoff_at", cutoff)
+        .in("match_status", ["FT", "AET", "PEN"])
+        .eq("validation", "pending")
+        .gte("updated_at", new Date(Date.now() - RESULT_WAIT_MS).toISOString())
+        .order("kickoff_at", { ascending: false })
+        .order("fixture_id", { ascending: false })
+        .limit(scanChunkSize)
+    );
+    if (recoveredErr) throw recoveredErr;
+    finishedRows.push(...(recovered || []).map(rehydrateSettlementRow));
 
     /** Finished match + a recommended pick that never reached win/loss. */
     const recommendedUnsettled = (row) =>
       Boolean(row.recommended_pick) && row.validation !== "win" && row.validation !== "loss";
+
+    /*
+      Some competitions never publish corners or shots, and asking again five times a day
+      for the whole window cannot change that. The scheduled run stops after the wait; a
+      run started by hand still asks for everything, which is also the way to recover
+      statistics missed during a provider outage.
+    */
+    const statsGivenUp = (row) => journalSource === "vercel_cron" && isResultWaitOver(row.updated_at);
 
     settlement.finishedScanned = finishedRows.length;
     settlement.recommendedPendingBefore = finishedRows.filter(recommendedUnsettled).length;
@@ -1300,13 +1341,14 @@ export async function handleHistorySync(req, res, timing = null) {
         const isRecommendedGap = recommendedUnsettled(row);
         const provisionalRecommended = provisional.cardMarketValidations?.recommended;
         const needsStats =
-          needsMarketTotalsForSettlement(provisional.cardMarketValidations, picks) ||
-          missingHt ||
-          // Recommended still ungraded with the totals we hold — fetching them is the only
-          // thing that can settle it, so it must not be starved by the general market budget.
-          (isRecommendedGap &&
-            provisionalRecommended !== "win" &&
-            provisionalRecommended !== "loss");
+          !statsGivenUp(row) &&
+          (needsMarketTotalsForSettlement(provisional.cardMarketValidations, picks) ||
+            missingHt ||
+            // Recommended still ungraded with the totals we hold — fetching them is the only
+            // thing that can settle it, so it must not be starved by the general market budget.
+            (isRecommendedGap &&
+              provisionalRecommended !== "win" &&
+              provisionalRecommended !== "loss"));
 
         const withinBudget = isRecommendedGap
           ? recommendedStatsCalls < recommendedStatsCap
@@ -1464,8 +1506,10 @@ export async function handleHistorySync(req, res, timing = null) {
     settlement.recommendedSettledNow = finishedRows.filter(
       (r) => recommendedUnsettled(r) && settledNow.has(Number(r.fixture_id))
     ).length;
-    settlement.recommendedStillPending =
-      settlement.recommendedPendingBefore - settlement.recommendedSettledNow;
+    // Only what is still expected: a pick nothing can grade is closed, not a fault to alert on.
+    settlement.recommendedStillPending = finishedRows.filter(
+      (r) => recommendedUnsettled(r) && !settledNow.has(Number(r.fixture_id)) && !isResultWaitOver(r.updated_at)
+    ).length;
     settlement.recommendedStatsCalls = recommendedStatsCalls;
     settlement.statsFetchCalls = statsFetchCalls;
 

@@ -37,7 +37,14 @@ vi.mock("./HistoryTrustSection", () => ({ default: () => null }));
 vi.mock("../TrackRecordSection", () => ({ default: () => null }));
 
 afterEach(cleanup);
-beforeEach(() => fetchWithAuth.mockReset());
+beforeEach(() => {
+  fetchWithAuth.mockReset();
+  // The evening of TODAY: a pick stops waiting three days after kick-off.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-08-22T23:00:00+03:00") });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 // ── Results ───────────────────────────────────────────────────────────────
 

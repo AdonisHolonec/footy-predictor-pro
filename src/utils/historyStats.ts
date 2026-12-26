@@ -1,6 +1,7 @@
 import type { DayAccuracyRow, HistoryEntry, HistoryStats, MarketBreakdownRow, SettlementOutcome } from "../types";
 import { kickoffLocalDateKey } from "./appUtils";
 import { resolveCardMarketOutcome } from "./cardMarketOutcome";
+import { isClosedWithoutResult } from "../../server-utils/unsettledVerdict.js";
 
 const MARKET_KEYS = ["recommended", "goals", "corners", "shots"] as const;
 
@@ -80,7 +81,7 @@ export function tallyEntryCardMarkets(entry: HistoryEntry): {
     else if (v === "push") pushes += 1;
     else if (v === "half_win") halfWins += 1;
     else if (v === "half_loss") halfLosses += 1;
-    else pending += 1;
+    else if (!isClosedWithoutResult(entry)) pending += 1;
   }
   return { wins, losses, pushes, halfWins, halfLosses, pending };
 }
@@ -204,12 +205,16 @@ export function computeMarketBreakdown(rows: HistoryEntry[]): MarketBreakdownRow
     btts: { wins: 0, losses: 0, pending: 0 }
   };
 
-  const add = (market: "oneXTwo" | "overUnder" | "btts", outcome: SettlementOutcome | null | undefined) => {
+  const add = (
+    market: "oneXTwo" | "overUnder" | "btts",
+    outcome: SettlementOutcome | null | undefined,
+    closed: boolean
+  ) => {
     // Asian outcomes (push / half_*) are deliberately NOT folded into this
     // breakdown's win/loss columns — the main rate stays full-results-only.
     if (outcome === "win") tally[market].wins += 1;
     else if (outcome === "loss") tally[market].losses += 1;
-    else if (outcome === "pending") tally[market].pending += 1;
+    else if (outcome === "pending" && !closed) tally[market].pending += 1;
   };
 
   for (const row of rows || []) {
@@ -220,11 +225,12 @@ export function computeMarketBreakdown(rows: HistoryEntry[]): MarketBreakdownRow
     // changes nothing yet — it stops the panel from disagreeing with the ROI
     // above it the day another family becomes scale-guarded. The `goals` slot is
     // a different market and keeps counting either way.
+    const closed = isClosedWithoutResult(row);
     const recommendedClass = isRecommendedSlotExcluded(row)
       ? null
       : classifyRecommendedPick(row.recommended?.pick);
-    if (recommendedClass) add(recommendedClass, row.cardMarketValidations?.recommended);
-    add("overUnder", row.cardMarketValidations?.goals);
+    if (recommendedClass) add(recommendedClass, row.cardMarketValidations?.recommended, closed);
+    add("overUnder", row.cardMarketValidations?.goals, closed);
   }
 
   return (["oneXTwo", "overUnder", "btts"] as const).map((market) => {

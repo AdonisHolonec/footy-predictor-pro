@@ -432,8 +432,10 @@ export type MatchVenue = {
  * Settlement of one selection. Beyond pending/win/loss, Asian O/U lines settle
  * as: push (integer line, actual == line, stake returned), half_win /
  * half_loss (quarter lines, half the stake settles, half pushes).
+ * "void" never comes from the server: it is a pending pick nothing will grade any
+ * more (server-utils/unsettledVerdict.js).
  */
-export type SettlementOutcome = "pending" | "win" | "loss" | "push" | "half_win" | "half_loss";
+export type SettlementOutcome = "pending" | "win" | "loss" | "push" | "half_win" | "half_loss" | "void";
 
 /** Settled outcomes for FocusCard markets (recommended / goals / corners / shots). */
 export type CardMarketValidations = {

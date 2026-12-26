@@ -1,3 +1,4 @@
+import { TERMINAL_NON_FINAL_STATUSES } from "../../server-utils/unsettledVerdict.js";
 import { useEffect, useRef, useState } from "react";
 import type { HistoryEntry, PredictionRow } from "../types";
 
@@ -141,7 +142,7 @@ export function isFixtureInPlay(status?: string): boolean {
  * the abandoned / postponed / awarded family. One set, shared by the live poller
  * (never poll these) and the running-score predicate (never show these as live).
  */
-export const TERMINAL_NON_FINAL_STATUSES = new Set(["CANC", "PST", "ABD", "AWD", "WO"]);
+export { TERMINAL_NON_FINAL_STATUSES };
 const FINAL_STATUSES = new Set(["FT", "AET", "PEN"]);
 
 function normalizeStatus(status?: string): string {

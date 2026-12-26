@@ -23,8 +23,8 @@ import { kickoffLocalDateKey, localCalendarDateKey } from "../../utils/appUtils"
  * Summary, marks, filter and list all read the same thing: the pick of each match.
  */
 
-type OutcomeFilter = "all" | "win" | "loss" | "pending" | "push" | "half_win" | "half_loss";
-/** The statuses the settlement model actually emits for a per-match pick (no "void" exists here). */
+type OutcomeFilter = "all" | "win" | "loss" | "pending" | "push" | "half_win" | "half_loss" | "void";
+/** Every outcome pickOutcome can answer; the rare ones appear only on days that have them. */
 const OUTCOME_FILTERS: { id: OutcomeFilter; key: string; rare?: boolean }[] = [
   { id: "all", key: "dash.filterAll" },
   { id: "win", key: "history.win" },
@@ -32,7 +32,8 @@ const OUTCOME_FILTERS: { id: OutcomeFilter; key: string; rare?: boolean }[] = [
   { id: "pending", key: "history.pendingBadge" },
   { id: "push", key: "history.outcomePush", rare: true },
   { id: "half_win", key: "history.outcomeHalfWin", rare: true },
-  { id: "half_loss", key: "history.outcomeHalfLoss", rare: true }
+  { id: "half_loss", key: "history.outcomeHalfLoss", rare: true },
+  { id: "void", key: "history.outcomeVoid", rare: true }
 ];
 
 type Props = {
@@ -147,6 +148,11 @@ export default function HistorySection({ history, onOpenMatch, onGoTickets, toda
               </span>
             )}
           </p>
+          {outcomes.includes("void") && (
+            <p className="mt-1 text-sm text-[var(--fp-text-muted)]" data-testid="results-void">
+              {t("history.voidNote")}
+            </p>
+          )}
           <OutcomeMarks key={day} outcomes={outcomes} className="mt-2" />
         </div>
       )}
