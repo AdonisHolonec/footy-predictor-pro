@@ -134,15 +134,15 @@ export default function ReportPredictionDialog({ open, onClose, row, onSubmitted
                 {row.teams?.home} <span className="text-[var(--fp-text-muted)]">{t("common.vs")}</span>{" "}
                 {row.teams?.away}
               </p>
-              <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wide text-fp-accent/70">
+              <p className="mt-0.5 tabular-nums text-sm text-fp-accent/70">
                 {row.league}
               </p>
               {context.recommendation ? (
-                <p className="mt-1 text-[11px] text-[var(--fp-text-muted)]">
+                <p className="mt-1 text-sm text-[var(--fp-text-muted)]">
                   {t("predictionReport.contextPick")}: {context.recommendation}
                 </p>
               ) : null}
-              <p className="mt-1 text-[11px] text-[var(--fp-text-faint)]">{t("predictionReport.contextNote")}</p>
+              <p className="mt-1 text-sm text-[var(--fp-text-faint)]">{t("predictionReport.contextNote")}</p>
             </div>
           ) : null}
 
@@ -171,7 +171,7 @@ export default function ReportPredictionDialog({ open, onClose, row, onSubmitted
           {errorKey ? (
             <p
               role="alert"
-              className="rounded-[var(--fp-radius-sm)] border border-fp-danger/40 bg-fp-danger/10 px-3 py-2 text-xs font-medium text-[var(--fp-danger)]"
+              className="rounded-[var(--fp-radius-sm)] border border-fp-danger/40 bg-fp-danger/10 px-3 py-2 text-sm font-medium text-[var(--fp-danger)]"
             >
               {t(errorKey)}
             </p>

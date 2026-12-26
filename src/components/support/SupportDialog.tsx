@@ -145,7 +145,7 @@ export default function SupportDialog({ open, onClose, onSubmitted }: Props) {
             error={showErrors ? messageError : ""}
           />
 
-          <label className="flex items-center gap-2 text-xs text-[var(--fp-text-muted)]">
+          <label className="flex items-center gap-2 text-sm text-[var(--fp-text-muted)]">
             <input
               type="checkbox"
               checked={contactRequested}
@@ -159,7 +159,7 @@ export default function SupportDialog({ open, onClose, onSubmitted }: Props) {
           {errorKey ? (
             <p
               role="alert"
-              className="rounded-[var(--fp-radius-sm)] border border-fp-danger/40 bg-fp-danger/10 px-3 py-2 text-xs font-medium text-[var(--fp-danger)]"
+              className="rounded-[var(--fp-radius-sm)] border border-fp-danger/40 bg-fp-danger/10 px-3 py-2 text-sm font-medium text-[var(--fp-danger)]"
             >
               {t(errorKey)}
             </p>

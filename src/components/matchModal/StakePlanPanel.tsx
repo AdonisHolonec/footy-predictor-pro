@@ -21,8 +21,8 @@ export default function StakePlanPanel({ valueBet, tr }: StakePlanPanelProps) {
   if (!valueBet?.detected || !valueBet.stakePlan) return null;
   const { ensemble } = valueBet;
   return (
-    <div className="mt-3 rounded-xl border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 font-mono text-[10px] text-[var(--fp-text-muted)]">
-      <div className="text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">{tr("match.stakePlan")}</div>
+    <div className="mt-3 rounded-xl border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2 tabular-nums text-sm text-[var(--fp-text-muted)]">
+      <div className="text-sm text-[var(--fp-text-muted)]">{tr("match.stakePlan")}</div>
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
         <span>{valueBet.type}</span>
         <span>

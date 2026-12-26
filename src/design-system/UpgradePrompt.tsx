@@ -38,7 +38,7 @@ export default function UpgradePrompt({ open, feature, requiredTier, onClose, on
       panelClassName="max-h-[min(90dvh,40rem)] w-full max-w-md overflow-y-auto rounded-t-[var(--fp-radius-lg)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-5 shadow-fp-lg sm:rounded-[var(--fp-radius-lg)] sm:p-6"
     >
       <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-[var(--fp-accent)]">{t("upgrade.required")}</p>
+        <p className="text-sm font-bold text-[var(--fp-accent)]">{t("upgrade.required")}</p>
         <h2 id="upgrade-prompt-title" className="mt-2 font-display text-xl font-semibold text-[var(--fp-text)]">
           {t("upgrade.unlock", { feature })}
         </h2>

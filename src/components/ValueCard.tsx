@@ -121,7 +121,7 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
   if (compact) {
     return (
       <div
-        className={`inline-flex max-w-full items-center gap-1.5 rounded-md border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${tone.badge} ${className}`}
+        className={`inline-flex max-w-full items-center gap-1.5 rounded-md border px-1.5 py-0.5 tabular-nums text-sm ${tone.badge} ${className}`}
         title={[
           hasEv ? `EV ${formatEv(ev)}` : null,
           hasKelly ? `${kellyLabel} ${kelly}%` : null,
@@ -154,20 +154,20 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
     >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2 border-b border-[var(--fp-border)] pb-2">
         <div>
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--fp-accent)]">{t("panels.valueEngine")}</h3>
-          <p className="mt-0.5 text-xs font-medium text-[var(--fp-text-muted)]">{t("panels.valueEngineSub")}</p>
+          <h3 className="text-sm font-bold text-[var(--fp-accent)]">{t("panels.valueEngine")}</h3>
+          <p className="mt-0.5 text-sm font-medium text-[var(--fp-text-muted)]">{t("panels.valueEngineSub")}</p>
           {bookmaker ? (
-            <p className="mt-0.5 text-xs font-medium text-[var(--fp-text-muted)]">
+            <p className="mt-0.5 text-sm font-medium text-[var(--fp-text-muted)]">
               {t("panels.operator", { bookmaker })}
             </p>
           ) : null}
         </div>
         <div className="flex flex-col items-end gap-1">
-          <div className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${tone.badge}`}>
+          <div className={`rounded-md border px-2 py-0.5 text-sm font-bold ${tone.badge}`}>
             {toneLabel}
           </div>
           {recommendable ? (
-            <div className="rounded-md border border-fp-success/45 bg-fp-success/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--fp-success)]">
+            <div className="rounded-md border border-fp-success/45 bg-fp-success/15 px-2 py-0.5 text-sm font-bold text-[var(--fp-success)]">
               {t("panels.bestMarket")} · {family ? `${family} · ` : ""}
               {selection}
             </div>
@@ -214,24 +214,24 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
       </div>
 
       {engine.negativeEV || ev < 0 ? (
-        <p className="mt-3 rounded-lg border border-fp-danger/30 bg-fp-danger/10 px-3 py-2 text-xs font-semibold text-[var(--fp-danger)]">
+        <p className="mt-3 rounded-lg border border-fp-danger/30 bg-fp-danger/10 px-3 py-2 text-sm font-semibold text-[var(--fp-danger)]">
           {t("panels.negativeEvWarn")}
         </p>
       ) : null}
 
       {!recommendable && !engine.negativeEV && ev >= 0 ? (
-        <p className="mt-4 text-xs font-medium text-[var(--fp-text-muted)]">{t("panels.noValueRec")}</p>
+        <p className="mt-4 text-sm font-medium text-[var(--fp-text-muted)]">{t("panels.noValueRec")}</p>
       ) : null}
 
       {recommendable ? (
-        <p className="mt-4 text-xs font-semibold text-[var(--fp-success)]">{t("panels.bestMarketGuide")}</p>
+        <p className="mt-4 text-sm font-semibold text-[var(--fp-success)]">{t("panels.bestMarketGuide")}</p>
       ) : null}
 
       {ranked.length > 0 ? (
         <div className="mt-4 overflow-x-auto rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)]">
-          <table className="w-full min-w-[420px] border-collapse text-left text-[10px]">
+          <table className="w-full min-w-[420px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-[var(--fp-border)] text-[10px] font-bold uppercase tracking-wider text-[var(--fp-text-muted)]">
+              <tr className="border-b border-[var(--fp-border)] text-sm font-bold text-[var(--fp-text-muted)]">
                 <th className="px-2.5 py-2">{t("panels.colMarket")}</th>
                 <th className="px-2.5 py-2">{t("panels.colFamily")}</th>
                 {showEvColumn ? <th className="px-2.5 py-2 text-right">{t("panels.colEv")}</th> : null}
@@ -270,7 +270,7 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
                       {Math.round(Number(m.valueScore) || 0)}
                     </td>
                     <td className="px-2.5 py-1.5 text-right">
-                      <span className={`rounded border px-1 py-0.5 text-[10px] font-bold uppercase ${SIGNAL_STYLES[ms].badge}`}>
+                      <span className={`rounded border px-1 py-0.5 text-sm font-bold ${SIGNAL_STYLES[ms].badge}`}>
                         {m.negativeEV ? t("panels.flagNeg") : m.positiveEV ? t("panels.flagPos") : "—"}
                       </span>
                     </td>
@@ -279,7 +279,7 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
               })}
             </tbody>
           </table>
-          <div className="border-t border-[var(--fp-border)] px-2.5 py-1.5 text-[10px] font-medium text-[var(--fp-text-muted)]">
+          <div className="border-t border-[var(--fp-border)] px-2.5 py-1.5 text-sm font-medium text-[var(--fp-text-muted)]">
             {t("panels.supportedFamilies", {
               list: (engine.familiesSupported || ["1X2", "Double Chance", "BTTS", "Over/Under", "Corners", "Cards"]).join(
                 " · "
@@ -293,7 +293,7 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
       ) : null}
 
       {Array.isArray(engine.explanation) && engine.explanation.length > 0 ? (
-        <ul className="mt-3 space-y-1 text-xs font-medium text-[var(--fp-text-muted)]">
+        <ul className="mt-3 space-y-1 text-sm font-medium text-[var(--fp-text-muted)]">
           {engine.explanation.slice(0, 3).map((line) => (
             <li key={line}>· {relabelRawKelly(line, t("panels.colKelly"))}</li>
           ))}
@@ -306,9 +306,9 @@ export default function ValueCard({ engine, bookmaker, compact = false, classNam
 function Metric({ label, value, tone, hint }: { label: string; value: string; tone: string; hint?: string }) {
   return (
     <div className="rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-2.5 text-center">
-      <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--fp-text-muted)]">{label}</div>
+      <div className="text-sm font-bold text-[var(--fp-text-muted)]">{label}</div>
       <div className={`mt-1 text-lg font-bold tabular-nums ${tone}`}>{value}</div>
-      {hint ? <div className="mt-0.5 text-[10px] font-medium text-[var(--fp-text-muted)]">{hint}</div> : null}
+      {hint ? <div className="mt-0.5 text-sm font-medium text-[var(--fp-text-muted)]">{hint}</div> : null}
     </div>
   );
 }
@@ -326,7 +326,7 @@ function Flag({
 }) {
   return (
     <div
-      className={`rounded-lg border px-2 py-1.5 text-center font-mono text-[10px] uppercase tracking-wider ${
+      className={`rounded-lg border px-2 py-1.5 text-center tabular-nums text-sm ${
         active ? activeClass : inactiveClass
       }`}
     >

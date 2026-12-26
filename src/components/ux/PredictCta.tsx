@@ -124,14 +124,10 @@ export default function PredictCta({ action, className = "" }: Props) {
       aria-label={action.accessibleName}
       data-testid="predict-cta"
       /*
-        Below sm the label tightens rather than losing a word: 10px, no extra
-        tracking and slimmer padding is what buys "Predicții" room in a 390px
-        bar. Dropping the noun was the easier fix and the worse one — a button
-        reading only "GENEREAZĂ" does not say what it generates.
-
-        10px is the floor, not a preference: geometry.guard.test.ts forbids UI
-        text below it, and shrinking past an accessibility rule to win layout
-        space is the wrong trade.
+        Sentence case at 14px, like every other button; one step tighter under
+        390px, where the plan card beside it would otherwise slide underneath. Dropping the noun to
+        save width would be worse — a button reading only "Generează" does not
+        say what it generates.
       */
       /*
         TWO LINES, NOT ONE. On one line this ran ~190px and ate the row: the
@@ -142,7 +138,7 @@ export default function PredictCta({ action, className = "" }: Props) {
         No fixed width — it is sized by its own content, so the allocation stays
         correct when the copy or the locale changes.
       */
-      className={`fp-predict${busy ? " is-busy" : ""}${action.blocked ? " is-disabled" : ""} touch-target shrink-0 px-2 py-1 font-display text-[10px] font-bold uppercase leading-[1.15] tracking-[0.08em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] sm:px-3 sm:text-[11px] ${className}`}
+      className={`fp-predict${busy ? " is-busy" : ""}${action.blocked ? " is-disabled" : ""} touch-target shrink-0 px-2 py-1 font-display text-sm font-bold leading-[1.15] max-[389px]:px-1.5 max-[389px]:text-[13px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] sm:px-3 ${className}`}
     >
       {/*
         Decorative: the readable name is on the button itself.
@@ -153,11 +149,11 @@ export default function PredictCta({ action, className = "" }: Props) {
         word and left the second tight against itself.
       */}
       <span aria-hidden="true" className="flex flex-col items-center justify-center">
-        <span className="flex items-center gap-[0.1em]">
+        <span className="flex items-center">
           <AnimatedWord word={first} delayFrom={0} />
         </span>
         {second ? (
-          <span className="flex items-center gap-[0.1em]">
+          <span className="flex items-center">
             <AnimatedWord word={second} delayFrom={first.length} />
           </span>
         ) : null}

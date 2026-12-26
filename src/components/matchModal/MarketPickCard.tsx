@@ -36,20 +36,20 @@ export default function MarketPickCard({
     <div className={`relative rounded-xl border p-3 text-center ${tone}`}>
       {outcome != null ? (
         <span
-          className={`absolute -right-1.5 -top-2 z-10 rounded-md px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider shadow-sm sm:text-[10px] ${
+          className={`absolute -right-1.5 -top-2 z-10 rounded-md px-2 py-0.5 tabular-nums text-sm font-extrabold shadow-sm ${
             outcome
               ? "bg-[var(--fp-success)] text-white"
               : "bg-[var(--fp-danger)] text-white"
           }`}
         >
-          {outcome ? tr("card.chipWin") : tr("card.chipLose")}
+          {outcome ? tr("history.win") : tr("history.loss")}
         </span>
       ) : null}
-      <div className="flex items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-text-muted)]">
+      <div className="flex items-center justify-center gap-1.5 text-sm font-semibold text-[var(--fp-text-muted)]">
         <span>{label}</span>
         {badge ? (
           <span
-            className={`rounded-sm px-1 py-[1px] text-[10px] font-bold tracking-wider ${
+            className={`rounded-sm px-1 py-[1px] text-sm font-bold ${
               isToss ? "bg-fp-warning/20 text-[var(--fp-warning)]" : ""
             }`}
             title={
@@ -63,9 +63,9 @@ export default function MarketPickCard({
         ) : null}
       </div>
       <div className="mt-1 flex items-baseline justify-center gap-1.5">
-        <span className={`font-mono text-sm font-semibold ${valueTone}`}>{info?.pick ?? "—"}</span>
+        <span className={`tabular-nums text-sm font-semibold ${valueTone}`}>{info?.pick ?? "—"}</span>
         {info?.prob != null && Number.isFinite(info.prob) ? (
-          <span className={`font-mono text-[10px] tabular-nums ${valueTone || "opacity-80"}`}>
+          <span className={`text-sm tabular-nums ${valueTone || "opacity-80"}`}>
             {isToss ? "≈ " : ""}
             {info.prob.toFixed(0)}%
           </span>

@@ -19,7 +19,7 @@ function RouteFallback() {
   return (
     <div className="lab-page grid min-h-screen place-items-center">
       <div className="lab-bg" aria-hidden />
-      <div className="relative z-10 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--fp-accent)]">
+      <div className="relative z-10 tabular-nums text-sm font-semibold text-[var(--fp-accent)]">
         Se încarcă…
       </div>
     </div>
@@ -89,7 +89,7 @@ export function AuthGate({ area = "app" }: { area?: "app" | "admin" }) {
     return (
       <div className="lab-page grid min-h-screen place-items-center">
         <div className="lab-bg" aria-hidden />
-        <div className="relative z-10 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--fp-accent)]">
+        <div className="relative z-10 tabular-nums text-sm font-semibold text-[var(--fp-accent)]">
           Se încarcă sesiunea…
         </div>
       </div>

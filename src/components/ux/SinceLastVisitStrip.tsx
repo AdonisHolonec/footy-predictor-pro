@@ -46,10 +46,10 @@ export default function SinceLastVisitStrip({ since, nowMs, summary, onViewResul
       className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] px-3 py-2"
     >
       <div className="min-w-0 flex-1">
-        <h2 id={headingId} className="text-xs font-semibold text-[var(--fp-text)] sm:text-sm">
+        <h2 id={headingId} className="text-sm font-semibold text-[var(--fp-text)]">
           {t("dash.sinceTitle", { when })}
         </h2>
-        <p className="text-xs tabular-nums text-[var(--fp-text-muted)] sm:text-sm">
+        <p className="text-sm tabular-nums text-[var(--fp-text-muted)]">
           {finishedLabel}
           <span aria-hidden> · </span>
           <span className="text-[var(--fp-success)]">{t("dash.sinceWon", { n: summary.stats.wins })}</span>

@@ -131,7 +131,7 @@ function AlertingBlock(props: StatisticsPanelProps) {
         <button
           onClick={() => void applyAlertThresholds()}
           disabled={!hasThresholdDraftChanges}
-          className="rounded-lg bg-[var(--fp-accent)] px-3 min-h-9 py-1.5 text-sm font-semibold text-[var(--fp-on-accent)] hover:bg-[var(--fp-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-[var(--fp-accent)] px-3 min-h-11 py-1.5 text-sm font-semibold text-[var(--fp-on-accent)] hover:bg-[var(--fp-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           Aplică pragurile
         </button>

@@ -82,7 +82,7 @@ export default function Dialog({
             {title}
           </h2>
           {description ? (
-            <p id={descriptionId} className="mt-1 text-[11px] leading-relaxed text-[var(--fp-text-muted)]">
+            <p id={descriptionId} className="mt-1 text-sm leading-relaxed text-[var(--fp-text-muted)]">
               {description}
             </p>
           ) : null}

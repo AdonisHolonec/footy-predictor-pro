@@ -28,7 +28,7 @@ const variantClass: Record<Variant, string> = {
 
 const sizeClass: Record<Size, string> = {
   md: "h-[var(--fp-touch)] min-w-[var(--fp-touch)]",
-  sm: "h-9 min-w-9"
+  sm: "h-11 min-w-11"
 };
 
 /**

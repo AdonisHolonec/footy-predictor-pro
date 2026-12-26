@@ -1,25 +1,12 @@
-import LuckBadge from "../LuckBadge";
-import XGPerformanceBar from "../XGPerformanceBar";
 import type { PredictionRow, XGData } from "../../types";
 import type { TranslateFn } from "../../i18n";
 
 /**
- * xG & LUCK — the model's shot-quality read on the fixture.
+ * Expected goals: what each team's chances should be worth.
  *
- * This is the block that used to live inline in AnalysisPanels behind the `xg` part,
- * reachable only through Advanced — a panel gated on `showModelInternals`, which is
- * off by default, so in practice no ordinary account ever saw it. It has been LIFTED
- * OUT unchanged rather than reimplemented: same XGPerformanceBar, same two LuckBadges,
- * same `match.luckStats` fallbacks, same `match.xgLuck` heading. There is no second xG
- * implementation and nothing here recomputes xG — `xgData` arrives already built by
- * useMatchModalModel, which remains its only source of truth.
- *
- * It exists as its own component for one reason: Match Detail needs to mount this card
- * on its own, and AnalysisPanels evaluates every one of its blocks regardless of the
- * visibility gate (the gate only adds `hidden`). Every other AnalysisPanels call site
- * sits inside a lazy CollapsiblePanel, so mounting the whole panel eagerly just to
- * reach this card would run — and can crash on — analysis code that has nothing to do
- * with xG.
+ * Nothing here recomputes xG: `xgData` arrives already built by useMatchModalModel,
+ * its only source. A component of its own because Match Detail shows it outside the
+ * analysis panels, which evaluate every one of their blocks when mounted.
  */
 export default function XgCard({
   match,
@@ -33,31 +20,36 @@ export default function XgCard({
   className?: string;
 }) {
   // Nothing to show: the endpoint answers with nulls until it has match statistics.
-  const hasXg = xgData?.homeXG != null && xgData.awayXG != null;
-  if (!hasXg && !match.luckStats) return null;
+  if (xgData?.homeXG == null || xgData.awayXG == null) return null;
+  const rows = [
+    { team: match.teams.home, xg: Number(xgData.homeXG) },
+    { team: match.teams.away, xg: Number(xgData.awayXG) }
+  ];
+  if (rows.some((r) => !Number.isFinite(r.xg))) return null;
+  // Both bars share one scale, never under two goals, so a small lead does not look like a big one.
+  const scale = Math.max(2, ...rows.map((r) => r.xg));
 
   return (
     <section
       data-slot="xg-card"
       aria-labelledby="detail-xg-title"
-      className={`rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-3 shadow-fp-sm sm:p-4 ${className}`}
+      className={`rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-4 shadow-fp-sm ${className}`}
     >
-      <h2
-        id="detail-xg-title"
-        className="mb-3 font-mono text-[10px] uppercase tracking-[0.14em] text-fp-accent/80"
-      >
-        {tr("match.xgLuck")}
-      </h2>
-      <div className="w-full"><XGPerformanceBar xg={xgData} /></div>
-      {match.luckStats && (
-        <div className="mt-3 flex flex-wrap justify-center gap-2">
-          <LuckBadge goals={match.luckStats.hG} xg={xgData?.homeXG ?? match.luckStats.hXG} />
-          <LuckBadge goals={match.luckStats.aG} xg={xgData?.awayXG ?? match.luckStats.aXG} />
-        </div>
-      )}
-      {!match.luckStats && (
-        <p className="text-center text-[10px] text-[var(--fp-text-muted)]">{tr("match.luckUnavailable")}</p>
-      )}
+      <h2 id="detail-xg-title" className="text-base font-bold text-[var(--fp-text)]">{tr("match.xgTitle")}</h2>
+      <p className="mt-0.5 text-sm text-[var(--fp-text-muted)]">{tr("match.xgHint")}</p>
+      <ul className="mt-3 space-y-3">
+        {rows.map((r, i) => (
+          <li key={i}>
+            <p className="flex justify-between gap-3 text-base text-[var(--fp-text)]">
+              <span className="min-w-0 truncate">{r.team}</span>
+              <strong className="tabular-nums">{r.xg.toFixed(2)}</strong>
+            </p>
+            <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-[var(--fp-bg-muted)]" aria-hidden>
+              <div className="h-full rounded-full bg-[var(--fp-accent)]" style={{ width: `${(r.xg / scale) * 100}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

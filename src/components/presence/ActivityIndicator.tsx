@@ -62,8 +62,8 @@ export default function ActivityIndicator({
           swapping between the two moves nothing beside it.
         */
         compact
-          ? "min-w-[7rem] justify-center px-2 py-0.5 text-xs font-semibold"
-          : "min-w-[7rem] justify-center px-2.5 py-1 text-xs font-semibold",
+          ? "min-w-[7rem] justify-center px-2 py-0.5 text-sm font-semibold"
+          : "min-w-[7rem] justify-center px-2.5 py-1 text-sm font-semibold",
         className
       ]
         .filter(Boolean)

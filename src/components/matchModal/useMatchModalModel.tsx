@@ -12,7 +12,7 @@ import type { DetailPart } from "./detailParts";
 import { deriveDataQuality, deriveSignalEdge } from "../SignalLab";
 import type { PredictionRow, XGData } from "../../types";
 import { hasRunningScore } from "../../utils/appUtils";
-import { listSpecialBetCandidates, pickSpecialBetLegs, outcomeTextClass, specialBetCombinedOdd as specialBetCombinedOddValue, specialBetCombinedOutcome } from "../../utils/specialBet";
+import { listSpecialBetCandidates, pickSpecialBetLegs, specialBetCombinedOdd as specialBetCombinedOddValue, specialBetCombinedOutcome } from "../../utils/specialBet";
 import { pickActual } from "../../utils/pickActual";
 import { resolveCardMarketOutcome } from "../../utils/cardMarketOutcome";
 import { fetchWithAuth } from "../../utils/apiAuth";
@@ -187,7 +187,6 @@ export function useMatchModalModel(args: UseMatchModalModelArgs) {
   const specialBetLegs = pickSpecialBetLegs(specialBetPool, specialLegCount);
   const specialBetCombinedOdd = specialBetCombinedOddValue(specialBetLegs);
   const specialCombinedOutcome = specialBetCombinedOutcome(specialBetLegs);
-  const specialCombinedTone = outcomeTextClass(specialCombinedOutcome);
   const specialBetCandidatesLen = specialBetPool.length;
 
   const isFocus = presentation === "focus";
@@ -200,6 +199,6 @@ export function useMatchModalModel(args: UseMatchModalModelArgs) {
     isFocus, isFreeLike, isPremiumLike, kickoffDate, modalRef, recommendedActual, recommendedLabel,
     recommendedOdd, setDetailTab, setSpecialLegCount, showStandingsBlock, showTierUpgradeLocks,
     specialBetCandidatesLen, specialBetCombinedOdd, specialBetLegs, specialCombinedOutcome,
-    specialCombinedTone, specialLegCount, standingsRows, tab, tr, xgData
+    specialLegCount, standingsRows, tab, tr, xgData
   };
 }

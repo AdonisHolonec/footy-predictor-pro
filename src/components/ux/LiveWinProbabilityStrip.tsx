@@ -137,16 +137,12 @@ export default function LiveWinProbabilityStrip({ match, className = "", compact
     >
       <div className={`flex items-center justify-between gap-2 ${compact ? "mb-1.5" : "mb-2.5"}`}>
         <p
-          className={`font-bold uppercase tracking-wide text-[var(--fp-text-muted)] ${
-            compact ? "text-[10px]" : "text-[10px] sm:text-[11px]"
-          }`}
+          className="text-sm font-bold text-[var(--fp-text)]"
         >
           {t("match.liveWinTitle")}
         </p>
         <p
-          className={`truncate font-semibold text-[var(--fp-text-muted)] ${
-            compact ? "text-[10px]" : "text-[10px] sm:text-[11px]"
-          }`}
+          className="truncate text-sm text-[var(--fp-text-muted)]"
         >
           {shiftLine}
         </p>
@@ -166,7 +162,7 @@ export default function LiveWinProbabilityStrip({ match, className = "", compact
         ))}
       </div>
 
-      <div className={`grid grid-cols-3 gap-2 ${compact ? "mt-1.5 text-[10px]" : "mt-2 text-[10px] sm:text-[11px]"}`}>
+      <div className={`grid grid-cols-3 gap-2 ${compact ? "mt-1.5 text-sm" : "mt-2 text-sm"}`}>
         {cells.map((c, idx) => (
           <div
             key={c.key}
@@ -175,10 +171,10 @@ export default function LiveWinProbabilityStrip({ match, className = "", compact
             }`}
           >
             <span className="truncate font-semibold text-[var(--fp-text-muted)]">{c.label}</span>
-            <span className={`font-mono font-bold tabular-nums ${c.textClass}`}>{Math.round(c.livePct)}%</span>
+            <span className={`font-bold tabular-nums ${c.textClass}`}>{Math.round(c.livePct)}%</span>
             {c.deltaPp != null && Math.abs(c.deltaPp) >= 1 && (
               <span
-                className={`font-mono tabular-nums ${
+                className={`tabular-nums ${
                   c.deltaPp > 0 ? "text-[var(--fp-success)]" : "text-[var(--fp-danger)]"
                 }`}
               >
@@ -243,7 +239,7 @@ export default function LiveWinProbabilityStrip({ match, className = "", compact
           </svg>
           {hoverPoint && (
             <div
-              className="pointer-events-none absolute top-0 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-card)] px-2 py-1 font-mono text-[10px] tabular-nums text-[var(--fp-text)] shadow-fp-sm"
+              className="pointer-events-none absolute top-0 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-card)] px-2 py-1 text-sm tabular-nums text-[var(--fp-text)] shadow-fp-sm"
               style={{ left: `${Math.min(88, Math.max(12, (hoverPoint.minute / maxMinute) * 100))}%` }}
             >
               {hoverPoint.minute}&apos;

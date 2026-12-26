@@ -70,7 +70,7 @@ export default function HistoryTrustSection({ history, leagueBreakdown, onStartP
       {!embedded && (<><h2 className="font-display text-[length:var(--fp-section)] font-semibold text-[var(--fp-text)]">
         {t("dash.historyTrustTitle")}
       </h2>
-      <p className="mt-1 text-xs text-[var(--fp-text-muted)]">{t("dash.historyTrustSub")}</p></>)}
+      <p className="mt-1 text-sm text-[var(--fp-text-muted)]">{t("dash.historyTrustSub")}</p></>)}
 
       {/* Kept ABOVE the tables rather than replacing them: the empty columns are
           the clearest statement of what this page will track, and a new user

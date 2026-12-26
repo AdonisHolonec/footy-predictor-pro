@@ -333,8 +333,8 @@ export function StatRow({
   const homeShare = total > 0 ? h / total : 0;
   const awayShare = total > 0 ? a / total : 0;
   return (
-    <div className="flex items-center gap-2 text-[11px] sm:text-xs">
-      <span className="w-8 shrink-0 text-right font-mono font-semibold tabular-nums text-[var(--fp-accent)]">
+    <div className="flex items-center gap-2 text-sm">
+      <span className="w-10 shrink-0 text-right font-semibold tabular-nums text-[var(--fp-accent)]">
         {home != null ? `${home}${suffix}` : "—"}
       </span>
       <div className="flex h-2 flex-1 overflow-hidden rounded-full bg-[var(--fp-border)]">
@@ -343,7 +343,7 @@ export function StatRow({
           style={{ transform: `scaleX(${homeShare})`, width: "100%" }}
         />
       </div>
-      <span className="shrink-0 px-1 text-center text-[10px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)]">
+      <span className="w-24 shrink-0 text-center text-sm text-[var(--fp-text-muted)]">
         {label}
       </span>
       <div className="flex h-2 flex-1 overflow-hidden rounded-full bg-[var(--fp-border)]">
@@ -352,7 +352,7 @@ export function StatRow({
           style={{ transform: `scaleX(${awayShare})`, width: "100%" }}
         />
       </div>
-      <span className="w-8 shrink-0 font-mono font-semibold tabular-nums text-[var(--fp-danger)]">
+      <span className="w-10 shrink-0 font-semibold tabular-nums text-[var(--fp-danger)]">
         {away != null ? `${away}${suffix}` : "—"}
       </span>
     </div>
@@ -657,24 +657,14 @@ export default function MatchMomentumTimeline({
       {/* Deliberately background-free: the momentum block inherits the match card's own
           surface — no card-in-card, no opaque panel (see the approved transparent design). */}
       <section data-testid="momentum-root" className="bg-transparent">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)] sm:text-[11px]">
-            {t("card.momentum")}
-          </p>
-          {/* Explanatory copy is desktop-only: on a 390px card the chart plus two legends
-              is already the whole budget, and a sentence here pushes the graph below the
-              fold for the reader who most needs to see it. */}
-          <p className="hidden min-w-0 truncate text-[10px] text-[var(--fp-text-muted)] lg:block">
-            {t("match.momentumHowToRead")}
-          </p>
-        </div>
+        <p className="mb-3 hidden text-sm leading-snug text-[var(--fp-text-muted)] lg:block">{t("match.momentumHowToRead")}</p>
 
         {/* LEGEND, UPPER — the away name sits where the away bars do, above the axis.
             The two halves of the key bracket the chart (see the lower half below the
             ticks), so the direction reads off the layout instead of needing a caption. */}
         <div
           data-testid="momentum-legend-away"
-          className="mb-1 flex min-w-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-text-muted)]"
+          className="mb-1 flex min-w-0 items-center gap-1.5 text-sm font-semibold text-[var(--fp-text-muted)]"
         >
           <span
             aria-hidden
@@ -914,7 +904,7 @@ export default function MatchMomentumTimeline({
         )}
         </div>
 
-        <div className="relative mt-1 h-3 w-full" aria-hidden>
+        <div className="relative mt-1 h-5 w-full" aria-hidden>
           {ticks.map((m) => {
             /*
               Edge ticks are clamped INWARD instead of being centred on their minute.
@@ -929,7 +919,7 @@ export default function MatchMomentumTimeline({
             return (
               <span
                 key={m}
-                className={`absolute ${align} font-mono text-[10px] text-[var(--fp-text-muted)] sm:text-[10px]`}
+                className={`absolute ${align} tabular-nums text-sm text-[var(--fp-text-muted)]`}
                 style={{ left: xPct(m) }}
               >
                 {tickLabel(m)}
@@ -941,7 +931,7 @@ export default function MatchMomentumTimeline({
         {/* LEGEND, LOWER — the home name closes the bracket under the axis. */}
         <div
           data-testid="momentum-legend-home"
-          className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-text-muted)]"
+          className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm font-semibold text-[var(--fp-text-muted)]"
         >
           <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-[2px] bg-[var(--fp-momentum-home)]" />
           <span className="truncate">{homeTeam}</span>
@@ -951,7 +941,7 @@ export default function MatchMomentumTimeline({
             DOMINANT PERIOD annotation shares the row and collapses to the team name
             alone on mobile. */}
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <div className="flex items-end gap-2 text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-text-muted)]">
+          <div className="flex items-end gap-2 text-sm font-semibold text-[var(--fp-text-muted)]">
             {(["low", "medium", "high"] as const).map((lvl) => (
               <span key={lvl} className="flex items-end gap-1">
                 <span
@@ -974,7 +964,7 @@ export default function MatchMomentumTimeline({
           {dominantPeriod && (
             <span
               data-testid="momentum-dominant-label"
-              className="min-w-0 truncate text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-text-muted)]"
+              className="min-w-0 truncate text-sm font-semibold text-[var(--fp-text-muted)]"
             >
               <span className="hidden sm:inline">{t("match.momentumDominantPeriod")} — </span>
               {dominantPeriod.side === "home" ? homeTeam : awayTeam}
@@ -985,7 +975,7 @@ export default function MatchMomentumTimeline({
         {eventKinds.length > 0 && (
           <div
             data-testid="momentum-event-legend"
-            className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[var(--fp-text-muted)]"
+            className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--fp-text-muted)]"
           >
             {eventKinds.map((kind) => (
               <span key={kind} className="flex items-center gap-1">
@@ -1000,12 +990,12 @@ export default function MatchMomentumTimeline({
             wins over "collecting": it is the more specific statement, and both are true
             for the reader who opened the match late. */}
         {firstObservedMinute > 0 ? (
-          <p data-testid="momentum-partial" className="mt-1.5 text-[10px] text-[var(--fp-text-muted)]">
+          <p data-testid="momentum-partial" className="mt-1.5 text-sm text-[var(--fp-text-muted)]">
             {t("match.momentumPartialHistory", { from: firstObservedMinute })}
           </p>
         ) : (
           isCollecting && (
-            <p data-testid="momentum-collecting" className="mt-1.5 text-[10px] text-[var(--fp-text-muted)]">
+            <p data-testid="momentum-collecting" className="mt-1.5 text-sm text-[var(--fp-text-muted)]">
               {t("match.momentumCollecting")}
             </p>
           )
@@ -1013,13 +1003,13 @@ export default function MatchMomentumTimeline({
 
         <p
           key={anchorText}
-          className="mt-3 flex animate-card-in items-start gap-1.5 text-xs font-bold leading-snug text-[var(--fp-text)] motion-reduce:animate-none sm:text-sm"
+          className="mt-3 flex animate-card-in items-start gap-1.5 text-sm font-bold leading-snug text-[var(--fp-text)] motion-reduce:animate-none"
         >
           <span>{anchorText}</span>
           {isAiAnchor && (
             <span
               title={t("match.momentumInsightBadge")}
-              className="mt-0.5 shrink-0 rounded-full border border-fp-accent/30 bg-fp-accent/10 px-1.5 py-0 text-[10px] font-bold uppercase tracking-wide text-[var(--fp-accent)]"
+              className="mt-0.5 shrink-0 rounded-full border border-fp-accent/30 bg-fp-accent/10 px-1.5 py-0 text-sm font-bold text-[var(--fp-accent)]"
             >
               {t("match.momentumInsightBadge")}
             </span>
@@ -1032,7 +1022,7 @@ export default function MatchMomentumTimeline({
               <Tooltip key={chip.label} label={chip.detail}>
                 <button
                   type="button"
-                  className="rounded-full border border-[var(--fp-border)] bg-[var(--fp-bg-card)] px-2.5 py-1 font-mono text-[10px] font-semibold text-[var(--fp-text-muted)] transition-colors duration-150 hover:border-fp-accent/40 hover:text-[var(--fp-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)]"
+                  className="rounded-full border border-[var(--fp-border)] bg-[var(--fp-bg-card)] px-2.5 py-1 tabular-nums text-sm font-semibold text-[var(--fp-text-muted)] transition-colors duration-150 hover:border-fp-accent/40 hover:text-[var(--fp-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)]"
                 >
                   {chip.label} {chip.value}
                 </button>
@@ -1062,7 +1052,7 @@ export default function MatchMomentumTimeline({
                     <span aria-hidden className="text-sm leading-none">
                       {eventIcon(ev.kind)}
                     </span>
-                    <span className="font-mono text-[10px] font-semibold text-[var(--fp-text-muted)]">{minuteLabel}</span>
+                    <span className="tabular-nums text-sm font-semibold text-[var(--fp-text-muted)]">{minuteLabel}</span>
                   </button>
                 </Tooltip>
               );
@@ -1072,14 +1062,14 @@ export default function MatchMomentumTimeline({
 
         <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-[var(--fp-border)] pt-3">
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)] sm:text-[10px]">
+            <p className="text-sm font-bold text-[var(--fp-text-muted)]">
               {t("match.momentumNext")}
             </p>
-            <p className="truncate text-xs font-bold text-[var(--fp-text)] sm:text-sm">{recommendedPick}</p>
+            <p className="truncate text-sm font-bold text-[var(--fp-text)]">{recommendedPick}</p>
           </div>
           <span
             key={confidenceNumeric != null ? "numeric" : confidenceLabel}
-            className={`shrink-0 rounded-full border border-fp-accent/30 bg-fp-accent/10 px-2.5 py-1 font-mono text-[11px] font-bold tabular-nums text-[var(--fp-accent)] ${
+            className={`shrink-0 rounded-full border border-fp-accent/30 bg-fp-accent/10 px-2.5 py-1 text-sm font-bold tabular-nums text-[var(--fp-accent)] ${
               confidenceNumeric == null ? "animate-card-in motion-reduce:animate-none" : ""
             }`}
           >
@@ -1092,7 +1082,7 @@ export default function MatchMomentumTimeline({
         <CollapsiblePanel title={t("match.momentumDetails")} compact>
           <div className="mb-2 flex items-center justify-between gap-2">
             <span
-              className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide sm:text-[10px] ${dominantBadgeClass}`}
+              className={`rounded-full border px-2 py-0.5 text-sm font-bold ${dominantBadgeClass}`}
             >
               {dominantLabel}
             </span>
@@ -1121,7 +1111,7 @@ export default function MatchMomentumTimeline({
                       <button
                         type="button"
                         aria-label={tooltipLabel}
-                        className="animate-card-in flex h-7 w-7 items-center justify-center rounded-full text-[11px] leading-none transition-transform duration-150 hover:scale-110 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)]"
+                        className="animate-card-in flex h-7 w-7 items-center justify-center rounded-full text-sm leading-none transition-transform duration-150 hover:scale-110 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)]"
                       >
                         {eventIcon(ev.kind)}
                       </button>
@@ -1135,17 +1125,17 @@ export default function MatchMomentumTimeline({
           {/* The momentum timeline itself now lives in the main (transparent) view above —
               the detail panel keeps the event axis, stats, story and feed without
               duplicating the chart in a second tinted panel. */}
-          <div className="relative mt-1.5 h-3 w-full">
+          <div className="relative mt-1.5 h-5 w-full">
             {ticks.map((m) => (
               <span
                 key={m}
-                className="absolute -translate-x-1/2 font-mono text-[10px] text-[var(--fp-text-muted)] sm:text-[10px]"
+                className="absolute -translate-x-1/2 tabular-nums text-sm text-[var(--fp-text-muted)]"
                 style={{ left: xPct(m) }}
               >
                 {m}'
               </span>
             ))}
-            <span className="absolute right-0 font-mono text-[10px] text-[var(--fp-text-muted)] sm:text-[10px]">
+            <span className="absolute right-0 tabular-nums text-sm text-[var(--fp-text-muted)]">
               {status === "HT" ? "HT" : status === "FT" ? "FT" : ""}
             </span>
           </div>
@@ -1164,15 +1154,15 @@ export default function MatchMomentumTimeline({
                 raw.away.yellowCards != null ||
                 raw.home.redCards != null ||
                 raw.away.redCards != null) && (
-                <div className="flex items-center justify-center gap-3 pt-1 text-[11px] sm:text-xs">
-                  <span className="font-mono font-semibold tabular-nums text-[var(--fp-text)]">
+                <div className="flex items-center justify-center gap-3 pt-1 text-sm">
+                  <span className="font-semibold tabular-nums text-[var(--fp-text)]">
                     {raw.home.yellowCards != null && raw.home.yellowCards > 0 ? `🟨${raw.home.yellowCards} ` : ""}
                     {raw.home.redCards != null && raw.home.redCards > 0 ? `🟥${raw.home.redCards}` : ""}
                   </span>
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)]">
+                  <span className="text-sm font-bold text-[var(--fp-text-muted)]">
                     {t("match.momentumCards")}
                   </span>
-                  <span className="font-mono font-semibold tabular-nums text-[var(--fp-text)]">
+                  <span className="font-semibold tabular-nums text-[var(--fp-text)]">
                     {raw.away.yellowCards != null && raw.away.yellowCards > 0 ? `🟨${raw.away.yellowCards} ` : ""}
                     {raw.away.redCards != null && raw.away.redCards > 0 ? `🟥${raw.away.redCards}` : ""}
                   </span>
@@ -1183,12 +1173,12 @@ export default function MatchMomentumTimeline({
 
           {matchStory.length > 0 && (
             <div className="mt-4 border-t border-[var(--fp-border)] pt-3">
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)] sm:text-[11px]">
+              <p className="mb-2 text-sm font-bold text-[var(--fp-text-muted)]">
                 {t("match.storyTitle")}
               </p>
               <ul className="space-y-1.5">
                 {matchStory.map((line, i) => (
-                  <li key={i} className="flex gap-2 text-[11px] leading-relaxed text-[var(--fp-text)] sm:text-xs">
+                  <li key={i} className="flex gap-2 text-sm leading-relaxed text-[var(--fp-text)]">
                     <span aria-hidden className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[var(--fp-accent)]" />
                     <span>{line}</span>
                   </li>
@@ -1206,7 +1196,7 @@ export default function MatchMomentumTimeline({
                     type="button"
                     aria-pressed={filter === id}
                     onClick={() => setFilter(id)}
-                    className={`h-8 touch-manipulation rounded-md px-3 text-[10px] font-bold uppercase tracking-wide transition-colors duration-150 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)] ${
+                    className={`h-8 touch-manipulation rounded-md px-3 text-sm font-bold transition-colors duration-150 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)] ${
                       filter === id
                         ? "bg-[var(--fp-accent-muted)] text-[var(--fp-accent)]"
                         : "text-[var(--fp-text-muted)] hover:bg-[var(--fp-bg-card)] hover:text-[var(--fp-text)]"
@@ -1225,9 +1215,9 @@ export default function MatchMomentumTimeline({
                 {filteredEvents.map((ev, i) => (
                   <li
                     key={`${ev.minute}-${ev.extra ?? 0}-${ev.kind}-${ev.team}-${ev.player ?? i}`}
-                    className="animate-card-in flex items-center gap-2 rounded-[var(--fp-radius-sm)] px-1.5 py-1.5 text-[11px] even:bg-[var(--fp-border)] sm:text-xs"
+                    className="animate-card-in flex items-center gap-2 rounded-[var(--fp-radius-sm)] px-1.5 py-1.5 text-sm even:bg-[var(--fp-border)]"
                   >
-                    <span className="w-9 shrink-0 font-mono tabular-nums text-[var(--fp-text-muted)]">
+                    <span className="w-9 shrink-0 tabular-nums text-[var(--fp-text-muted)]">
                       {formatMinute(ev.minute, ev.extra)}
                     </span>
                     <span aria-hidden className="shrink-0">

@@ -51,7 +51,7 @@ export default function ReferralInvitePrompt({ variant, claiming, canAccept, err
         <p className="text-sm font-semibold">{t("account.referral.inviteTitle")}</p>
         <p className="text-sm opacity-80">{t("account.referral.inviteBody", { days: REFERRAL_REWARD_DAYS })}</p>
         {/* Stated plainly, not as an alarm: accepting cannot be undone. */}
-        <p className="text-xs opacity-70">{t("account.referral.inviteOnce")}</p>
+        <p className="text-sm opacity-70">{t("account.referral.inviteOnce")}</p>
         {actions}
       </div>
     );
@@ -62,7 +62,7 @@ export default function ReferralInvitePrompt({ variant, claiming, canAccept, err
       <p className="text-[length:var(--fp-body)] leading-relaxed text-[var(--fp-text)]">
         {t("account.referral.inviteBody", { days: REFERRAL_REWARD_DAYS })}
       </p>
-      <p className="text-xs text-[var(--fp-text-muted)]">{t("account.referral.inviteOnce")}</p>
+      <p className="text-sm text-[var(--fp-text-muted)]">{t("account.referral.inviteOnce")}</p>
       {error ? (
         <p role="alert" className="text-sm text-red-400">
           {error}

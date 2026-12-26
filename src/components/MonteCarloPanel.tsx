@@ -62,7 +62,7 @@ function HistChart({
 function StatChip({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2.5 py-2">
-      <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--fp-text-muted)]">{label}</p>
+      <p className="text-sm font-bold text-[var(--fp-text-muted)]">{label}</p>
       <p className="mt-0.5 font-display text-base font-bold tabular-nums text-[var(--fp-text)]">{value}</p>
     </div>
   );
@@ -105,15 +105,15 @@ export default function MonteCarloPanel({
       {framed ? (
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h3 className="text-[10px] font-bold uppercase tracking-wider text-[var(--fp-accent)]">{t("panels.monteCarlo")}</h3>
-            <p className="mt-0.5 text-xs text-[var(--fp-text-muted)]">{t("panels.mcMethod")}</p>
+            <h3 className="text-sm font-bold text-[var(--fp-accent)]">{t("panels.monteCarlo")}</h3>
+            <p className="mt-0.5 text-sm text-[var(--fp-text-muted)]">{t("panels.mcMethod")}</p>
           </div>
-          <p className="text-xs font-semibold tabular-nums text-[var(--fp-text-muted)]">
+          <p className="text-sm font-semibold tabular-nums text-[var(--fp-text-muted)]">
             λ {mc.lambdas?.home?.toFixed(2)} / {mc.lambdas?.away?.toFixed(2)}
           </p>
         </div>
       ) : (
-        <p className="mb-2 text-right text-xs font-semibold tabular-nums text-[var(--fp-text-muted)]">
+        <p className="mb-2 text-right text-sm font-semibold tabular-nums text-[var(--fp-text-muted)]">
           λ {mc.lambdas?.home?.toFixed(2)} / {mc.lambdas?.away?.toFixed(2)}
         </p>
       )}
@@ -151,19 +151,19 @@ export default function MonteCarloPanel({
 
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-3 sm:p-4">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--fp-text)]">{t("panels.goalDistTotal")}</p>
+          <p className="mb-2 text-sm font-bold text-[var(--fp-text)]">{t("panels.goalDistTotal")}</p>
           <HistChart data={totalHist} xKey="goals" barColor="#14b8a6" frequencyLabel={freq} />
         </div>
         <div className="rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-3 sm:p-4">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--fp-text)]">{t("panels.scoreDistTop")}</p>
+          <p className="mb-2 text-sm font-bold text-[var(--fp-text)]">{t("panels.scoreDistTop")}</p>
           <HistChart data={scoreHist} xKey="label" barColor="#2563eb" heightClass="h-48" frequencyLabel={freq} />
         </div>
         <div className="rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-3 sm:p-4">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--fp-text)]">{t("panels.xgHomeHist")}</p>
+          <p className="mb-2 text-sm font-bold text-[var(--fp-text)]">{t("panels.xgHomeHist")}</p>
           <HistChart data={homeHist} xKey="goals" barColor={homeColor} frequencyLabel={freq} />
         </div>
         <div className="rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-3 sm:p-4">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--fp-text)]">{t("panels.xgAwayHist")}</p>
+          <p className="mb-2 text-sm font-bold text-[var(--fp-text)]">{t("panels.xgAwayHist")}</p>
           <HistChart data={awayHist} xKey="goals" barColor={awayColor} frequencyLabel={freq} />
         </div>
       </div>
@@ -172,7 +172,7 @@ export default function MonteCarloPanel({
         <div className="mt-5 overflow-x-auto rounded-[var(--fp-radius-sm)] border border-[var(--fp-border)] bg-[var(--fp-bg-muted)]">
           <table className="w-full min-w-[360px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-[var(--fp-border)] text-[10px] font-bold uppercase tracking-wider text-[var(--fp-text-muted)]">
+              <tr className="border-b border-[var(--fp-border)] text-sm font-bold text-[var(--fp-text-muted)]">
                 <th className="px-3 py-2">{t("panels.mostLikelyScores")}</th>
                 <th className="px-3 py-2 text-right">{t("panels.pct")}</th>
               </tr>

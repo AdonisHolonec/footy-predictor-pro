@@ -27,7 +27,7 @@ export default function TodayResultsSummary({ winRate, settled, onOpen }: Props)
         <NavIcon id="history" />
       </span>
       <p className="min-w-0 flex-1 text-sm text-[var(--fp-text)]">
-        <span className="font-mono font-bold">{Math.round(winRate)}%</span>{" "}
+        <span className="tabular-nums font-bold">{Math.round(winRate)}%</span>{" "}
         {t("dash.resultsSummary", { n: settled })}
       </p>
       <Button variant="ghost" size="sm" onClick={onOpen}>

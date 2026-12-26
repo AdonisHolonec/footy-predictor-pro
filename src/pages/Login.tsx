@@ -309,14 +309,14 @@ export default function Login() {
                         aria-invalid={referralError ? true : undefined}
                         aria-describedby={referralError ? "login-referral-error" : "login-referral-hint"}
                         data-slot="login-referral-code"
-                        className="glass-input mt-1.5 w-full rounded-xl px-3 py-2.5 font-mono text-sm uppercase tracking-wider outline-none transition focus:ring-2 focus:ring-fp-accent/35"
+                        className="glass-input mt-1.5 w-full rounded-xl px-3 py-2.5 text-sm uppercase tracking-wider outline-none transition focus:ring-2 focus:ring-fp-accent/35"
                       />
                       {referralError ? (
                         <p
                           id="login-referral-error"
                           role="alert"
                           data-slot="login-referral-error"
-                          className="mt-1.5 text-xs font-semibold text-[var(--fp-danger)]"
+                          className="mt-1.5 text-sm font-semibold text-[var(--fp-danger)]"
                         >
                           {referralError}
                         </p>
@@ -328,7 +328,7 @@ export default function Login() {
                     </div>
                   )}
                   {mode === "signup" && (
-                    <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-[var(--fp-text-muted)]">
+                    <label className="flex cursor-pointer items-start gap-2.5 text-sm leading-relaxed text-[var(--fp-text-muted)]">
                       <input
                         type="checkbox"
                         checked={privacyAccepted}
@@ -357,7 +357,7 @@ export default function Login() {
                   {(localError || error || needsConfirmation) && (
                     <div
                       data-slot="login-error"
-                      className="rounded-xl border border-fp-danger/35 bg-fp-danger/10 px-3 py-2 text-xs font-semibold text-[var(--fp-danger)]"
+                      className="rounded-xl border border-fp-danger/35 bg-fp-danger/10 px-3 py-2 text-sm font-semibold text-[var(--fp-danger)]"
                     >
                       <p>{t(localError || error || "auth.emailNotConfirmedTitle")}</p>
                       {/*
@@ -378,7 +378,7 @@ export default function Login() {
                             onClick={() => void onResendConfirmation()}
                             disabled={resending}
                             aria-busy={resending}
-                            className="mt-2 inline-flex min-h-[var(--fp-touch)] w-full items-center justify-center rounded-[var(--fp-radius-sm)] border border-fp-danger/45 px-3 text-xs font-bold text-[var(--fp-danger)] transition-colors hover:bg-fp-danger/10 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] sm:w-auto"
+                            className="mt-2 inline-flex min-h-[var(--fp-touch)] w-full items-center justify-center rounded-[var(--fp-radius-sm)] border border-fp-danger/45 px-3 text-sm font-bold text-[var(--fp-danger)] transition-colors hover:bg-fp-danger/10 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] sm:w-auto"
                           >
                             {resending ? t("auth.processing") : t("auth.resendConfirmationFromLogin")}
                           </button>
@@ -390,13 +390,13 @@ export default function Login() {
                     <div
                       data-slot="login-resend-sent"
                       role="status"
-                      className="rounded-xl border border-fp-success/35 bg-fp-success/10 px-3 py-2 text-xs font-semibold text-[var(--fp-success)]"
+                      className="rounded-xl border border-fp-success/35 bg-fp-success/10 px-3 py-2 text-sm font-semibold text-[var(--fp-success)]"
                     >
                       {resendNotice}
                     </div>
                   )}
                   {message && (
-                    <div className="rounded-xl border border-fp-success/35 bg-fp-success/10 px-3 py-2 text-xs font-semibold text-[var(--fp-success)]">
+                    <div className="rounded-xl border border-fp-success/35 bg-fp-success/10 px-3 py-2 text-sm font-semibold text-[var(--fp-success)]">
                       {message}
                     </div>
                   )}
@@ -426,7 +426,7 @@ export default function Login() {
                         setPrivacyAccepted(false);
                         setMode(mode === "login" ? "signup" : "login");
                       }}
-                      className="text-[var(--fp-accent-text)] transition hover:text-[var(--fp-accent-hover)]"
+                      className="min-h-11 text-[var(--fp-accent-text)] transition hover:text-[var(--fp-accent-hover)]"
                     >
                       {mode === "login" ? t("auth.noAccount") : t("auth.hasAccount")}
                     </button>
@@ -435,13 +435,13 @@ export default function Login() {
                     <button
                       type="button"
                       onClick={() => setMode("forgot")}
-                      className="text-[var(--fp-text-muted)] underline underline-offset-2 transition hover:text-[var(--fp-text)]"
+                      className="min-h-11 text-[var(--fp-text-muted)] underline underline-offset-2 transition hover:text-[var(--fp-text)]"
                     >
                       {t("auth.forgotLink")}
                     </button>
                   )}
                   {(mode === "forgot" || mode === "reset") && (
-                    <button type="button" onClick={() => setMode("login")} className="text-[var(--fp-accent-text)] transition hover:text-[var(--fp-accent-hover)]">
+                    <button type="button" onClick={() => setMode("login")} className="min-h-11 text-[var(--fp-accent-text)] transition hover:text-[var(--fp-accent-hover)]">
                       {t("auth.backToLogin")}
                     </button>
                   )}

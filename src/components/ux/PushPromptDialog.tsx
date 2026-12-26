@@ -47,7 +47,7 @@ export default function PushPromptDialog({ open, status, busy, error, onEnable, 
         {needsInstall ? (
           <p className="rounded-lg border border-white/10 p-3 text-sm text-[var(--fp-text)]">{t("account.push.iosInstall")}</p>
         ) : (
-          <p className="text-xs text-[var(--fp-text-muted)]">{t("account.push.prompt.footnote")}</p>
+          <p className="text-sm text-[var(--fp-text-muted)]">{t("account.push.prompt.footnote")}</p>
         )}
 
         {error ? (

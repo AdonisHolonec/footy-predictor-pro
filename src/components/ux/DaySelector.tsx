@@ -165,7 +165,7 @@ export default function DaySelector({
               type="button"
               data-day-today
               onClick={() => onChange(today)}
-              className="ml-0.5 flex h-[3.25rem] shrink-0 items-center rounded-[var(--fp-radius)] px-3 text-xs font-semibold text-[var(--fp-accent)] transition-colors duration-fp ease-fp motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] hover-fine:bg-[var(--fp-accent-muted)]"
+              className="ml-0.5 flex h-[3.25rem] shrink-0 items-center rounded-[var(--fp-radius)] px-3 text-sm font-semibold text-[var(--fp-accent)] transition-colors duration-fp ease-fp motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] hover-fine:bg-[var(--fp-accent-muted)]"
             >
               {t("list.dayToday")}
             </button>
@@ -235,11 +235,11 @@ export default function DaySelector({
                     unlocked one: the strip must not reflow by plan.
                   */}
                   {locked ? (
-                    <span aria-hidden className="absolute right-0.5 top-0.5 text-[10px] leading-none">
+                    <span aria-hidden className="absolute right-0 top-[1.6rem] text-[10px] leading-none">
                       🔒
                     </span>
                   ) : null}
-                  <span aria-hidden className="text-[11px] font-medium capitalize leading-none">
+                  <span aria-hidden className="text-sm font-medium capitalize leading-none">
                     {day.weekday}
                   </span>
                   <span

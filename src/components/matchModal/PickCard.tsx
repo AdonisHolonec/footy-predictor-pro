@@ -59,7 +59,7 @@ export default function PickCard({ pickLabel, familyKey, actual = null, odd, con
             }`}
           >
             <div className="font-display text-2xl font-extrabold leading-none tabular-nums">{odd.toFixed(2)}</div>
-            <div className="mt-1 text-xs">{t(started ? "price.before" : "price.now")}</div>
+            <div className="mt-1 text-sm">{t(started ? "price.before" : "price.now")}</div>
           </div>
         )}
       </div>

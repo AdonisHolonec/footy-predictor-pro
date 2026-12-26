@@ -129,7 +129,7 @@ export default function FeedbackDialog({ open, onClose, onSubmitted }: Props) {
           {/* radiogroup rather than five checkboxes: exactly one value applies, and
               arrow-key navigation between the stars comes free with the role. */}
           <fieldset disabled={busy} className="border-0 p-0">
-            <legend className="block text-xs font-semibold text-[var(--fp-text-muted)]">
+            <legend className="block text-sm font-semibold text-[var(--fp-text-muted)]">
               {t("feedback.rating")}
             </legend>
             <div role="radiogroup" aria-label={t("feedback.rating")} className="mt-1.5 flex flex-wrap gap-1.5">
@@ -151,13 +151,13 @@ export default function FeedbackDialog({ open, onClose, onSubmitted }: Props) {
                 </button>
               ))}
             </div>
-            <p className="mt-1 text-[11px] text-[var(--fp-text-faint)]">{t("feedback.ratingHint")}</p>
+            <p className="mt-1 text-sm text-[var(--fp-text-faint)]">{t("feedback.ratingHint")}</p>
           </fieldset>
 
           {errorKey ? (
             <p
               role="alert"
-              className="rounded-[var(--fp-radius-sm)] border border-fp-danger/40 bg-fp-danger/10 px-3 py-2 text-xs font-medium text-[var(--fp-danger)]"
+              className="rounded-[var(--fp-radius-sm)] border border-fp-danger/40 bg-fp-danger/10 px-3 py-2 text-sm font-medium text-[var(--fp-danger)]"
             >
               {t(errorKey)}
             </p>
