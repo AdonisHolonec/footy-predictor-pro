@@ -11,12 +11,11 @@
  * preview shows nothing a subscription tier would hide inside the app.
  */
 
-import { passesMinDisplayOdds } from "../predictionDisplayGate.js";
+import { SAFE_CONFIDENCE, passesMinDisplayOdds } from "../predictionDisplayGate.js";
 import { defaultSendNotification, sendToSubscriptions } from "./pushSender.js";
 import { SUBSCRIPTION_PAGE_SIZE, groupBy, read, readAllSubscriptions, readInChunks } from "./pushRecipients.js";
 
 export const DIGEST_MAX_ITEMS = 5;
-const SAFE_CONFIDENCE = 70;
 const LOOKBACK_HOURS = 6;
 const LOG_LOOKBACK_HOURS = 72;
 const MAX_PREDICTIONS = 500;

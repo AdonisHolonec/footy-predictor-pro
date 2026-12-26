@@ -224,7 +224,7 @@ export const ro: Dict = {
     leaguesTitle: "Ligi",
     continue: "Continuă",
     notifyLowRisk: "Meciuri cu încredere de cel puțin 70%",
-    notifyValue: "Meciuri cu semnal value",
+    notifyValue: "Meciuri cu cotă peste minimul nostru",
     notifyEmail: "Trimite-mi și pe email (beta)",
     alertsPreview: "Acum în listă: {low} cu încredere de cel puțin 70%, {value} cu cotă peste minimul nostru.",
     manageBilling: "Gestionează facturarea",

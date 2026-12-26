@@ -1,3 +1,4 @@
+import { SAFE_CONFIDENCE } from "../../../../server-utils/predictionDisplayGate.js";
 import { useEffect, useState } from "react";
 import { loadBillingConfig } from "../../../services/billingService";
 import type { PredictionRow, User } from "../../../types";
@@ -66,7 +67,7 @@ export function useAccountActions({ user, session, preds, setStatus, updateNotif
   }, [user?.id, user?.emailNotificationsConsentedAt, user?.notificationPrefs?.email]);
 
   useEffect(() => {
-    const safeCount = preds.filter((row) => !row.insufficientData && Number(row.recommended?.confidence) >= 70).length;
+    const safeCount = preds.filter((row) => !row.insufficientData && Number(row.recommended?.confidence) >= SAFE_CONFIDENCE).length;
     const valueCount = preds.filter(beatsMinimumPrice).length;
     setAlertsPreview({ safe: safeCount, value: valueCount });
   }, [preds]);
