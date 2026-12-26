@@ -13,6 +13,7 @@ import { CONTACT_EMAIL } from "../../../constants/contact";
 import { usePredictFlow } from "../../../hooks/usePredictFlow";
 import { useLiveFixtureScorePoll } from "../../../hooks/useLiveFixtureScorePoll";
 import { useMarketTotalsHydrate } from "../../../hooks/useMarketTotalsHydrate";
+import { useOpenToday } from "./useOpenToday";
 import { useHistoryDetailSource } from "../../../hooks/useHistoryDetailSource";
 import { useLastVisit } from "../../../hooks/useLastVisit";
 import { summarizeSinceVisit } from "../../../utils/lastVisit";
@@ -23,7 +24,7 @@ import { useLocale } from "../../../context/LocaleContext";
 import { inferSeason, isoToday, kickoffLocalDateKey, localCalendarDateKey, mergePredictionRows, normalizeSelectedDates, useLocalStorageState } from "../../../utils/appUtils";
 import { syncHistoryAfterPredict } from "../../../utils/predictFlowUtils";
 import { buildFixtureLabelIndex } from "../../../utils/globalSpecialBetView";
-import { requiredTierForDay, firstUnforecastableDay, canShowSpecialBet as canShowSpecialBetFor, hasLegacyPredictionShape } from "../helpers";
+import { requiredTierForDay, firstUnforecastableDay, canShowSpecialBet as canShowSpecialBetFor, hasLegacyPredictionShape, shouldShowOnboarding } from "../helpers";
 import { REFERRAL_REWARD_DAYS } from "../../../utils/referralCopy";
 import { useDashboardHistory } from "../useDashboardHistory";
 import { usePredictionsCache } from "../usePredictionsCache";
@@ -132,8 +133,6 @@ export function useWorkspaceModel() {
   const [warmPredictBusy, setWarmPredictBusy] = useState(false);
   /** Synchronous mirror of `warmPredictBusy` — see the guard in warmAndPredict. */
   const predictRunningRef = useRef(false);
-  /** Set when onboarding finished with leagues picked — the effect below fires the first predict once the selection state has propagated. */
-  const [onboardingAutoPredict, setOnboardingAutoPredict] = useState(false);
   // Destination = URL (/workspace/<slug>): deep links, Back/Forward, reload. See useWorkspaceRoute.
   const { navView, setNavView } = useWorkspaceRoute();
   /*
@@ -297,11 +296,9 @@ export function useWorkspaceModel() {
     setStatus,
     predictLimit: "50",
     messages: USER_PREDICT_FLOW_MESSAGES,
-    onWarmCompleted: async () => {
-      setStatus("Warm finalizat pentru ligile favorite.");
-    },
     onPredictCompleted: async (deduped, token) => {
-      setPreds(deduped);
+      // Nothing new must not clear the matches already on screen.
+      if (deduped.length) setPreds(deduped);
       if (user?.id) {
         setPredictionsByUser((prev) => ({
           ...prev,
@@ -313,7 +310,7 @@ export function useWorkspaceModel() {
           return { ...prev, [user.id]: merged };
         });
       }
-      setStatus(t("dash.generated", { n: deduped.length }));
+      setStatus(deduped.length ? t("dash.generated", { n: deduped.length }) : t("dash.generatedNone"));
       await syncHistoryAfterPredict(token, 7);
       await loadHistory();
     }
@@ -386,6 +383,14 @@ export function useWorkspaceModel() {
     same state and the same gate as the quota carry it to every surface.
   */
   const pastDaySelected = isPastDaySelection(activePredictDates, todayKey);
+  const openingToday = useOpenToday({
+    userId: user?.id ?? null,
+    accessToken: session?.access_token,
+    ready: entitlementResolved && !freeExpired && !shouldShowOnboarding(user) && activePredictDates.includes(todayKey),
+    today: todayKey,
+    leagueIds: selectedLeagueIds,
+    reload: () => rehydratePredictionsFromHistory({ silent: true })
+  });
   /*
     The same question the gate in warmAndPredict asks, asked once here so every
     Predict surface renders the refusal instead of discovering it on activation:
@@ -491,7 +496,8 @@ export function useWorkspaceModel() {
     predictRunningRef.current = true;
     setWarmPredictBusy(true);
     try {
-      await warm();
+      // Free reads what is already calculated: preparing match data for it would only spend API calls.
+      if (userTier !== "free" || tierQuotaExempt) await warm();
       await predict();
       /*
         An INVITEE's referral reward is granted inside this very request: the
@@ -506,13 +512,6 @@ export function useWorkspaceModel() {
       setWarmPredictBusy(false);
     }
   }
-
-  useEffect(() => {
-    if (!onboardingAutoPredict || !selectedLeagueIds.length) return;
-    setOnboardingAutoPredict(false);
-    void warmAndPredict();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- warmAndPredict is a stable-in-practice component function; the effect must fire exactly once per onboarding completion
-  }, [onboardingAutoPredict, selectedLeagueIds]);
 
   /** Refresh: reload saved picks. Runs Predict when saved rows are under-masked for the plan. */
   async function restoreOrPredict() {
@@ -618,7 +617,7 @@ export function useWorkspaceModel() {
     upgradePrompt,
     setUpgradePrompt,
     warmPredictBusy,
-    setOnboardingAutoPredict,
+    openingToday,
     navView,
     setNavView,
     matchesFilter,

@@ -254,7 +254,7 @@ describe("Predict promo — the wiring that ships", () => {
     const completionStart = dashboard.indexOf("onPredictCompleted: async (deduped, token) => {");
     const completion = dashboard.slice(completionStart, dashboard.indexOf("loadHistory();", completionStart));
     expect(completion).not.toMatch(/PredictPromo/);
-    const runBody = dashboard.slice(end, dashboard.indexOf("useEffect(() => {", end));
+    const runBody = dashboard.slice(end, dashboard.indexOf("async function restoreOrPredict()", end));
     expect(runBody).not.toMatch(/PredictPromo/);
   });
 

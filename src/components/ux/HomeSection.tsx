@@ -10,6 +10,7 @@ import DeckCard from "../match/DeckCard";
 import IconButton from "../../design-system/IconButton";
 import PriceNewsStrip from "./PriceNewsStrip";
 import MatchList from "./MatchList";
+import MatchListSkeleton from "./MatchListSkeleton";
 import MatchListRow from "./MatchListRow";
 import SinceLastVisitStrip from "./SinceLastVisitStrip";
 import type { SinceVisitSummary } from "../../utils/lastVisit";
@@ -46,6 +47,8 @@ type Props = {
    */
   ticketSlot?: ReactNode;
   /** The shared Predict contract. Never call onPredict directly — use action.onActivate. */
+  /** Matches are on their way: show their shape instead of "nothing yet". */
+  loading?: boolean;
   predictAction?: PredictAction;
   trackerStats: HistoryStats;
   /** ISO `YYYY-MM-DD` the feed is browsed for — drives the context line. */
@@ -92,6 +95,7 @@ export default function HomeSection({
   onGoLive,
   onGoHistory,
   ticketSlot = null,
+  loading = false,
   predictAction,
   trackerStats,
   selectedDate,
@@ -164,7 +168,9 @@ export default function HomeSection({
         />
       )}
 
-      {!matches.length ? (
+      {!matches.length && loading ? (
+        <MatchListSkeleton />
+      ) : !matches.length ? (
         <EmptyState
           title={t("dash.emptyPredsTitle")}
           /* Never instruct an action the system will refuse: when Predict is
