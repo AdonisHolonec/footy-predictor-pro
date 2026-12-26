@@ -15,6 +15,7 @@ import {
   type ReferralAdminRow,
   type ReferralFilter
 } from "../../services/referralAdminService";
+import { counted } from "../admin/app/adminView";
 import AdminReferralsTable from "./AdminReferralsTable";
 
 /**
@@ -30,23 +31,22 @@ import AdminReferralsTable from "./AdminReferralsTable";
  * confirmation that spells out all three consequences. A one-click reverse would be
  * a one-click mistake.
  *
- * Strings are English literals, matching every other admin surface (AdminShell's
- * sections, AdminInboxPanel). The admin console is internal and has never been
- * localised; the user-facing referral strings belong to PR3d2.
+ * Strings are Romanian literals, like the rest of the admin panel: it has one
+ * reader. The user-facing referral strings live in the i18n catalogues.
  */
 
 /** The 500-character ceiling migration 064 enforces. Mirrored so the UI can count. */
 const REASON_MAX = 500;
 
 const FILTERS: { id: ReferralFilter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "attributed", label: "Attributed" },
-  { id: "qualified", label: "Qualified" },
-  { id: "unrewarded", label: "Earned, not delivered" },
-  { id: "rewarded", label: "Rewarded" },
-  { id: "expired", label: "Expired" },
-  { id: "rejected", label: "Rejected" },
-  { id: "reversed", label: "Reversed" }
+  { id: "all", label: "Toate" },
+  { id: "attributed", label: "Înscriși" },
+  { id: "qualified", label: "Au îndeplinit condiția" },
+  { id: "unrewarded", label: "Bonus nedat" },
+  { id: "rewarded", label: "Bonus dat" },
+  { id: "expired", label: "Expirate" },
+  { id: "rejected", label: "Respinse" },
+  { id: "reversed", label: "Anulate" }
 ];
 
 /**
@@ -55,24 +55,24 @@ const FILTERS: { id: ReferralFilter; label: string }[] = [
  */
 function describeError(err: unknown): string {
   if (err instanceof ReferralAdminError) {
-    if (err.status === 403) return "You do not have admin access.";
-    if (err.status === 401) return "Your session expired. Sign in again.";
+    if (err.status === 403) return "Este necesar acces de administrator.";
+    if (err.status === 401) return "Sesiunea a expirat. Intră din nou în cont.";
     switch (err.reason) {
       case "not_found":
-        return "That referral no longer exists.";
+        return "Invitația nu mai există.";
       case "not_rewarded":
-        return "Only a rewarded referral can be reversed.";
+        return "Se poate anula doar o invitație pentru care s-a dat bonusul.";
       case "not_qualified":
-        return "That referral is not qualified yet, so there is nothing to deliver.";
+        return "Condiția nu este îndeplinită încă, deci nu e niciun bonus de dat.";
       case "reason_required":
-        return "A reason is required.";
+        return "Scrie un motiv.";
       case "reason_too_long":
-        return `A reason must be ${REASON_MAX} characters or fewer.`;
+        return `Motivul poate avea cel mult ${REASON_MAX} de caractere.`;
       default:
-        return "The action could not be completed. Try again.";
+        return "Nu am putut face asta. Încearcă din nou.";
     }
   }
-  return "The action could not be completed. Try again.";
+  return "Nu am putut face asta. Încearcă din nou.";
 }
 
 export default function AdminReferralsPanel() {
@@ -129,8 +129,8 @@ export default function AdminReferralsPanel() {
         const result = await retryReferralReward(row.id);
         setNotice(
           result.reason === "already_rewarded"
-            ? "That referral was already delivered — nothing changed."
-            : "Reward delivered."
+            ? "Bonusul era deja dat. Nu s-a schimbat nimic."
+            : "Bonusul a fost dat."
         );
         await load(filter);
       } catch (err) {
@@ -151,7 +151,7 @@ export default function AdminReferralsPanel() {
     setError(null);
     try {
       await reverseReferral(reverseRow.id, trimmed);
-      setNotice("Referral reversed. Both grants were revoked and the cap slot is free again.");
+      setNotice("Invitație anulată. Bonusurile au fost retrase amândurora.");
       setReverseRow(null);
       setReason("");
       await load(filter);
@@ -169,12 +169,11 @@ export default function AdminReferralsPanel() {
       <SectionHeader
         as="h2"
         size="section"
-        title="Referrals"
-        description="Attribution, qualification and reward review. The IP column is a soft signal, never a verdict."
-        meta={`${total} record${total === 1 ? "" : "s"}`}
+        title={counted(total, "O invitație", "invitații")}
+        description="Aceeași adresă de internet la doi oameni e doar un semn, nu o dovadă: poate fi aceeași casă sau același operator."
       />
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter referrals by state">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Ce invitații arăt">
         {FILTERS.map((f) => (
           <FilterChip
             key={f.id}
@@ -202,25 +201,25 @@ export default function AdminReferralsPanel() {
 
       {unrewardedCount > 0 && filter !== "unrewarded" ? (
         <p role="status" className="text-sm opacity-80">
-          {unrewardedCount} referral{unrewardedCount === 1 ? " is" : "s are"} earned but not delivered on this page.
+          {counted(unrewardedCount, "Un bonus câștigat nu a fost dat încă.", "bonusuri câștigate nu au fost date încă.")}
         </p>
       ) : null}
 
       {loading ? (
-        <div className="space-y-2" aria-busy="true" aria-label="Loading referrals">
+        <div className="space-y-2" aria-busy="true" aria-label="Se încarcă invitațiile">
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-8 w-full" />
         </div>
       ) : rows.length === 0 ? (
         <EmptyState
-          title="No referrals"
+          title="Nicio invitație"
           description={
             filter === "all"
-              ? "No referral has been claimed yet. This list fills once the first invite is accepted."
-              : "No referral matches this filter."
+              ? "Nimeni nu s-a înscris încă pe baza unei invitații."
+              : "Nicio invitație nu este în această situație."
           }
-          actionLabel={filter === "all" ? undefined : "Show all"}
+          actionLabel={filter === "all" ? undefined : "Arată toate"}
           onAction={filter === "all" ? undefined : () => setFilter("all")}
         />
       ) : (
@@ -240,65 +239,65 @@ export default function AdminReferralsPanel() {
       <Dialog
         open={Boolean(detailRow)}
         onClose={() => setDetailRow(null)}
-        title="Referral detail"
-        description={detailRow ? `Attribution ${detailRow.id}` : ""}
+        title="Detalii invitație"
+        description={detailRow ? `Cod: ${detailRow.id}` : ""}
       >
         {detailRow ? (
           <dl className="space-y-2 text-sm">
             {/* Full addresses live here and only here — see the table's header. */}
             <div>
-              <dt className="opacity-70">Inviter</dt>
+              <dt className="opacity-70">Cine a invitat</dt>
               <dd className="font-mono text-xs">{detailRow.inviterId}</dd>
               <dd>{detailRow.inviterEmail ?? "—"}</dd>
             </div>
             <div>
-              <dt className="opacity-70">Invitee</dt>
+              <dt className="opacity-70">Cine s-a înscris</dt>
               <dd className="font-mono text-xs">{detailRow.inviteeId}</dd>
               <dd>{detailRow.inviteeEmail ?? "—"}</dd>
             </div>
             <div>
-              <dt className="opacity-70">Timeline</dt>
+              <dt className="opacity-70">Pe rând</dt>
               <dd>
-                attributed {detailRow.attributedAt ?? "—"} · expires {detailRow.expiresAt ?? "—"} · qualified{" "}
-                {detailRow.qualifiedAt ?? "—"} · rewarded {detailRow.rewardedAt ?? "—"}
+                înscris {detailRow.attributedAt ?? "—"} · expiră {detailRow.expiresAt ?? "—"} · condiție îndeplinită{" "}
+                {detailRow.qualifiedAt ?? "—"} · bonus dat {detailRow.rewardedAt ?? "—"}
               </dd>
             </div>
             <div>
-              <dt className="opacity-70">Inviter grant</dt>
+              <dt className="opacity-70">Bonusul celui care a invitat</dt>
               <dd>
                 {detailRow.inviterGrant
-                  ? `${detailRow.inviterGrant.grantId} · ${detailRow.inviterGrant.days}d · until ${
+                  ? `${detailRow.inviterGrant.grantId} · ${detailRow.inviterGrant.days} zile · până la ${
                       detailRow.inviterGrant.effectiveUntil ?? "—"
-                    }${detailRow.inviterGrant.revoked ? " · REVOKED" : ""}`
+                    }${detailRow.inviterGrant.revoked ? " · RETRAS" : ""}`
                   : detailRow.inviterCapped
-                    ? "None — the inviter was at their lifetime cap"
-                    : "None"}
+                    ? "Niciunul, a ajuns la numărul maxim de bonusuri"
+                    : "Niciunul"}
               </dd>
             </div>
             <div>
-              <dt className="opacity-70">Invitee grant</dt>
+              <dt className="opacity-70">Bonusul celui înscris</dt>
               <dd>
                 {detailRow.inviteeGrant
-                  ? `${detailRow.inviteeGrant.grantId} · ${detailRow.inviteeGrant.days}d · until ${
+                  ? `${detailRow.inviteeGrant.grantId} · ${detailRow.inviteeGrant.days} zile · până la ${
                       detailRow.inviteeGrant.effectiveUntil ?? "—"
-                    }${detailRow.inviteeGrant.revoked ? " · REVOKED" : ""}`
-                  : "None"}
+                    }${detailRow.inviteeGrant.revoked ? " · RETRAS" : ""}`
+                  : "Niciunul"}
               </dd>
             </div>
             <div>
-              <dt className="opacity-70">IP signal</dt>
+              <dt className="opacity-70">Adresa de internet</dt>
               {/* The hash itself is never sent to this browser. */}
               <dd>
                 {detailRow.ipSignal === "match"
-                  ? "IP match detected — a shared address is common and is not evidence of fraud."
+                  ? "Aceeași adresă. Se întâmplă des și nu este o dovadă de înșelătorie."
                   : detailRow.ipSignal === "different"
-                    ? "Different IP"
-                    : "No IP recorded"}
+                    ? "Adrese diferite"
+                    : "Necunoscută"}
               </dd>
             </div>
             {detailRow.reason ? (
               <div>
-                <dt className="opacity-70">Reason on record</dt>
+                <dt className="opacity-70">Motivul anulării</dt>
                 <dd>{detailRow.reason}</dd>
               </div>
             ) : null}
@@ -312,20 +311,18 @@ export default function AdminReferralsPanel() {
         onClose={() => {
           if (!reversing) setReverseRow(null);
         }}
-        title="Reverse this referral?"
+        title="Anulezi invitația?"
         description={
           reverseRow
-            ? `Both bonus grants will be revoked, the referral becomes reversed, and ${
-                reverseRow.inviterCapped
-                  ? "the inviter earned nothing to revoke"
-                  : "the inviter's cap slot becomes available again"
-              }.`
+            ? reverseRow.inviterCapped
+              ? "Se retrage bonusul celui înscris. Cel care a invitat nu primise nimic."
+              : "Se retrag bonusurile amândurora, iar cel care a invitat poate câștiga din nou unul în locul acestuia."
             : ""
         }
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" disabled={reversing} onClick={() => setReverseRow(null)}>
-              Cancel
+              Renunță
             </Button>
             <Button
               variant="primary"
@@ -335,7 +332,7 @@ export default function AdminReferralsPanel() {
               disabled={reversing || reason.trim().length === 0}
               onClick={() => void handleReverse()}
             >
-              Reverse referral
+              Anulează invitația
             </Button>
           </div>
         }
@@ -347,8 +344,8 @@ export default function AdminReferralsPanel() {
           screen reader would read the label twice.
         */}
         <Textarea
-          label="Reason"
-          description={`Required. Stored on both grants and on the referral. ${reason.trim().length}/${REASON_MAX}`}
+          label="Motivul"
+          description={`Obligatoriu. Rămâne notat la invitație. ${reason.trim().length}/${REASON_MAX}`}
           required
           value={reason}
           maxLength={REASON_MAX}

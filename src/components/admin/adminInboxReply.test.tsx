@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AdminInboxError } from "../../services/adminInboxService";
+import { AdminInboxError, needsAnswer } from "../../services/adminInboxService";
 import AdminInboxPanel from "./AdminInboxPanel";
 
 /**
@@ -70,7 +70,7 @@ describe("AdminInboxPanel — reply", () => {
 
     const box = await screen.findByRole("textbox");
     fireEvent.change(box, { target: { value: "  typed reply  " } });
-    fireEvent.click(screen.getByRole("button", { name: /Send reply/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Trimite răspunsul/ }));
 
     // The message that appears is the one the database returned, not the text typed.
     await waitFor(() => expect(screen.getByText("stored reply")).toBeTruthy());
@@ -78,6 +78,24 @@ describe("AdminInboxPanel — reply", () => {
     expect(replyToTicket).toHaveBeenCalledWith({ kind: "support", id: "t-1", body: "typed reply" });
     // And the composer is cleared.
     await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(""));
+  });
+
+  it("counts as unanswered until the admin wrote last, and again when the user writes back", async () => {
+    fetchInboxPage.mockResolvedValue(page([ticket()]));
+    replyToTicket.mockResolvedValue(message({ id: "m-2", author_role: "admin", body: "stored reply" }));
+    const onChanged = vi.fn();
+    render(<AdminInboxPanel onChanged={onChanged} />);
+    await expand();
+    expect(screen.getByText("Fără răspuns")).toBeTruthy();
+    fireEvent.change(await screen.findByRole("textbox"), { target: { value: "gata" } });
+    fireEvent.click(screen.getByRole("button", { name: /Trimite răspunsul/ }));
+    expect(await screen.findByText("Ai răspuns")).toBeTruthy();
+    expect(onChanged).toHaveBeenCalledTimes(1);
+
+    const answered = [message(), message({ id: "m-2", author_role: "admin" })];
+    expect(needsAnswer(ticket({ messages: answered }) as never)).toBe(false);
+    expect(needsAnswer(ticket({ messages: [...answered, message({ id: "m-3" })] }) as never)).toBe(true);
+    expect(needsAnswer(ticket({ status: "resolved" }) as never)).toBe(false);
   });
 
   it("never invents a message before the server confirms one", async () => {
@@ -88,14 +106,14 @@ describe("AdminInboxPanel — reply", () => {
     await expand();
 
     fireEvent.change(await screen.findByRole("textbox"), { target: { value: "pending reply" } });
-    fireEvent.click(screen.getByRole("button", { name: /Send reply/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Trimite răspunsul/ }));
 
     // While in flight: the button is disabled and no optimistic message exists.
-    await waitFor(() => expect(screen.getByRole("button", { name: /Sending/ })).toBeTruthy());
-    expect((screen.getByRole("button", { name: /Sending/ }) as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(screen.getByRole("button", { name: /Se trimite/ })).toBeTruthy());
+    expect((screen.getByRole("button", { name: /Se trimite/ }) as HTMLButtonElement).disabled).toBe(true);
     // Scoped to the thread: the draft is legitimately still in the textarea, but no message
     // may exist in the conversation until the server has created one.
-    const threadBefore = Array.from(document.querySelectorAll("li li")).map((n) => n.textContent);
+    const threadBefore = Array.from(document.querySelectorAll("li")).map((n) => n.textContent);
     expect(threadBefore.some((text) => text?.includes("pending reply"))).toBe(false);
 
     resolve(message({ id: "m-2", author_role: "admin", body: "confirmed" }));
@@ -109,9 +127,9 @@ describe("AdminInboxPanel — reply", () => {
     await expand();
 
     fireEvent.change(await screen.findByRole("textbox"), { target: { value: "keep me" } });
-    fireEvent.click(screen.getByRole("button", { name: /Send reply/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Trimite răspunsul/ }));
 
-    expect(await screen.findByText(/could not be sent/)).toBeTruthy();
+    expect(await screen.findByText(/Textul a rămas scris/)).toBeTruthy();
     expect(document.body.textContent).not.toContain("support_messages");
     // The draft survives so the reply is not lost.
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("keep me");
@@ -125,10 +143,10 @@ describe("AdminInboxPanel — reply", () => {
 
       await waitFor(() => expect(screen.getByText("it broke")).toBeTruthy());
       expect(container.querySelector("textarea")).toBeNull();
-      expect(screen.queryByRole("button", { name: /Send reply/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /Trimite răspunsul/ })).toBeNull();
       // Not a disabled Send: a control that cannot work should not be shown at all, so the
       // ticket says why instead.
-      expect(screen.getByText(/Change its status to reply/)).toBeTruthy();
+      expect(screen.getByText(/schimbă-i starea/)).toBeTruthy();
     });
 
     it("hides the composer on a closed Report too", async () => {
@@ -141,7 +159,7 @@ describe("AdminInboxPanel — reply", () => {
       await expand();
       await waitFor(() => expect(screen.getByText("it broke")).toBeTruthy());
       expect(container.querySelector("textarea")).toBeNull();
-      expect(screen.queryByRole("button", { name: /Send reply/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /Trimite răspunsul/ })).toBeNull();
     });
 
     it("offers no composer on feedback, whatever it contains", async () => {
@@ -167,7 +185,7 @@ describe("AdminInboxPanel — reply", () => {
       fireEvent.click(await screen.findByRole("button", { name: /a thought/ }));
       await waitFor(() => expect(screen.getAllByText("a thought").length).toBeGreaterThan(0));
       expect(container.querySelector("textarea")).toBeNull();
-      expect(screen.queryByRole("button", { name: /Send reply/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /Trimite răspunsul/ })).toBeNull();
     });
   });
 

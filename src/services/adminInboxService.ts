@@ -104,6 +104,16 @@ export function isInboxTicket(item: InboxItem): item is InboxTicket {
 }
 
 /**
+ * Is the user still waiting for us? Decided by who wrote last, not by the status:
+ * a reply does not move the status, and neither does the user writing back.
+ */
+export function needsAnswer(ticket: InboxTicket): boolean {
+  if (ticket.status === "resolved" || ticket.status === "closed") return false;
+  const last = ticket.messages.filter((message) => !message.is_internal_note).pop();
+  return last?.author_role !== "admin";
+}
+
+/**
  * One page of one kind, newest first.
  *
  * Errors surface as `AdminInboxError` with the HTTP status attached, so the panel can tell

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
+import { ADMIN_ROOT, isAdminInApp } from "./components/admin/app/adminNav";
 import ThemeBoot from "./design-system/ThemeBoot";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 
@@ -61,8 +62,18 @@ function useResolvedRole(user: { id: string; role: string } | null, authStatus: 
   return remembered && remembered.id === user.id ? remembered.role : user.role;
 }
 
-export function AuthGate() {
+/**
+ * One gate for both signed-in areas.
+ *
+ * `app` is the product at /workspace, `admin` the panel at /admin. An admin who
+ * opens plain /workspace is taken to the panel, unless they chose "Vezi
+ * aplicația" in this browser session; a link to a specific page inside the app
+ * always opens that page. Nobody else can stay on /admin, and the data behind it
+ * is authorised on the server regardless of what renders here.
+ */
+export function AuthGate({ area = "app" }: { area?: "app" | "admin" }) {
   const { user, loading, session, authStatus } = useAuth();
+  const { view } = useParams<{ view?: string }>();
   const role = useResolvedRole(user, authStatus);
 
   /*
@@ -102,7 +113,14 @@ export function AuthGate() {
       </div>
     );
   }
-  return role === "admin" ? <AdminDashboard /> : <UserDashboard />;
+  if (area === "admin") {
+    if (role === "admin") return <AdminDashboard />;
+    // The first profile read has not answered yet: wait, a reload of /admin must not leave it.
+    if (authStatus === "profile-pending") return <RouteFallback />;
+    return <Navigate to="/workspace" replace />;
+  }
+  if (role === "admin" && !view && !isAdminInApp()) return <Navigate to={ADMIN_ROOT} replace />;
+  return <UserDashboard />;
 }
 
 export default function RootRouter() {
@@ -127,6 +145,9 @@ export default function RootRouter() {
             {/* One route per destination: /workspace, /workspace/matches, /results, /performance, /account, /tickets … UserDashboard reads the slug. */}
             <Route path="/workspace" element={<AuthGate />} />
             <Route path="/workspace/:view" element={<AuthGate />} />
+            <Route path={ADMIN_ROOT} element={<AuthGate area="admin" />} />
+            <Route path={`${ADMIN_ROOT}/:section`} element={<AuthGate area="admin" />} />
+            <Route path={`${ADMIN_ROOT}/:section/:panel`} element={<AuthGate area="admin" />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

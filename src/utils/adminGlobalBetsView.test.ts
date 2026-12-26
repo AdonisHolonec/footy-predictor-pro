@@ -75,7 +75,7 @@ describe("lifecycle is not settlement", () => {
   });
 
   it("separates draft from published", () => {
-    expect(describeLifecycle({ publishedAt: null, settledAt: null }).label).toBe("Draft");
+    expect(describeLifecycle({ publishedAt: null, settledAt: null }).label).toBe("Nepublicat");
     expect(describeLifecycle({ publishedAt: "2026-09-16T06:00:00Z", settledAt: null }).label).toBe("Publicat");
   });
 

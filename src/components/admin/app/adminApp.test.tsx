@@ -1,0 +1,175 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ManagedProfile } from "../../../hooks/useAuth";
+import AdminHome, { buildTasks } from "./AdminHome";
+import AdminTechnical, { TECHNICAL_PANELS } from "./AdminTechnical";
+import AdminUsers from "./AdminUsers";
+import { alertSentence } from "./adminView";
+import { ALERT_RULES } from "../../../../server-utils/observability/alertRules.js";
+
+vi.mock("../../../hooks/useAdminPresence", () => ({ useAdminPresence: () => ({ data: null, failed: false }) }));
+
+const NOW = Date.parse("2026-12-26T09:00:00Z");
+const at = (days: number) => new Date(NOW + days * 86_400_000).toISOString();
+const person = (o: Partial<ManagedProfile> = {}): ManagedProfile => ({
+  userId: "u-1",
+  email: "ion@example.com",
+  role: "user",
+  tier: "ultra",
+  subscriptionExpiresAt: at(3),
+  favoriteLeagues: [39],
+  isBlocked: false,
+  createdAt: at(-100),
+  ...o
+});
+const ticket = (o: Record<string, unknown> = {}) =>
+  ({ id: "t", betDate: "2026-12-26", variant: 3, publishedAt: at(0), selections: [], ...o }) as never;
+
+afterEach(cleanup);
+
+describe("what is left to do", () => {
+  const quiet = { messages: "none" as const, tickets: [ticket()], health: null };
+  const ids = (o: object, people: ManagedProfile[] = []) => buildTasks({ ...quiet, ...o }, people, NOW).map((t) => t.id);
+
+  it("is empty on a quiet day", () => {
+    expect(ids({})).toEqual([]);
+  });
+
+  it("asks for today's tickets when there are none, and for publishing when there are drafts", () => {
+    expect(ids({ tickets: [ticket({ betDate: "2026-12-25" })] })).toEqual(["tickets"]);
+    expect(buildTasks({ ...quiet, tickets: [ticket({ publishedAt: null })] }, [], NOW)[0].action).toBe("Publică");
+  });
+
+  it("lists plans ending soon and just ended, never the ones from long ago", () => {
+    expect(ids({}, [person()])).toEqual(["soon"]);
+    expect(ids({}, [person({ subscriptionExpiresAt: at(-3) })])).toEqual(["expired"]);
+    expect(ids({}, [person({ subscriptionExpiresAt: at(-60) })])).toEqual([]);
+  });
+
+  it("puts a service problem first and skips the ones the rules call low", () => {
+    const health = {
+      alerts: [
+        { id: "benchmark_backlog", level: "low", message: "x" },
+        { id: "supabase_down", level: "high", message: "Supabase health check failed" }
+      ]
+    } as never;
+    const tasks = buildTasks({ ...quiet, health, messages: { count: 2, oldest: at(-9), kind: "report" } }, [], NOW);
+    expect(tasks.map((t) => t.title)).toEqual(["Baza de date nu răspunde", "2 mesaje fără răspuns"]);
+    expect(tasks[1].to).toBe("/admin/mesaje?tip=report");
+  });
+
+  it("has a plain sentence for every alert the server can raise", () => {
+    for (const rule of ALERT_RULES) expect(alertSentence({ id: rule.id, message: "RAW" }), rule.id).not.toBe("RAW");
+  });
+
+  const home = (overview: object) =>
+    render(
+      <AdminHome
+        overview={{ loading: false, messages: "none", tickets: [ticket()], health: { alerts: [] } as never, refresh: vi.fn(), ...overview }}
+        profiles={[person({ subscriptionExpiresAt: at(90) })]}
+        profilesFailed={false}
+        usageSnapshot={null}
+        now={NOW}
+        onGo={vi.fn()}
+      />
+    );
+
+  it("says all is well only when everything was read", () => {
+    home({});
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Totul merge bine");
+    cleanup();
+    home({ health: null });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nu am putut verifica tot");
+    expect(screen.getByRole("status").textContent).toContain("starea serviciului");
+  });
+});
+
+describe("one account", () => {
+  const onChange = vi.fn();
+  beforeEach(() => {
+    onChange.mockReset().mockResolvedValue(undefined);
+  });
+
+  const open = (o: Partial<ManagedProfile> = {}, selfId = "me") =>
+    render(
+      <AdminUsers
+        profiles={[person(o)]}
+        loading={false}
+        failed={false}
+        onReload={vi.fn()}
+        filter="all"
+        onFilter={vi.fn()}
+        openId="u-1"
+        onOpen={vi.fn()}
+        selfId={selfId}
+        now={NOW}
+        onChange={onChange}
+      />
+    );
+  const save = () => fireEvent.click(screen.getByRole("button", { name: "Salvează abonamentul" }));
+  const pick = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+  it("extends in two presses and adds to what is left", async () => {
+    open();
+    expect(screen.getByTestId("plan-outcome").textContent).toBe("Ultra până pe 28 ianuarie 2027. Se adaugă la ce a rămas (3 zile).");
+    save();
+    await waitFor(() =>
+      expect(onChange).toHaveBeenCalledWith("u-1", { plan: { tier: "ultra", subscriptionExpiresAt: at(33) } })
+    );
+  });
+
+  it("renews an expired plan with an end date, never open-ended by accident", async () => {
+    open({ subscriptionExpiresAt: at(-20) });
+    expect(screen.queryByRole("button", { name: "Rămâne la fel" })).toBeNull();
+    save();
+    await waitFor(() => expect(onChange.mock.calls[0][1].plan.subscriptionExpiresAt).toBe(at(30)));
+  });
+
+  it("grants without an end only when asked in so many words", async () => {
+    open();
+    pick("Fără limită");
+    expect(screen.getByTestId("plan-outcome").textContent).toContain("fără dată de expirare");
+    save();
+    await waitFor(() => expect(onChange.mock.calls[0][1].plan.subscriptionExpiresAt).toBeNull());
+  });
+
+  it("cannot save a date that was not chosen", () => {
+    open();
+    pick("Aleg data");
+    expect((screen.getByRole("button", { name: "Salvează abonamentul" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("asks before blocking, and shows the server's refusal", async () => {
+    onChange.mockRejectedValue(new Error("Trebuie sa existe cel putin un admin activ."));
+    open();
+    pick("Blochează contul");
+    expect(onChange).not.toHaveBeenCalled();
+    pick("Da, blochează");
+    expect((await screen.findByRole("alert")).textContent).toContain("cel putin un admin");
+    expect(onChange).toHaveBeenCalledWith("u-1", { isBlocked: true });
+  });
+
+  it("offers no way to block yourself", () => {
+    open({}, "u-1");
+    expect(screen.queryByRole("button", { name: "Blochează contul" })).toBeNull();
+  });
+});
+
+describe("Tehnic", () => {
+  it("lists every instrument once, each with what it is for", () => {
+    const onGo = vi.fn();
+    render(
+      <MemoryRouter>
+        <AdminTechnical panelId={undefined} onGo={onGo} accessToken={null} usageSnapshot={null} onLoadUsage={vi.fn()} />
+      </MemoryRouter>
+    );
+    expect(new Set(TECHNICAL_PANELS.map((p) => p.id)).size).toBe(11);
+    for (const panel of TECHNICAL_PANELS) {
+      const button = screen.getByRole("button", { name: new RegExp(`^${panel.title}`) });
+      expect(within(button).getByText(panel.about)).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole("button", { name: /^Invitații/ }));
+    expect(onGo).toHaveBeenCalledWith("/admin/tehnic/invitatii");
+  });
+});

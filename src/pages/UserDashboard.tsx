@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router-dom";
+import { ADMIN_ROOT, rememberAdminInApp } from "../components/admin/app/adminNav";
 import ConsumerShell from "../components/ux/ConsumerShell";
 import ActivityIndicator from "../components/presence/ActivityIndicator";
 import PlanHeaderStrip from "../components/ux/PlanHeaderStrip";
@@ -12,6 +14,7 @@ import WorkspaceOverlays from "./userDashboard/workspace/WorkspaceOverlays";
 
 export default function UserDashboard() {
   const workspace = useWorkspaceModel();
+  const navigate = useNavigate();
   const {
     user,
     userTier,
@@ -59,6 +62,14 @@ export default function UserDashboard() {
             email={user?.email}
             unseenNotifications={countUnseenNotifications(notificationItems, prefs.notificationsSeenIds)}
             tier={userTier}
+            onOpenAdmin={
+              user?.role === "admin"
+                ? () => {
+                    rememberAdminInApp(false);
+                    navigate(ADMIN_ROOT);
+                  }
+                : undefined
+            }
           />
         }
         /*

@@ -22,41 +22,41 @@ import {
  * in the window. A visitor is a signed-in account or one anonymous browser
  * session, so someone who signs in midway is counted as two visitors.
  *
- * English literals, like every other admin surface.
+ * Romanian literals, like the rest of the admin panel.
  */
 
 const WINDOWS: { value: `${FunnelWindow}`; label: string }[] = [
-  { value: "7", label: "7 days" },
-  { value: "30", label: "30 days" },
-  { value: "90", label: "90 days" }
+  { value: "7", label: "7 zile" },
+  { value: "30", label: "30 de zile" },
+  { value: "90", label: "90 de zile" }
 ];
 
 const EVENT_LABELS: Record<string, string> = {
-  match_open: "Match opened",
-  predict_run: "Predict run",
-  value_engine_view: "Value Engine viewed",
-  watchlist_add: "Added to watchlist",
-  watchlist_remove: "Removed from watchlist",
-  ticket_build: "Ticket built",
-  pricing_view: "Pricing viewed",
-  upgrade_click: "Upgrade clicked",
-  referral_share: "Referral shared"
+  match_open: "Au deschis un meci",
+  predict_run: "Au cerut pronosticuri",
+  value_engine_view: "Au văzut analiza cotelor",
+  watchlist_add: "Au urmărit un meci",
+  watchlist_remove: "Au renunțat la un meci urmărit",
+  ticket_build: "Au făcut un bilet",
+  pricing_view: "S-au uitat la abonamente",
+  upgrade_click: "Au apăsat pe abonare",
+  referral_share: "Au trimis o invitație"
 };
 
 const FUNNEL_LABELS: Record<string, string> = {
-  discovery: "Discovery",
-  monetization: "Monetization"
+  discovery: "De la meci la urmărire",
+  monetization: "Spre abonament"
 };
 
 const labelFor = (event: string) => EVENT_LABELS[event] ?? event;
-const fmt = (n: number) => n.toLocaleString("en-US");
+const fmt = (n: number) => n.toLocaleString("ro-RO");
 
 function describeError(err: unknown): string {
   if (err instanceof ProductFunnelError) {
-    if (err.status === 403) return "You do not have admin access.";
-    if (err.status === 401) return "Your session expired. Sign in again.";
+    if (err.status === 403) return "Este necesar acces de administrator.";
+    if (err.status === 401) return "Sesiunea a expirat. Intră din nou în cont.";
   }
-  return "The funnel could not be loaded. Try again.";
+  return "Nu am putut încărca datele. Încearcă din nou.";
 }
 
 function FunnelCard({ id, steps }: ProductFunnelSummary["funnels"][number]) {
@@ -66,7 +66,7 @@ function FunnelCard({ id, steps }: ProductFunnelSummary["funnels"][number]) {
   return (
     <Card padding="md">
       <h3 className="text-sm font-semibold text-[var(--fp-text)]">{name}</h3>
-      <ol aria-label={`${name} funnel`} className="mt-3 space-y-3">
+      <ol aria-label={name} className="mt-3 space-y-3">
         {rows.map((step, i) => (
           <li key={step.event}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -83,10 +83,10 @@ function FunnelCard({ id, steps }: ProductFunnelSummary["funnels"][number]) {
               />
             </div>
             {i > 0 && (
-              <p className="mt-1 text-[11px] tabular-nums text-[var(--fp-text-muted)]">
-                {step.fromPrevious === null ? "—" : `${step.fromPrevious}% of previous`}
+              <p className="mt-1 text-sm tabular-nums text-[var(--fp-text-muted)]">
+                {step.fromPrevious === null ? "—" : `${step.fromPrevious}% din pasul anterior`}
                 {" · "}
-                {step.fromFirst === null ? "—" : `${step.fromFirst}% of first`}
+                {step.fromFirst === null ? "—" : `${step.fromFirst}% din primul pas`}
               </p>
             )}
           </li>
@@ -126,12 +126,12 @@ export default function AdminProductFunnelPanel() {
     <section aria-labelledby="product-funnel-heading" className="space-y-4">
       <SectionHeader
         id="product-funnel-heading"
-        title="Product funnel"
-        description="What people do in the app. Counts only; visitors are accounts or anonymous browser sessions."
+        title="Pas cu pas"
+        description="Doar numere. Un vizitator este un cont sau cineva neintrat în cont."
         action={
           <SegmentedControl
             mode="toggle"
-            aria-label="Time window"
+            aria-label="Perioada"
             options={WINDOWS}
             value={`${days}` as `${FunnelWindow}`}
             onChange={(v) => setDays(Number(v) as FunnelWindow)}
@@ -147,12 +147,12 @@ export default function AdminProductFunnelPanel() {
         </div>
       )}
 
-      {!loading && error && <ErrorState message={error} onRetry={() => void load(days)} />}
+      {!loading && error && <ErrorState title="Eroare" message={error} onRetry={() => void load(days)} retryLabel="Încearcă din nou" />}
 
       {!loading && !error && isEmpty && (
         <EmptyState
-          title="No events recorded in this window yet"
-          description="Events appear as people use the app. Try a longer window."
+          title="Nimic înregistrat în această perioadă"
+          description="Datele apar pe măsură ce oamenii folosesc aplicația. Alege o perioadă mai lungă."
         />
       )}
 
@@ -167,14 +167,14 @@ export default function AdminProductFunnelPanel() {
           <Card padding="md">
             <table className="w-full text-sm">
               <caption className="pb-2 text-left text-sm font-semibold text-[var(--fp-text)]">
-                All events · last {summary.days} days
+                Toate acțiunile, ultimele {summary.days === 7 ? "7 zile" : `${summary.days} de zile`}
               </caption>
               <thead>
-                <tr className="text-left text-[11px] uppercase tracking-wide text-[var(--fp-text-muted)]">
-                  <th scope="col" className="py-1.5 font-medium">Event</th>
-                  <th scope="col" className="py-1.5 text-right font-medium">Events</th>
-                  <th scope="col" className="py-1.5 text-right font-medium">Visitors</th>
-                  <th scope="col" className="py-1.5 text-right font-medium">Signed in</th>
+                <tr className="text-left text-[var(--fp-text-muted)]">
+                  <th scope="col" className="py-1.5 font-medium">Ce au făcut</th>
+                  <th scope="col" className="py-1.5 text-right font-medium">De câte ori</th>
+                  <th scope="col" className="py-1.5 text-right font-medium">Vizitatori</th>
+                  <th scope="col" className="py-1.5 text-right font-medium">Cu cont</th>
                 </tr>
               </thead>
               <tbody>

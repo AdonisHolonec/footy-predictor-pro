@@ -17,6 +17,6 @@ afterEach(() => cleanup());
 it("shows an access error on a 403, never the server's wording", async () => {
   fetchWithAuth.mockResolvedValue({ ok: false, status: 403, json: async () => ({ error: "Acces interzis: detaliu" }) });
   render(<AdminProductFunnelPanel />);
-  expect(await screen.findByText("You do not have admin access.")).toBeTruthy();
+  expect(await screen.findByText("Este necesar acces de administrator.")).toBeTruthy();
   expect(screen.queryByText(/detaliu/)).toBeNull();
 });
