@@ -147,7 +147,7 @@ describe("GlobalSpecialBetHistory", () => {
     await act(async () => {
       rowButton().click();
     });
-    expect(screen.getByText(/^Peste 7\.5 Cornere/)).toBeTruthy();
+    expect(screen.getByText(/^Peste 7\.5 cornere/)).toBeTruthy();
     // Pre-048 and no fixture loaded: the id is the honest answer.
     expect(screen.getByText("Meci #999001")).toBeTruthy();
 

@@ -103,7 +103,7 @@ export default function MatchListRow({
   // their existing "● 72'" / "FT" slot and accessible name untouched.
   const dayLabel = live || finished ? "" : relativeDayLabel(kickoff, t);
 
-  const pick = formatRecommendedPick(row.recommended?.pick, row.recommended?.family, t, row.recommended);
+  const pick = formatRecommendedPick(row.recommended, row.teams, t);
   const conf = Number(row.recommended?.confidence);
   const hasExactConfidence = Number.isFinite(conf);
   const confidenceLabel = hasExactConfidence
@@ -154,7 +154,7 @@ export default function MatchListRow({
           `${row.teams.home} ${t("common.vs")} ${row.teams.away}`,
           dayLabel ? `${dayLabel}, ${whenLabel}` : whenLabel,
           chances ? chancesSpoken(row.teams, chances, t) : "",
-          `${t("card.topPick")} ${pick.ariaLabel}`,
+          `${t("card.topPick")} ${pick.label}`,
           `${t("match.confidence")} ${confidenceLabel}`,
           `${t("match.odd")} ${oddLabel}`,
           priced ? `${t("price.min")} ${priced.minOdd.toFixed(2)}, ${t(priced.status === "edge" ? "price.edgeShort" : "price.noEdgeShort")}` : "",
@@ -214,13 +214,13 @@ export default function MatchListRow({
             className={`flex min-w-0 flex-1 items-center gap-1 font-bold ${
               settled && !marketFocus ? "text-[var(--fp-text)]" : "text-[var(--fp-accent)]"
             }`}
-            title={marketFocus ? marketFocus.name : pick.ariaLabel}
+            title={marketFocus ? marketFocus.name : pick.label}
           >
             <MarketFamilyIcon
               familyKey={marketFocus ? marketFocus.familyKey : pick.familyKey}
               className="shrink-0 opacity-80"
             />
-            <span className="truncate">{marketFocus ? marketFocus.label : pick.label}</span>
+            <span className="line-clamp-2 min-w-0">{marketFocus ? marketFocus.label : pick.label}</span>
           </span>
           <span
             /* A different fact gets a different name, so nothing can read a

@@ -9,6 +9,7 @@ import { RECORD_DAYS, UPCOMING_DAYS, dayOf } from "./publicPageData.js";
 import {
   CANONICAL_ORIGIN, LANGS, PUBLIC_LEAGUES, ROUTES, brandImagePath, dayPath, leaguePath, matchImagePath, matchPath
 } from "./publicPagePaths.js";
+import { pickSayer, pickWords } from "../pickWords.js";
 import { TEXT } from "./publicPageText.js";
 import { IMAGE_SIZE, TOKENS, esc, scoreText, wholePercents } from "./publicPageFormat.js";
 import { VISUALS_CSS, matchLine, pitch } from "./publicPageVisuals.js";
@@ -169,14 +170,8 @@ ${rows}
 <p class="small muted">${esc(t.match.saved(t.date.full(m.savedAt), Boolean(market)))}</p></section>`;
 }
 
-/** "Over 7.5" alone reads as goals, and "SOT" means nothing to a reader: name the market. */
-function pickText(t, pick) {
-  const half = pick.period === "first_half" ? t.pick.firstHalf : "";
-  const line = /(Over|Under|Peste|Sub)\s+([\d.]+)/.exec(String(pick.pick));
-  if (!line) return (t.pick.plain[pick.pick] || String(pick.pick)) + half;
-  const side = line[1] === "Over" || line[1] === "Peste" ? t.pick.over : t.pick.under;
-  return `${side} ${line[2].replace(".", t.decimal)} ${t.pick.family[pick.family] || t.pick.goals}${half}`;
-}
+/** The pick by name, with the page's own decimal mark. */
+const pickText = (t, m) => pickWords(m.pick, { home: m.home, away: m.away }, pickSayer(t.lang), (line) => String(line).replace(".", t.decimal));
 
 function outcomeSection(t, m) {
   if (m.state !== "final") return "";
@@ -188,7 +183,7 @@ function outcomeSection(t, m) {
   const result = t.match.outcomes[m.pick?.outcome];
   const [was, at] = t.match.pick;
   const pick = result
-    ? `<p>${was} <strong>${esc(pickText(t, m.pick))}</strong> ${at} <span class="num">${dec(t, m.pick.odd)}</span>. <span class="${TONE[m.pick.outcome]}">${result}.</span></p>`
+    ? `<p>${was} <strong>${esc(pickText(t, m))}</strong> ${at} <span class="num">${dec(t, m.pick.odd)}</span>. <span class="${TONE[m.pick.outcome]}">${result}.</span></p>`
     : "";
   return `<section><h2>${t.match.outcome}</h2>${verdict}${pick}<p class="small"><a href="/track-record">${t.match.allPicks}</a></p></section>`;
 }

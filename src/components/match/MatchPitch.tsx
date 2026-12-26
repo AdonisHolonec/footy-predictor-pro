@@ -13,8 +13,8 @@ type Props = {
 };
 
 const SIZE = {
-  card: { box: "h-52", pad: "pt-3.5", top: "text-7xl", number: "text-4xl", shirt: "max-w-[7.75rem]" },
-  hero: { box: "h-[21rem]", pad: "pt-[4.25rem]", top: "text-8xl", number: "text-5xl", shirt: "max-w-[8.75rem]" },
+  card: { box: "h-52", pad: "pt-3.5", top: "text-7xl max-[359px]:text-6xl", number: "text-4xl", shirt: "max-w-[7.75rem]" },
+  hero: { box: "h-[21rem]", pad: "pt-[4.25rem]", top: "text-8xl max-[359px]:text-7xl", number: "text-5xl", shirt: "max-w-[8.75rem]" },
   poster: { box: "h-[24.5rem]", pad: "pt-6", top: "text-9xl", number: "text-5xl", shirt: "max-w-[12.5rem]" }
 } as const;
 
@@ -49,7 +49,7 @@ export default function MatchPitch({ match, size = "card" }: Props) {
           <div
             key={side}
             data-side={side}
-            className={`fp-zone flex min-w-[3.25rem] flex-col items-center justify-between overflow-hidden px-1 pb-3 ${look.pad}`}
+            className={`fp-zone flex min-w-[4rem] flex-col items-center justify-between overflow-hidden px-0.5 pb-3 ${look.pad}`}
             style={{ "--share": shown[side], background: zone.field, color: zone.ink } as CSSProperties}
           >
             <span
@@ -58,6 +58,7 @@ export default function MatchPitch({ match, size = "card" }: Props) {
               }`}
             >
               {shown[side]}
+              <span className="align-top text-[0.4em] leading-none">%</span>
             </span>
             <span className="flex w-full flex-col items-center gap-1.5">
               {side !== "draw" && (

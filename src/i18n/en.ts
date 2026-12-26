@@ -1,3 +1,4 @@
+import { PICK_WORDS } from "../../server-utils/pickWords.js";
 import type { Dict } from "./types";
 
 export const en: Dict = {
@@ -98,9 +99,9 @@ export const en: Dict = {
     inPlayNow: "Playing now",
     filters: "Filters",
     marketFilterTitle: "Highest chance: {label}",
-    marketGgName: "Both teams to score (GG)",
-    marketO15FtName: "Over 1.5 goals, full time",
-    marketO25FtName: "Over 2.5 goals, full time",
+    marketGgName: PICK_WORDS.en.bttsYes,
+    marketO15FtName: "Over 1.5 goals",
+    marketO25FtName: "Over 2.5 goals",
     marketO15FhName: "Over 1.5 goals, first half",
     marketProbability: "chance",
     emptyMarketTitle: "No chance available for {label}",
@@ -114,7 +115,7 @@ export const en: Dict = {
       "Tap Predict to generate picks for the selected dates. Refresh only reloads what is already saved.",
     emptyLiveTitle: "No live matches",
     emptyLiveDesc: "None of today's selected fixtures are currently in play.",
-    matchesSub: "The bar shows the chances, in %: home, draw, away. Below it is our pick, with its confidence and odds.",
+    matchesSub: "The bar shows the chances: home, draw, away. Below it is our pick, with its confidence and odds.",
     notifKickoffTitle: "Kickoff soon",
     notifValueTitle: "The odds beat our minimum",
     matchCount: "{n} matches",
@@ -478,7 +479,7 @@ export const en: Dict = {
     specialBet: "Build ticket · Top signals",
     specialBetLegs: "{n} legs",
     combinedOdd: "combined odd {odd}",
-    marketGgNgg: "BTTS / No BTTS",
+    marketGgNgg: "Both teams score",
     marketOu25: "Over / Under 2.5",
     market1x2: "1X2",
     marketFhGoals: "FH goals",
@@ -514,11 +515,8 @@ export const en: Dict = {
     under25: "Under 2.5",
     over35: "Over 3.5",
     under35: "Under 3.5",
-    bttsYes: "Both teams to score (BTTS)",
-    bttsNo: "Not both (No BTTS)",
-    dc1x: "1 or X",
-    dc12: "1 or 2",
-    dcx2: "X or 2",
+    bttsYes: PICK_WORDS.en.bttsYes,
+    bttsNo: PICK_WORDS.en.bttsNo,
     htGoals: "First-half goals",
     htResult: "Half-time result",
     htOver05: "Over 0.5 goals",
@@ -1235,17 +1233,7 @@ export const en: Dict = {
     onboardingMarketsBody: "Pick one or more — everything else still shows, these just get priority.",
     onboardingMarketsSkipNote: "Leave none selected to see every market."
   },
-  recommendation: {
-    homeWin: "Home Win",
-    awayWin: "Away Win",
-    draw: "Draw",
-    doubleChance: "Double Chance",
-    bttsYes: "Both Teams To Score – Yes",
-    bttsNo: "Both Teams To Score – No",
-    bttsYesShort: "BTTS",
-    bttsNoShort: "No BTTS",
-    correctScore: "Correct Score"
-  },
+  recommendation: PICK_WORDS.en,
   common: {
     loading: "Loading…",
     close: "Close",

@@ -36,7 +36,7 @@ const ro = {
   draw: "Egal",
   confirmed: "confirmat",
   notConfirmed: "neconfirmat",
-  barHint: "Bara arată șansele, în %: gazde, egal, oaspeți.",
+  barHint: "Bara arată șansele: gazde, egal, oaspeți.",
   match: {
     titleBefore: (pair, day) => `${pair}: probabilități 1X2, ${day}`,
     titleAfter: (pair, score) => `${pair} ${score}: ce am estimat și cum a ieșit`,
@@ -69,15 +69,6 @@ const ro = {
     form: "Ultimele 5 meciuri dinainte",
     formLetters: { W: ["V", "victorie"], D: ["E", "egal"], L: ["Î", "înfrângere"] },
     formKey: "V victorie, E egal, Î înfrângere. Cel mai recent e ultimul."
-  },
-  pick: {
-    over: "peste", under: "sub", goals: "goluri", firstHalf: ", prima repriză",
-    family: { Corners: "cornere", Shots: "șuturi", "Shots on Target": "șuturi pe poartă", Cards: "cartonașe" },
-    plain: {
-      1: "victorie gazde", X: "egal", 2: "victorie oaspeți",
-      "1X": "gazdele nu pierd (1X)", X2: "oaspeții nu pierd (X2)", 12: "fără egal (12)",
-      GG: "ambele echipe marchează", NGG: "cel puțin o echipă nu marchează"
-    }
   },
   league: {
     title: (name) => `${name}: probabilități și rezultate`,
@@ -123,7 +114,7 @@ const en = {
   draw: "Draw",
   confirmed: "right",
   notConfirmed: "wrong",
-  barHint: "The bar shows the chances, in %: home, draw, away.",
+  barHint: "The bar shows the chances: home, draw, away.",
   match: {
     titleBefore: (pair, day) => `${pair}: 1X2 probabilities, ${day}`,
     titleAfter: (pair, score) => `${pair} ${score}: what we estimated and how it went`,
@@ -156,15 +147,6 @@ const en = {
     form: "Last 5 matches before this one",
     formLetters: { W: ["W", "win"], D: ["D", "draw"], L: ["L", "loss"] },
     formKey: "W win, D draw, L loss. The latest is last."
-  },
-  pick: {
-    over: "over", under: "under", goals: "goals", firstHalf: ", first half",
-    family: { Corners: "corners", Shots: "shots", "Shots on Target": "shots on target", Cards: "cards" },
-    plain: {
-      1: "home win", X: "draw", 2: "away win",
-      "1X": "home win or draw (1X)", X2: "away win or draw (X2)", 12: "no draw (12)",
-      GG: "both teams to score", NGG: "at least one team not to score"
-    }
   },
   league: {
     title: (name) => `${name}: probabilities and results`,

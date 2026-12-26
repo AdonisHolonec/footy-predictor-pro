@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
-import { MAX_MATCHES, buildAlertEmail, pickWords, selectAlerts } from "../server-utils/alertEmail.js";
+import { MAX_MATCHES, buildAlertEmail, selectAlerts } from "../server-utils/alertEmail.js";
 
 const NOW = Date.parse("2026-12-26T10:00:00Z");
 const row = (over = {}) => ({
@@ -78,18 +78,7 @@ test("names from the feed cannot inject markup or header lines", () => {
 test("the bar disappears when a chance is missing", () => {
   const { html } = buildAlertEmail(select([row({ prob_x: null })]));
   assert.doesNotMatch(html, /Bara arată/);
-});
-
-test("picks read as sentences; an unknown one stays as stored", () => {
-  const words = (recommended_pick, recommended_family, over = {}) =>
-    pickWords(row({ recommended_pick, recommended_family, recommended_book_line: null, ...over }));
-  assert.equal(words("1", "1X2"), "Câștigă Genoa");
-  assert.equal(words("12", "Double Chance"), "Nu se termină egal");
-  assert.equal(words("X2", "Double Chance"), "Udinese nu pierde");
-  assert.equal(words("SOT Under 9.5", "Shots on Target"), "Sub 9.5 șuturi pe poartă");
-  assert.equal(words("Shots Under 27.5", "Shots"), "Sub 27.5 șuturi în total");
-  assert.equal(words("Over 0.5", "Over/Under", { recommended_period: "first_half" }), "Peste 0.5 goluri în prima repriză");
-  assert.equal(words("2-1", "Correct Score"), "2-1");
+  assert.match(buildAlertEmail(select([row()])).html, />40%<\/td>.*>30%<\/td>.*>30%<\/td>/);
 });
 
 /** The endpoint, against an in-memory database and a recorded mail provider. */

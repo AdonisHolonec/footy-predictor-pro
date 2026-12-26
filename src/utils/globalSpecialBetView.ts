@@ -621,9 +621,14 @@ const MARKET_FAMILY: Record<string, string> = {
 };
 
 /** The leg's bet in the reader's language, worded like every other pick in the app. */
-export function legPickLabel(selection: Pick<GlobalSpecialBetSelection, "market" | "selection">, t: TranslateFn): string {
+export function legPickLabel(
+  selection: Pick<GlobalSpecialBetSelection, "market" | "selection">,
+  teams: [string, string] | null,
+  t: TranslateFn
+): string {
   const family = MARKET_FAMILY[String(selection.market).toLowerCase()];
-  return family ? formatRecommendedPick(selection.selection, family, t).label : selection.selection;
+  if (!family) return selection.selection;
+  return formatRecommendedPick({ pick: selection.selection, family }, teams && { home: teams[0], away: teams[1] }, t).label;
 }
 
 /** "Arsenal – Chelsea" as two teams, or null when the stored label is not a plain pair. */

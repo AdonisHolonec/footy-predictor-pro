@@ -49,6 +49,11 @@ describe("match chances", () => {
     expect(screen.getByRole("img").getAttribute("aria-label")).toBe("Blackburn 29%, Egal 26%, Birmingham 45%");
   });
 
+  it("prints every chance with its percent sign", () => {
+    const { container } = show(<MatchPitch match={match(28.6, 26.3, 45.1)} />);
+    expect([...container.querySelectorAll(".fp-zone-number")].map((n) => n.textContent)).toEqual(["29%", "26%", "45%"]);
+  });
+
   it("draws nothing when a chance is missing, never a zero", () => {
     const { container } = show(<><MatchPitch match={match(null, 26, 45)} /><TenMatches match={match(null, 26, 45)} /></>);
     expect(container.innerHTML).toBe("");

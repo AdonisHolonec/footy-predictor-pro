@@ -12,7 +12,7 @@ const MAX_PREDICTIONS = 800;
 
 /** Promoted columns only: bulk reads of raw_payload have exhausted the database before. */
 const COLUMNS =
-  "fixture_id, league_id, league_name, home_team, away_team, kickoff_at, recommended_pick, recommended_family, recommended_period, recommended_book_line, recommended_confidence, recommended_odd, prob_1, prob_x, prob_2";
+  "fixture_id, league_id, league_name, home_team, away_team, kickoff_at, recommended_pick, recommended_family, recommended_period, recommended_scope, recommended_book_line, recommended_confidence, recommended_odd, prob_1, prob_x, prob_2";
 
 async function sendEmail({ to, subject, html, text }) {
   const apiKey = process.env.RESEND_API_KEY;

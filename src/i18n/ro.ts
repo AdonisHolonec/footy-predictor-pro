@@ -1,3 +1,4 @@
+import { PICK_WORDS } from "../../server-utils/pickWords.js";
 import type { Dict } from "./types";
 
 export const ro: Dict = {
@@ -98,9 +99,9 @@ export const ro: Dict = {
     inPlayNow: "Se joacă acum",
     filters: "Filtre",
     marketFilterTitle: "Cele mai mari șanse: {label}",
-    marketGgName: "Ambele marchează (GG)",
-    marketO15FtName: "Peste 1.5 goluri, final",
-    marketO25FtName: "Peste 2.5 goluri, final",
+    marketGgName: PICK_WORDS.ro.bttsYes,
+    marketO15FtName: "Peste 1.5 goluri",
+    marketO25FtName: "Peste 2.5 goluri",
     marketO15FhName: "Peste 1.5 goluri, prima repriză",
     marketProbability: "șansă",
     emptyMarketTitle: "Nicio șansă pentru {label}",
@@ -114,7 +115,7 @@ export const ro: Dict = {
       "Apasă Predict ca să generezi picks pentru zilele selectate. Reîmprospătarea doar reîncarcă ce e deja salvat.",
     emptyLiveTitle: "Niciun meci live",
     emptyLiveDesc: "Niciunul dintre meciurile selectate azi nu este momentan în desfășurare.",
-    matchesSub: "Bara arată șansele, în %: gazde, egal, oaspeți. Sub ea e pickul nostru, cu încrederea și cota.",
+    matchesSub: "Bara arată șansele: gazde, egal, oaspeți. Sub ea e pickul nostru, cu încrederea și cota.",
     notifKickoffTitle: "Start în curând",
     notifValueTitle: "Cota trece de minimul nostru",
     matchCount: "{n} meciuri",
@@ -478,7 +479,7 @@ export const ro: Dict = {
     specialBet: "Construiește bilet · semnale top",
     specialBetLegs: "{n} selecții",
     combinedOdd: "cotă combinată {odd}",
-    marketGgNgg: "GG / NGG",
+    marketGgNgg: "Ambele marchează",
     marketOu25: "Peste / Sub 2.5",
     market1x2: "1X2",
     marketFhGoals: "Goluri FH",
@@ -488,7 +489,7 @@ export const ro: Dict = {
     dcSubtitle: "Două rezultate acoperite într-un singur pick.",
     htSubtitle: "Goluri până la pauză",
     cornersSub: "Câte cornere în total",
-    shotsSub: "Șuturi la poartă",
+    shotsSub: "Șuturi pe poartă",
     shotsTotalTitle: "Total șuturi",
     shotsTotalSub: "Pe poartă și pe lângă",
     cardsSub: "Cartonașe galbene + roșii",
@@ -514,11 +515,8 @@ export const ro: Dict = {
     under25: "Sub 2.5",
     over35: "Peste 3.5",
     under35: "Sub 3.5",
-    bttsYes: "Ambele marchează (GG)",
-    bttsNo: "Nu ambele (NGG)",
-    dc1x: "1 sau X",
-    dc12: "1 sau 2",
-    dcx2: "X sau 2",
+    bttsYes: PICK_WORDS.ro.bttsYes,
+    bttsNo: PICK_WORDS.ro.bttsNo,
     htGoals: "Goluri în prima repriză",
     htResult: "Rezultat la pauză",
     htOver05: "Peste 0.5 goluri",
@@ -1231,17 +1229,7 @@ export const ro: Dict = {
     onboardingMarketsBody: "Alege una sau mai multe piețe — restul rămân disponibile, doar le dăm prioritate acestora.",
     onboardingMarketsSkipNote: "Fără nicio selecție, vezi toate piețele."
   },
-  recommendation: {
-    homeWin: "Victorie Gazde",
-    awayWin: "Victorie Oaspeți",
-    draw: "Egal",
-    doubleChance: "Șansă Dublă",
-    bttsYes: "Ambele Echipe Marchează – Da",
-    bttsNo: "Ambele Echipe Marchează – Nu",
-    bttsYesShort: "GG",
-    bttsNoShort: "NGG",
-    correctScore: "Scor Exact"
-  },
+  recommendation: PICK_WORDS.ro,
   common: {
     loading: "Se încarcă…",
     close: "Închide",
