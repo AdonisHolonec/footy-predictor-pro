@@ -1,6 +1,7 @@
 import type { PredictionRow } from "../types";
 import { pickCounts } from "../../server-utils/pickWords.js";
 import { cardsFromCounts } from "../../server-utils/fixtureCardTotals.js";
+import { isClosedWithoutResult } from "../../server-utils/unsettledVerdict.js";
 import { isFixtureInPlay } from "./appUtils";
 import { isFinalMatchStatus, officialTotalFor } from "./cardMarketOutcome";
 
@@ -8,7 +9,7 @@ type Counted = NonNullable<ReturnType<typeof pickCounts>>;
 type MarketTotals = PredictionRow["marketResults"];
 
 /** How much of what the pick counts has happened: so far, or in the whole match. */
-export type PickActual = { total: number; final: boolean };
+export type PickActual = { total: number | string; final: boolean };
 
 const both = (home: number | null | undefined, away: number | null | undefined) =>
   home == null || away == null ? null : home + away;
@@ -53,8 +54,19 @@ export function pickActual(row: PredictionRow, finalTotals?: MarketTotals | null
   return total == null || !Number.isFinite(Number(total)) ? null : { total: Number(total), final };
 }
 
-/** A finished match whose recommendation still has no count to show. */
+/**
+ * The same for a ticket leg, where no score stands beside the pick: a pick on the result
+ * is answered by the score. A count nobody published is never replaced by the score.
+ */
+export function legActual(row: PredictionRow): PickActual | null {
+  if (pickCounts(row.recommended?.pick, row.recommended?.family)) return pickActual(row);
+  const final = isFinalMatchStatus(row.status);
+  if ((!final && !isFixtureInPlay(row.status)) || row.score?.home == null || row.score.away == null) return null;
+  return { total: `${row.score.home}–${row.score.away}`, final };
+}
+
+/** A finished match whose recommendation still has no count to show, while one may still come. */
 export function isMissingFinalCount(row: PredictionRow): boolean {
   const counted = pickCounts(row.recommended?.pick, row.recommended?.family);
-  return Boolean(counted) && counted !== "goals" && isFinalMatchStatus(row.status) && !pickActual(row);
+  return Boolean(counted) && counted !== "goals" && isFinalMatchStatus(row.status) && !pickActual(row) && !isClosedWithoutResult(row);
 }

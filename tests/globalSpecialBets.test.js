@@ -729,8 +729,9 @@ test("an RPC that reports failure is surfaced, not silently swallowed", async ()
 
 // ── reading ───────────────────────────────────────────────────────────────
 
-test("listing reads the snapshot and never touches predictions or the engine", async () => {
+test("listing returns the snapshot as stored, with the match result beside it", async () => {
   const supabase = fakeSupabase({
+    historyRows: [{ fixture_id: 1, match_status: "FT", score_home: 2, score_away: 1, corners_total: 12 }],
     bets: [{ id: "bet-1", user_id: USER, variant: 3 }],
     selections: [
       { special_bet_id: "bet-1", fixture_id: 1, odds: 1.8 },
@@ -743,11 +744,14 @@ test("listing reads the snapshot and never touches predictions or the engine", a
   assert.equal(bets.length, 1);
   assert.equal(bets[0].selections.length, 2);
   assert.equal(bets[0].selections[0].odds, 1.8, "stored odds are returned verbatim");
-  assert.ok(
-    !supabase.calls.from.includes("predictions_history"),
-    "GET must not read predictions — that would be recomputation"
-  );
-  assert.deepEqual(supabase.calls.from, ["special_bets", "special_bet_selections"]);
+  // One read for the results of every leg, and it adds a field: nothing stored is recomputed.
+  assert.deepEqual(supabase.calls.from, ["special_bets", "special_bet_selections", "predictions_history"]);
+  assert.deepEqual(bets[0].selections[0].result, {
+    status: "FT",
+    score: { home: 2, away: 1 },
+    marketTotals: { cornersTotal: 12 }
+  });
+  assert.equal(bets[0].selections[1].result, null, "an unknown match has no result, not an empty one");
 });
 
 test("listing is always scoped to the calling user", async () => {

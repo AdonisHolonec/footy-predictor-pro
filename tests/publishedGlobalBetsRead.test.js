@@ -222,14 +222,15 @@ test("selections come from the stored snapshot, in one keyed query", async () =>
     bets[1].selections.map((s) => s.fixture_id),
     [902]
   );
-  // Two queries for two tickets — never one per ticket.
-  assert.equal(supabase.log.queries.length, 2);
+  // Three queries for two tickets — never one per ticket: tickets, legs, match results.
+  assert.equal(supabase.log.queries.length, 3);
   assert.equal(supabase.log.queries[1].ins.special_bet_id.length, 2);
-  // Never predictions_history: the snapshot is authoritative.
-  assert.equal(
-    supabase.log.queries.some((q) => q.table === "predictions_history"),
-    false
-  );
+  // The snapshot is authoritative: from predictions_history only what happened in the match
+  // is read, never a prediction and never the document.
+  const results = supabase.log.queries[2];
+  assert.equal(results.table, "predictions_history");
+  assert.deepEqual(results.ins.fixture_id, [901, 902]);
+  assert.doesNotMatch(results.select, /raw_payload|recommended|prob|odd|validation/);
 });
 
 test("no tickets yields an empty list rather than an error", async () => {

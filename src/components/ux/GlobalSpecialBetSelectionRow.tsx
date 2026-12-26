@@ -16,6 +16,8 @@ import {
   teamsOfLabel,
   type FixtureLabel
 } from "../../utils/globalSpecialBetView";
+import PickCount from "../match/PickCount";
+import type { PickActual } from "../../utils/pickActual";
 import type { GlobalSpecialBetSelection } from "../../types/globalSpecialBet";
 
 type Props = {
@@ -36,6 +38,8 @@ type Props = {
    * it: "În așteptare" is what every pending leg reads, kicked off or not.
    */
   underway?: boolean;
+  /** What the pick is about, as it stands now or as it ended. */
+  actual?: PickActual | null;
 };
 
 /**
@@ -49,7 +53,8 @@ export default function GlobalSpecialBetSelectionRow({
   selection,
   fixtureIndex,
   deciding = false,
-  underway = false
+  underway = false,
+  actual = null
 }: Props) {
   const { t, locale } = useLocale();
 
@@ -106,9 +111,10 @@ export default function GlobalSpecialBetSelectionRow({
           label={t(statusLabelKey(selection.status))}
         />
       </div>
-      <p className="mt-2 flex items-center gap-1.5 text-base font-bold text-[var(--fp-accent)]">
+      <p className="mt-2 flex flex-wrap items-center gap-1.5 text-base font-bold text-[var(--fp-accent)]">
         <MarketFamilyIcon familyKey={marketIconKey(selection.market)} className="shrink-0" />
         {legPickLabel(selection, teams, t)}
+        {actual && <PickCount actual={actual} />}
       </p>
       {/* Probability leads: it is what the leg was ranked on. The rest is context. */}
       <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm">

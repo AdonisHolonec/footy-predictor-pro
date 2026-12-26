@@ -611,7 +611,8 @@ export function legOutcome(status: string): SettlementOutcome {
   return status === "void" ? "push" : "pending";
 }
 
-const MARKET_FAMILY: Record<string, string> = {
+/** The app's family name for a ticket market. */
+export const MARKET_FAMILY: Record<string, string> = {
   ou: "Over/Under",
   corners: "Corners",
   shots: "Shots",

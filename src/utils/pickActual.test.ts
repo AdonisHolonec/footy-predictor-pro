@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PredictionRow } from "../types";
-import { isMissingFinalCount, pickActual } from "./pickActual";
+import { isMissingFinalCount, legActual, pickActual } from "./pickActual";
 
 const side = (o = {}) => ({ possession: 50, shotsTotal: 6, shotsOnTarget: 2, corners: 3, yellowCards: 1, redCards: null, ...o });
 const live = (home = {}, away = {}) => ({ momentum: { raw: { home: side(home), away: side(away) } } });
@@ -42,5 +42,14 @@ describe("the count behind a recommendation", () => {
     expect(isMissingFinalCount(row("Over 11.5", "Corners", { status: "FT" }))).toBe(true);
     expect(isMissingFinalCount(row("Over 11.5", "Corners", { status: "FT", marketResults: { cornersTotal: 9 } }))).toBe(false);
     expect(isMissingFinalCount(row("1X", "Double Chance", { status: "FT" }))).toBe(false);
+    // Days later nobody is going to publish it: stop asking.
+    expect(isMissingFinalCount(row("Over 11.5", "Corners", { status: "FT", kickoff: "2026-08-01T18:00:00Z" }))).toBe(false);
+  });
+
+  it("on a ticket, a pick on the result is answered by the score, a missing count is not", () => {
+    expect(legActual(row("1X", "Double Chance", { score: { home: 1, away: 0 } }))).toEqual({ total: "1–0", final: false });
+    expect(legActual(row("GG", "BTTS", { status: "FT", score: { home: 2, away: 1 } }))).toEqual({ total: "2–1", final: true });
+    expect(legActual(row("1X", "Double Chance", { status: "NS", score: { home: 0, away: 0 } }))).toBeNull();
+    expect(legActual(row("Over 11.5", "Corners"))).toBeNull();
   });
 });
