@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 
 /**
  * The activity indicator and the admin list.
@@ -25,7 +25,7 @@ vi.mock("../../services/presenceService", () => ({
 }));
 
 const { default: ActivityIndicator } = await import("./ActivityIndicator");
-const { default: AdminOnlineUsers } = await import("./AdminOnlineUsers");
+const { useAdminPresence } = await import("../../hooks/useAdminPresence");
 const { default: ConsumerShell } = await import("../ux/ConsumerShell");
 
 beforeEach(() => {
@@ -192,53 +192,25 @@ describe("mobile placement", () => {
   });
 });
 
-describe("AdminOnlineUsers", () => {
-  const PAYLOAD = {
-    onlineCount: 2,
-    accessesToday: 74,
-    users: [
-      {
-        userId: "u-1",
-        displayName: "MariaP",
-        name: "MariaP",
-        email: "maria@example.com",
-        onlineSince: "2026-01-01T11:42:00.000Z"
-      },
-      {
-        // display_name unset: the row must print the email instead of a uuid.
-        userId: "u-2",
-        displayName: null,
-        name: "andrei@example.com",
-        email: "andrei@example.com",
-        onlineSince: null
-      }
-    ]
-  };
+describe("useAdminPresence", () => {
+  const PAYLOAD = { onlineCount: 2, accessesToday: 74, users: [] };
 
-  it("shows both KPIs and the nominal list", async () => {
-    fetchAdminActivity.mockResolvedValue(PAYLOAD);
-    render(<AdminOnlineUsers enabled />);
-
-    expect((await screen.findByTestId("admin-online-count")).textContent).toBe("2");
-    expect(screen.getByTestId("admin-accesses-today").textContent).toBe("74");
-    expect(await screen.findByText("MariaP")).toBeTruthy();
-    expect(screen.getAllByText("andrei@example.com").length).toBeGreaterThan(0);
-  });
-
-  it("renders nothing and requests nothing when disabled", () => {
-    render(<AdminOnlineUsers enabled={false} />);
-    expect(screen.queryByTestId("admin-online-users")).toBeNull();
+  it("requests nothing when disabled", () => {
+    const { result } = renderHook(() => useAdminPresence(false));
+    expect(result.current.data).toBeNull();
     expect(fetchAdminActivity).not.toHaveBeenCalled();
   });
 
-  it("keeps the previous list when a refresh fails rather than emptying it", async () => {
-    fetchAdminActivity.mockRejectedValue(new Error("403"));
-    render(<AdminOnlineUsers enabled />);
+  it("carries both numbers", async () => {
+    fetchAdminActivity.mockResolvedValue(PAYLOAD);
+    const { result } = renderHook(() => useAdminPresence(true));
+    await waitFor(() => expect(result.current.data).toEqual(PAYLOAD));
+  });
 
-    // A refused or dropped request is not evidence that everybody left, so the
-    // panel must not assert "nobody online" on the strength of an error.
-    await waitFor(() => expect(fetchAdminActivity).toHaveBeenCalled());
-    expect(screen.queryByText("Niciun utilizator online.")).toBeNull();
-    expect(screen.getByTestId("admin-online-count").textContent).toBe("—");
+  it("says a read failed instead of answering that nobody is online", async () => {
+    fetchAdminActivity.mockRejectedValue(new Error("403"));
+    const { result } = renderHook(() => useAdminPresence(true));
+    await waitFor(() => expect(result.current.failed).toBe(true));
+    expect(result.current.data).toBeNull();
   });
 });

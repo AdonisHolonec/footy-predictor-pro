@@ -9,13 +9,7 @@ import MyTicketsPanel from "./MyTicketsPanel";
 /**
  * The one way into Support and Feedback, for every authenticated surface.
  *
- * This app has two authenticated UI trees — RootRouter sends admins to App.tsx
- * and everyone else to UserDashboard — and the first Support UI was mounted in
- * only one of them, so the people who own the product could not see the feature
- * they shipped. The fix is not a second copy: it is one component that both
- * trees mount.
- *
- * It therefore knows nothing about roles, dashboards or routes. It owns the two
+ * It knows nothing about roles, dashboards or routes. It owns the two
  * dialogs and the state that opens them, and it renders in whichever shape the
  * host has room for. Anything role-shaped belongs to the caller.
  *

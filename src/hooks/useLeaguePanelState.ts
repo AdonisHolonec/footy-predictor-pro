@@ -10,20 +10,11 @@ export function isCompactViewport() {
 
 type LeaguePanelStateOptions = {
   /**
-   * Whether the panel starts open. The two surfaces that render LeaguePanel
-   * mean DIFFERENT things by "open", so neither may inherit a default:
-   *
-   * - the admin sidebar (App/useAppController) docks the panel in a column and
-   *   uses this as DISCLOSURE state — expanded on desktop, collapsed where
-   *   there is no room, hence `isDesktopViewport()`;
-   * - the consumer workspace (UserDashboard) renders it through the modal
-   *   Overlay, where "open" means an actual dialog with `#root` inert,
-   *   aria-hidden, scroll locked and focus trapped. A modal nobody asked for
-   *   is never correct, so it starts CLOSED and opens only from the
-   *   "Selectează ligi" trigger.
-   *
-   * Seeding both from the viewport is what auto-opened the consumer drawer on
-   * every desktop mount and left the workspace unreachable behind it.
+   * Whether the panel starts open. The workspace renders it through the modal
+   * Overlay, where "open" means an actual dialog with `#root` inert, scroll
+   * locked and focus trapped. A modal nobody asked for is never correct, so it
+   * starts CLOSED. Seeding it from the viewport once auto-opened it on every
+   * desktop mount and left the workspace unreachable behind it.
    */
   initialOpen?: boolean;
 };
