@@ -69,8 +69,8 @@ function ChartCard({
   return (
     <div className={`rounded-xl border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-3 sm:p-4 ${className}`}>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-text)]">{title}</h4>
-        {subtitle ? <span className="font-mono text-[10px] text-[var(--fp-text-muted)]">{subtitle}</span> : null}
+        <h4 className="text-sm font-semibold text-[var(--fp-text)]">{title}</h4>
+        {subtitle ? <span className="text-sm text-[var(--fp-text-muted)]">{subtitle}</span> : null}
       </div>
       {children}
     </div>
@@ -88,23 +88,23 @@ function RankList({
 }) {
   return (
     <div className="rounded-xl border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-3 sm:p-4">
-      <h4 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-text)]">{title}</h4>
+      <h4 className="mb-2 text-sm font-semibold text-[var(--fp-text)]">{title}</h4>
       <ul className="space-y-1.5">
         {(rows || []).length === 0 ? (
-          <li className="font-mono text-[11px] text-[var(--fp-text-muted)]">Insufficient sample</li>
+          <li className="text-sm text-[var(--fp-text-muted)]">Prea puține rezultate</li>
         ) : (
           rows.map((r, i) => (
             <li
               key={`${r.key}-${i}`}
               className="flex items-center justify-between gap-2 rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2.5 py-1.5"
             >
-              <span className="truncate font-mono text-[11px] text-[var(--fp-text)]">
+              <span className="truncate text-sm text-[var(--fp-text)]">
                 <span className="mr-1.5 text-[var(--fp-text-muted)]">{i + 1}.</span>
                 {r.key}
               </span>
               <span
-                className={`shrink-0 font-mono text-[11px] tabular-nums ${
-                  mode === "best" ? "text-[var(--fp-success)]" : "text-[var(--fp-danger)]"
+                className={`shrink-0 text-sm tabular-nums ${
+ mode === "best" ? "text-[var(--fp-success)]" : "text-[var(--fp-danger)]"
                 }`}
               >
                 {r.roi >= 0 ? "+" : ""}
@@ -147,7 +147,7 @@ export default function EnterpriseDashboard({
       setReport(data);
     } catch (err) {
       setReport(null);
-      setError(err instanceof Error ? err.message : "Failed to load dashboard");
+      setError(err instanceof Error ? err.message : "Nu am putut încărca rezultatele.");
     } finally {
       setLoading(false);
     }
@@ -176,20 +176,13 @@ export default function EnterpriseDashboard({
   return (
     <div className="mt-4 overflow-hidden rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] shadow-fp-sm sm:mt-5">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--fp-border)] px-3.5 py-3 sm:px-5">
-        <div>
-          <h3 className="font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-accent)]">
-            Enterprise Dashboard
-          </h3>
-          <p className="mt-1 font-display text-sm font-semibold text-[var(--fp-text)] sm:text-base">
-            Accuracy · value · markets · API &amp; cache
-          </p>
-        </div>
+        <p className="text-base font-semibold text-[var(--fp-text)]">Rezultatele modelului</p>
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { key: "7d" as const, label: "7D" },
-              { key: "30d" as const, label: "30D" },
-              { key: "season" as const, label: "Season" }
+              { key: "7d" as const, label: "7 zile" },
+              { key: "30d" as const, label: "30 de zile" },
+              { key: "season" as const, label: "Tot sezonul" }
             ] as const
           ).map((p) => (
             <FilterChip
@@ -201,68 +194,67 @@ export default function EnterpriseDashboard({
               </FilterChip>
           ))}
           <Button variant="primary" size="sm" loading={loading} onClick={() => void refresh()}>
-            Refresh
+            Reîncarcă
           </Button>
         </div>
       </div>
 
       {error ? (
-        <div className="mx-4 mt-3 rounded-lg border border-fp-danger/30 bg-fp-danger/10 px-3 py-2 font-mono text-[11px] text-[var(--fp-danger)] sm:mx-5">
+        <div className="mx-4 mt-3 rounded-lg border border-fp-danger/30 bg-fp-danger/10 px-3 py-2 text-sm text-[var(--fp-danger)] sm:mx-5">
           {error}
         </div>
       ) : null}
 
       {/* Core KPI widgets — responsive 2 → 7 cols */}
       <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7">
-        <StatTile label="Prediction Accuracy" value={`${dash.predictionAccuracy.toFixed(1)}%`} hint="Settled picks" />
-        <StatTile label="ROI" value={`${dash.roi.toFixed(2)}%`} tone={pnlTone(dash.roi)} />
-        <StatTile label="Yield" value={`${dash.yield.toFixed(2)}%`} tone={pnlTone(dash.yield)} />
-        <StatTile label="Hit Rate" value={`${hitRate.toFixed(1)}%`} hint={`${dash.settled ?? 0} settled`} />
-        <StatTile label="Average Odds" value={avgOdds > 0 ? avgOdds.toFixed(2) : "—"} hint="Decimal" />
+        <StatTile label="Randament" value={`${dash.roi.toFixed(2)}%`} tone={pnlTone(dash.roi)} />
+        <StatTile label="Câștig pe miză" value={`${dash.yield.toFixed(2)}%`} tone={pnlTone(dash.yield)} />
+        <StatTile label="Cât nimerim" value={`${hitRate.toFixed(1)}%`} hint={`din ${dash.settled ?? 0} verificate`} />
+        <StatTile label="Cotă medie" value={avgOdds > 0 ? avgOdds.toFixed(2) : "—"} />
         <StatTile
-          label="Expected Value"
+          label="Avantaj estimat"
           value={ev !== 0 ? `${ev >= 0 ? "+" : ""}${ev.toFixed(2)}%` : "—"}
           tone={pnlTone(ev)}
-          hint="Mean EV"
+          hint="În medie"
         />
         <StatTile
-          label="Calls Remaining"
+          label="Apeluri API rămase"
           value={usageLimit > 0 ? String(callsRemaining) : "—"}
           hint={usageLimit > 0 ? `${formatApiUsage(usageCount, usageLimit)} · ${usagePct.toFixed(0)}%` : undefined}
           tone={usageLimit <= 0 ? "neutral" : callsRemaining <= Math.max(5, usageLimit * 0.1) ? "danger" : callsRemaining <= usageLimit * 0.3 ? "warning" : "success"}
         />
         <StatTile
-          label="Cache Hit Ratio"
+          label="Date luate din memorie"
           value={formatCacheRatio(cacheRatio)}
           hint={
             cache
-              ? `${cache.hits} hits · ${cache.misses} misses`
+              ? `${cache.hits} din ${cache.hits + cache.misses} cereri`
               : onLoadUsage
-                ? "Load usage to populate"
-                : "No cache stats"
+                ? "Se încarcă"
+                : "Fără date"
           }
           tone={cacheRatio != null && cacheRatio >= 0.5 ? "success" : cacheRatio != null && cacheRatio < 0.2 ? "warning" : "neutral"}
         />
         <StatTile
-          label="League Performance"
+          label="Liga cu cele mai multe"
           value={dash.leaguePerformance[0] ? dash.leaguePerformance[0].key : "—"}
           hint={
             dash.leaguePerformance[0]
-              ? `ROI ${dash.leaguePerformance[0].roi.toFixed(1)}% · Hit ${dash.leaguePerformance[0].hitRate.toFixed(0)}%`
-              : "No leagues yet"
+              ? `Randament ${dash.leaguePerformance[0].roi.toFixed(1)}% · nimerite ${dash.leaguePerformance[0].hitRate.toFixed(0)}%`
+              : "Nicio ligă încă"
           }
         />
         <StatTile
-          label="Market Performance"
-          value={dash.marketPerformance[0] ? `Mkt ${dash.marketPerformance[0].key}` : "—"}
+          label="Tipul cel mai folosit"
+          value={dash.marketPerformance[0] ? dash.marketPerformance[0].key : "—"}
           hint={
             dash.marketPerformance[0]
-              ? `ROI ${dash.marketPerformance[0].roi.toFixed(1)}% · Hit ${dash.marketPerformance[0].hitRate.toFixed(0)}%`
-              : "No markets yet"
+              ? `Randament ${dash.marketPerformance[0].roi.toFixed(1)}% · nimerite ${dash.marketPerformance[0].hitRate.toFixed(0)}%`
+              : "Nimic încă"
           }
         />
         <StatTile
-          label="Confidence Distribution"
+          label="Încrederea cea mai des dată"
           value={
             dash.confidenceDistribution.length
               ? dash.confidenceDistribution.reduce((a, b) => (a.count >= b.count ? a : b)).bucket
@@ -270,32 +262,32 @@ export default function EnterpriseDashboard({
           }
           hint={
             dash.confidenceDistribution.length
-              ? `Peak bucket · ${dash.confidenceDistribution.reduce((s, b) => s + b.count, 0)} bets`
-              : "No confidence data"
+              ? `din ${dash.confidenceDistribution.reduce((s, b) => s + b.count, 0)} pronosticuri`
+              : "Fără date"
           }
         />
         <StatTile
-          label="Prediction Distribution"
+          label="Pronosticul cel mai des dat"
           value={predDist[0] ? predDist[0].key : "—"}
-          hint={predDist[0] ? `${predDist[0].pct.toFixed(0)}% of picks · n=${predDist[0].count}` : "No pick mix yet"}
+          hint={predDist[0] ? `${predDist[0].pct.toFixed(0)}% din pronosticuri` : "Fără date"}
         />
         <StatTile
-          label="Best Markets"
+          label="Tipul cel mai bun"
           value={bestMarkets[0] ? bestMarkets[0].key : "—"}
           hint={
             bestMarkets[0]
-              ? `ROI ${bestMarkets[0].roi >= 0 ? "+" : ""}${bestMarkets[0].roi.toFixed(1)}%`
-              : "Need ≥2 settled"
+              ? `Randament ${bestMarkets[0].roi >= 0 ? "+" : ""}${bestMarkets[0].roi.toFixed(1)}%`
+              : "Prea puține rezultate"
           }
           tone={bestMarkets[0] ? pnlTone(bestMarkets[0].roi) : "neutral"}
         />
         <StatTile
-          label="Worst Markets"
+          label="Tipul cel mai slab"
           value={worstMarkets[0] ? worstMarkets[0].key : "—"}
           hint={
             worstMarkets[0]
-              ? `ROI ${worstMarkets[0].roi >= 0 ? "+" : ""}${worstMarkets[0].roi.toFixed(1)}%`
-              : "Need ≥2 settled"
+              ? `Randament ${worstMarkets[0].roi >= 0 ? "+" : ""}${worstMarkets[0].roi.toFixed(1)}%`
+              : "Prea puține rezultate"
           }
           tone={worstMarkets[0] ? pnlTone(worstMarkets[0].roi) : "neutral"}
         />
@@ -303,59 +295,59 @@ export default function EnterpriseDashboard({
 
       {/* Charts: Line · Radar · Pie */}
       <div className="grid grid-cols-1 gap-3 px-4 pb-3 sm:px-5 lg:grid-cols-2 xl:grid-cols-3">
-        <ChartCard title="Equity Curve" subtitle="Equity + hit rate">
+        <ChartCard title="Evoluția în timp" subtitle="Câștig și cât nimerim">
           <ProfitLineChart data={dash.profitLine} />
         </ChartCard>
-        <ChartCard title="Model Profile" subtitle="Multi-metric profile">
+        <ChartCard title="Profilul modelului">
           <PerformanceRadarChart data={dash.radar} />
         </ChartCard>
-        <ChartCard title="Settled Market Share" subtitle="Market settled share">
+        <ChartCard title="Verificate pe tipuri">
           <MarketPieChart data={dash.marketPerformance} />
         </ChartCard>
       </div>
 
       {/* Charts: Bar · Confidence · Prediction pie */}
       <div className="grid grid-cols-1 gap-3 px-4 pb-3 sm:px-5 md:grid-cols-2 xl:grid-cols-3">
-        <ChartCard title="Bar · League ROI" subtitle="Performance">
+        <ChartCard title="Randament pe ligi">
           <LeagueBarChart data={dash.leaguePerformance} valueKey="roi" />
         </ChartCard>
-        <ChartCard title="Bar · Accuracy by market" subtitle="Hit rate">
+        <ChartCard title="Cât nimerim pe tipuri">
           <LeagueBarChart
             data={dash.accuracyByMarket.map((r) => ({ key: r.key, hitRate: r.hitRate, roi: r.hitRate }))}
             valueKey="hitRate"
           />
         </ChartCard>
-        <ChartCard title="Bar · Accuracy by league" subtitle="Hit rate">
+        <ChartCard title="Cât nimerim pe ligi">
           <LeagueBarChart
             data={dash.accuracyByLeague.map((r) => ({ key: r.key, hitRate: r.hitRate, roi: r.hitRate }))}
             valueKey="hitRate"
           />
         </ChartCard>
-        <ChartCard title="Confidence distribution" subtitle="Volume + hit by band">
+        <ChartCard title="Pe nivel de încredere" subtitle="Câte și cât nimerim">
           <ConfidenceAreaChart data={dash.confidenceDistribution} />
         </ChartCard>
-        <ChartCard title="Pie · Prediction distribution" subtitle="Pick mix">
+        <ChartCard title="Ce pronosticuri dăm">
           {predDist.length ? (
             <PredictionDistributionPie data={predDist} />
           ) : (
-            <div className="flex h-52 items-center justify-center font-mono text-[11px] text-[var(--fp-text-muted)] sm:h-60">
-              No prediction mix yet
+            <div className="flex h-52 items-center justify-center text-sm text-[var(--fp-text-muted)] sm:h-60">
+              Fără date
             </div>
           )}
         </ChartCard>
-        <ChartCard title="Bar · API usage" subtitle="Calls vs limit">
+        <ChartCard title="Consum API" subtitle="Apeluri față de cotă">
           {usageHistory.length ? (
             <ApiUsageBarChart history={usageHistory} />
           ) : (
-            <div className="flex h-52 flex-col items-center justify-center gap-2 font-mono text-[11px] text-[var(--fp-text-muted)] sm:h-60">
-              <span>Usage history not loaded</span>
+            <div className="flex h-52 flex-col items-center justify-center gap-2 text-sm text-[var(--fp-text-muted)] sm:h-60">
+              <span>Consumul nu s-a încărcat</span>
               {onLoadUsage ? (
                 <button
                   type="button"
                   onClick={() => onLoadUsage()}
-                  className="rounded-md border border-[var(--fp-border)] px-3 py-1 text-[10px] uppercase tracking-wide text-[var(--fp-text)] hover:bg-[var(--fp-bg-muted)]"
+                  className="rounded-md border border-[var(--fp-border)] px-3 py-1 text-sm text-[var(--fp-text)] hover:bg-[var(--fp-bg-muted)]"
                 >
-                  Load API usage
+                  Încarcă consumul
                 </button>
               ) : null}
             </div>
@@ -365,13 +357,13 @@ export default function EnterpriseDashboard({
 
       {/* Heatmap + ranks */}
       <div className="grid grid-cols-1 gap-3 px-4 pb-4 sm:px-5 lg:grid-cols-2 xl:grid-cols-4">
-        <ChartCard title="League × Market Accuracy" subtitle="League × market" className="lg:col-span-2 xl:col-span-2">
+        <ChartCard title="Cât nimerim, pe ligi și tipuri" className="lg:col-span-2 xl:col-span-2">
           <LeagueMarketHeatmap data={dash.heatmap} />
         </ChartCard>
-        <RankList title="Best Markets" rows={bestMarkets} mode="best" />
-        <RankList title="Worst Markets" rows={worstMarkets} mode="worst" />
-        <RankList title="Best leagues" rows={dash.bestLeagues} mode="best" />
-        <RankList title="Worst leagues" rows={dash.worstLeagues} mode="worst" />
+        <RankList title="Cele mai bune tipuri" rows={bestMarkets} mode="best" />
+        <RankList title="Cele mai slabe tipuri" rows={worstMarkets} mode="worst" />
+        <RankList title="Cele mai bune ligi" rows={dash.bestLeagues} mode="best" />
+        <RankList title="Cele mai slabe ligi" rows={dash.worstLeagues} mode="worst" />
       </div>
     </div>
   );

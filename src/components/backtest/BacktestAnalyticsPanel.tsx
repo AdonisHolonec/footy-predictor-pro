@@ -79,7 +79,7 @@ export default function BacktestAnalyticsPanel() {
       setReport(data);
     } catch (err) {
       setReport(null);
-      setError(err instanceof Error ? err.message : "Failed to load backtest analytics");
+      setError(err instanceof Error ? err.message : "Nu am putut încărca testul.");
     } finally {
       setLoading(false);
     }
@@ -105,7 +105,7 @@ export default function BacktestAnalyticsPanel() {
     const res = await fetchAnalyticsExport(filters, "csv");
     const text = await res.text();
     if (!res.ok) {
-      let message = "CSV export failed";
+      let message = "Nu am putut descărca fișierul.";
       try {
         message = (JSON.parse(text) as { error?: string })?.error || message;
       } catch {
@@ -120,31 +120,24 @@ export default function BacktestAnalyticsPanel() {
   return (
     <div className="mt-4 overflow-hidden rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] shadow-fp-sm sm:mt-5">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--fp-border)] px-3.5 py-3 sm:px-5">
-        <div>
-          <h3 className="font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-accent)]">
-            Backtest Lab
-          </h3>
-          <p className="mt-1 font-display text-sm font-semibold text-[var(--fp-text)] sm:text-base">
-            Value-bet analytics · filters · curves · export
-          </p>
-        </div>
+        <p className="text-base font-semibold text-[var(--fp-text)]">Doar pronosticurile cu cotă bună</p>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => void exportCsv()}
-            className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-text)] hover:bg-[var(--fp-bg-card)]"
+            className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-1.5 text-sm font-semibold text-[var(--fp-text)] hover:bg-[var(--fp-bg-card)]"
           >
-            Export CSV
+            Descarcă CSV
           </button>
           <button
             type="button"
             onClick={() => void exportJson()}
-            className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--fp-text)] hover:bg-[var(--fp-bg-card)]"
+            className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-3 py-1.5 text-sm font-semibold text-[var(--fp-text)] hover:bg-[var(--fp-bg-card)]"
           >
-            Export JSON
+            Descarcă JSON
           </button>
           <Button variant="primary" size="sm" loading={loading} onClick={() => void refresh()}>
-            Refresh
+            Reîncarcă
           </Button>
         </div>
       </div>
@@ -154,9 +147,9 @@ export default function BacktestAnalyticsPanel() {
         <div className="flex flex-wrap gap-1.5">
           {(
             [
-              { key: "7d" as const, label: "7 days" },
-              { key: "30d" as const, label: "30 days" },
-              { key: "season" as const, label: "Season" }
+              { key: "7d" as const, label: "7 zile" },
+              { key: "30d" as const, label: "30 de zile" },
+              { key: "season" as const, label: "Tot sezonul" }
             ] as const
           ).map((p) => (
             <FilterChip
@@ -170,27 +163,27 @@ export default function BacktestAnalyticsPanel() {
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          <FilterField label="League">
+          <FilterField label="Ligă">
             <select
               value={leagueId}
               onChange={(e) => setLeagueId(e.target.value)}
-              className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 font-mono text-[11px] text-[var(--fp-text)]"
+              className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 text-sm text-[var(--fp-text)]"
             >
-              <option value="">All leagues</option>
+              <option value="">Toate ligile</option>
               {(facets?.leagues || []).map((l) => (
                 <option key={`${l.id}-${l.name}`} value={String(l.id)}>
-                  {l.name || `League ${l.id}`}
+                  {l.name || `Liga ${l.id}`}
                 </option>
               ))}
             </select>
           </FilterField>
-          <FilterField label="Competition">
+          <FilterField label="Competiție">
             <input
               list="bt-competitions"
               value={competition}
               onChange={(e) => setCompetition(e.target.value)}
-              placeholder="Name contains…"
-              className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 font-mono text-[11px] text-[var(--fp-text)] placeholder:text-[var(--fp-text-muted)]"
+              placeholder="Numele conține…"
+              className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 text-sm text-[var(--fp-text)] placeholder:text-[var(--fp-text-muted)]"
             />
             <datalist id="bt-competitions">
               {(facets?.competitions || []).map((c) => (
@@ -198,16 +191,16 @@ export default function BacktestAnalyticsPanel() {
               ))}
             </datalist>
           </FilterField>
-          <FilterField label="Market">
+          <FilterField label="Tip">
             <select
               value={market}
               onChange={(e) => setMarket(e.target.value)}
-              className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 font-mono text-[11px] text-[var(--fp-text)]"
+              className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 text-sm text-[var(--fp-text)]"
             >
-              <option value="all">All markets</option>
-              <option value="1">1 (Home)</option>
-              <option value="X">X (Draw)</option>
-              <option value="2">2 (Away)</option>
+              <option value="all">Toate tipurile</option>
+              <option value="1">1 (gazde)</option>
+              <option value="X">X (egal)</option>
+              <option value="2">2 (oaspeți)</option>
               {(facets?.markets || [])
                 .filter((m) => !["1", "X", "2"].includes(m))
                 .map((m) => (
@@ -217,59 +210,59 @@ export default function BacktestAnalyticsPanel() {
                 ))}
             </select>
           </FilterField>
-          <FilterField label="Home / Away">
+          <FilterField label="Gazde sau oaspeți">
             <select
               value={side}
               onChange={(e) => setSide(e.target.value as typeof side)}
-              className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 font-mono text-[11px] text-[var(--fp-text)]"
+              className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 text-sm text-[var(--fp-text)]"
             >
-              <option value="all">All sides</option>
-              <option value="home">Home</option>
-              <option value="away">Away</option>
-              <option value="draw">Draw</option>
+              <option value="all">Oricare</option>
+              <option value="home">Gazde</option>
+              <option value="away">Oaspeți</option>
+              <option value="draw">Egal</option>
             </select>
           </FilterField>
-          <FilterField label="Confidence">
+          <FilterField label="Încredere (%)">
             <div className="flex gap-1">
               <input
                 type="number"
                 min={0}
                 max={100}
-                placeholder="min"
+                placeholder="de la"
                 value={minConfidence}
                 onChange={(e) => setMinConfidence(e.target.value)}
-                className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 font-mono text-[11px] text-[var(--fp-text)]"
+                className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 text-sm text-[var(--fp-text)]"
               />
               <input
                 type="number"
                 min={0}
                 max={100}
-                placeholder="max"
+                placeholder="până la"
                 value={maxConfidence}
                 onChange={(e) => setMaxConfidence(e.target.value)}
-                className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 font-mono text-[11px] text-[var(--fp-text)]"
+                className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 text-sm text-[var(--fp-text)]"
               />
             </div>
           </FilterField>
-          <FilterField label="Odds">
+          <FilterField label="Cotă">
             <div className="flex gap-1">
               <input
                 type="number"
                 min={1}
                 step={0.05}
-                placeholder="min"
+                placeholder="de la"
                 value={minOdds}
                 onChange={(e) => setMinOdds(e.target.value)}
-                className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 font-mono text-[11px] text-[var(--fp-text)]"
+                className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 text-sm text-[var(--fp-text)]"
               />
               <input
                 type="number"
                 min={1}
                 step={0.05}
-                placeholder="max"
+                placeholder="până la"
                 value={maxOdds}
                 onChange={(e) => setMaxOdds(e.target.value)}
-                className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 font-mono text-[11px] text-[var(--fp-text)]"
+                className="w-full rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] px-2 py-1.5 text-sm text-[var(--fp-text)]"
               />
             </div>
           </FilterField>
@@ -277,7 +270,7 @@ export default function BacktestAnalyticsPanel() {
       </div>
 
       {error ? (
-        <div className="mx-4 mt-3 rounded-lg border border-fp-danger/30 bg-fp-danger/10 px-3 py-2 font-mono text-[11px] text-[var(--fp-danger)] sm:mx-5">
+        <div className="mx-4 mt-3 rounded-lg border border-fp-danger/30 bg-fp-danger/10 px-3 py-2 text-sm text-[var(--fp-danger)] sm:mx-5">
           {error}
         </div>
       ) : null}
@@ -285,79 +278,79 @@ export default function BacktestAnalyticsPanel() {
       {/* Metrics grid — Settled kept as first-class tile (do not remove) */}
       <div className="px-4 py-4 sm:px-5">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--fp-text-muted)]">Performance metrics</div>
-          <div className="font-mono text-[10px] text-[var(--fp-text-muted)]">
-            {loading ? "…" : `${report?.totalsUnfiltered?.filtered ?? 0} / ${report?.totalsUnfiltered?.settled ?? 0} bets`}
+          <div className="text-sm text-[var(--fp-text-muted)]">Rezultate</div>
+          <div className="text-sm text-[var(--fp-text-muted)]">
+            {loading ? "…" : `${report?.totalsUnfiltered?.filtered ?? 0} din ${report?.totalsUnfiltered?.settled ?? 0} pariuri`}
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-          <StatTile label="Settled" value={String(metrics.settled)} hint="counter preserved" />
+          <StatTile label="Verificate" value={String(metrics.settled)} />
           <StatTile
-            label="ROI"
+            label="Randament"
             value={`${metrics.roi.toFixed(2)}%`}
             tone={metrics.roi >= 0 ? "success" : "danger"}
           />
           <StatTile
-            label="Yield"
+            label="Câștig pe miză"
             value={`${metrics.yield.toFixed(2)}%`}
             tone={metrics.yield >= 0 ? "success" : "danger"}
           />
-          <StatTile label="Profit" value={`+${metrics.profit.toFixed(3)}u`} tone="success" />
-          <StatTile label="Loss" value={`−${metrics.loss.toFixed(3)}u`} tone="danger" />
+          <StatTile label="Câștigat" value={`+${metrics.profit.toFixed(2)} unități`} tone="success" />
+          <StatTile label="Pierdut" value={`−${metrics.loss.toFixed(2)} unități`} tone="danger" />
           <StatTile
-            label="PnL"
-            value={`${metrics.pnlUnits >= 0 ? "+" : ""}${metrics.pnlUnits.toFixed(3)}u`}
+            label="Rămas"
+            value={`${metrics.pnlUnits >= 0 ? "+" : ""}${metrics.pnlUnits.toFixed(2)} unități`}
             tone={metrics.pnlUnits >= 0 ? "success" : "danger"}
           />
-          <StatTile label="Hit Rate" value={`${metrics.hitRate.toFixed(2)}%`} />
-          <StatTile label="Expected Value" value={`${metrics.expectedValue.toFixed(2)}%`} />
-          <StatTile label="Average Odds" value={metrics.averageOdds.toFixed(2)} />
-          <StatTile label="Average Confidence" value={`${metrics.averageConfidence.toFixed(1)}%`} />
-          <StatTile label="Max Drawdown" value={`${metrics.maxDrawdown.toFixed(3)}u`} tone="warning" />
+          <StatTile label="Cât nimerim" value={`${metrics.hitRate.toFixed(2)}%`} />
+          <StatTile label="Avantaj estimat" value={`${metrics.expectedValue.toFixed(2)}%`} />
+          <StatTile label="Cotă medie" value={metrics.averageOdds.toFixed(2)} />
+          <StatTile label="Încredere medie" value={`${metrics.averageConfidence.toFixed(1)}%`} />
+          <StatTile label="Cea mai mare scădere" value={`${metrics.maxDrawdown.toFixed(2)} unități`} tone="warning" />
           <StatTile
-            label="Streaks"
-            value={`W${metrics.winningStreak} / L${metrics.losingStreak}`}
-            hint="best win / worst loss"
+            label="Serii"
+            value={`${metrics.winningStreak} / ${metrics.losingStreak}`}
+            hint="câștigate la rând / pierdute la rând"
           />
         </div>
 
         {/* Professional quant metrics */}
-        <div className="mb-2 mt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--fp-text-muted)]">
-          Quantitative metrics
+        <div className="mb-2 mt-4 text-sm text-[var(--fp-text-muted)]">
+          Pentru analiză
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           <StatTile
-            label="Kelly Growth"
+            label="Creșterea bugetului"
             value={`${(metrics.kellyGrowthPct ?? 0) >= 0 ? "+" : ""}${(metrics.kellyGrowthPct ?? 0).toFixed(1)}%`}
-            hint={`bankroll ×${(metrics.kellyFinalBankroll ?? 1).toFixed(2)}`}
+            hint={`buget ×${(metrics.kellyFinalBankroll ?? 1).toFixed(2)}`}
             tone={(metrics.kellyGrowthPct ?? 0) >= 0 ? "success" : "danger"}
           />
           <StatTile
-            label="Sharpe"
+            label="Câștig față de risc (Sharpe)"
             value={(metrics.sharpe ?? 0).toFixed(2)}
-            hint={`ann. ${(metrics.sharpeAnnualized ?? 0).toFixed(2)}`}
+            hint={`pe an ${(metrics.sharpeAnnualized ?? 0).toFixed(2)}`}
             tone={(metrics.sharpe ?? 0) >= 0 ? "success" : "danger"}
           />
           <StatTile
-            label="LogLoss"
+            label="Eroare (LogLoss)"
             value={metrics.logLoss != null ? metrics.logLoss.toFixed(3) : "—"}
-            hint="lower is better"
+            hint="mai mic e mai bine"
           />
           <StatTile
-            label="Brier"
+            label="Eroare (Brier)"
             value={metrics.brier != null ? metrics.brier.toFixed(3) : "—"}
-            hint="lower is better"
+            hint="mai mic e mai bine"
           />
           <StatTile
-            label="CLV"
-            value={metrics.clvAvailable && metrics.clv != null ? `${metrics.clv >= 0 ? "+" : ""}${metrics.clv.toFixed(2)}%` : "n/a"}
-            hint={metrics.clvAvailable ? `${metrics.clvCount ?? 0} bets · beat ${metrics.clvBeatRate ?? 0}%` : "no closing odds"}
+            label="Față de cota finală"
+            value={metrics.clvAvailable && metrics.clv != null ? `${metrics.clv >= 0 ? "+" : ""}${metrics.clv.toFixed(2)}%` : "—"}
+            hint={metrics.clvAvailable ? `${metrics.clvCount ?? 0} pariuri · mai bune ${metrics.clvBeatRate ?? 0}%` : "fără cote finale"}
             tone={metrics.clvAvailable && (metrics.clv ?? 0) >= 0 ? "success" : "neutral"}
           />
           <StatTile
-            label="Kelly DD"
+            label="Scăderea bugetului"
             value={`${(metrics.kellyMaxDrawdownPct ?? 0).toFixed(1)}%`}
-            hint="bankroll drawdown"
+            hint="cea mai mare"
             tone="warning"
           />
         </div>
@@ -365,45 +358,45 @@ export default function BacktestAnalyticsPanel() {
 
       {/* Charts */}
       <div className="grid grid-cols-1 gap-4 border-t border-[var(--fp-border)] px-4 py-4 lg:grid-cols-2 sm:px-5">
-        <ChartCard title="Equity curve" subtitle="Cumulative units">
+        <ChartCard title="Evoluția câștigului" subtitle="Unități adunate">
           <EquityChart data={report?.series?.equity || []} />
         </ChartCard>
-        <ChartCard title="Kelly bankroll growth" subtitle="Compounded ×">
+        <ChartCard title="Creșterea bugetului">
           <KellyGrowthChart data={report?.series?.kelly || []} />
         </ChartCard>
-        <ChartCard title="Drawdown" subtitle="Underwater curve">
+        <ChartCard title="Scăderi">
           <DrawdownChart data={report?.series?.equity || []} />
         </ChartCard>
-        <ChartCard title="Returns distribution" subtitle="Per-bet return buckets">
+        <ChartCard title="Câștig pe pariu">
           <ReturnsHistogramChart data={report?.series?.returnsHistogram || []} />
         </ChartCard>
-        <ChartCard title="Daily PnL" subtitle="Wins green · losses red">
+        <ChartCard title="Pe zile" subtitle="Verde câștig, roșu pierdere">
           <DailyPnlChart data={report?.series?.daily || []} />
         </ChartCard>
-        <ChartCard title="ROI by market" subtitle="Top markets">
-          <BreakdownBarChart data={report?.series?.byMarket || []} valueKey="roi" name="ROI %" />
+        <ChartCard title="Randament pe tipuri">
+          <BreakdownBarChart data={report?.series?.byMarket || []} valueKey="roi" name="Randament %" />
         </ChartCard>
-        <ChartCard title="ROI by league" subtitle="Top leagues">
-          <BreakdownBarChart data={report?.series?.byLeague || []} valueKey="roi" name="ROI %" />
+        <ChartCard title="Randament pe ligi">
+          <BreakdownBarChart data={report?.series?.byLeague || []} valueKey="roi" name="Randament %" />
         </ChartCard>
       </div>
 
       {/* Recent bets table */}
       <div className="border-t border-[var(--fp-border)] px-4 py-4 sm:px-5">
-        <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--fp-text-muted)]">
-          Settled bets (filtered)
+        <div className="mb-2 text-sm text-[var(--fp-text-muted)]">
+          Pariuri verificate
         </div>
-        <div className="max-h-64 overflow-auto rounded-xl border border-[var(--fp-border)]">
-          <table className="min-w-full text-left font-mono text-[10px]">
+        <div className="max-h-64 overflow-auto rounded-xl border border-[var(--fp-border)]" tabIndex={0} role="region" aria-label="Pariuri verificate">
+          <table className="min-w-full text-left text-sm">
             <thead className="sticky top-0 bg-fp-bg-card/95 text-[var(--fp-text-muted)]">
               <tr>
-                <th className="px-2 py-1.5 font-semibold">Date</th>
-                <th className="px-2 py-1.5 font-semibold">Match</th>
-                <th className="px-2 py-1.5 font-semibold">Mkt</th>
-                <th className="px-2 py-1.5 font-semibold">Odds</th>
-                <th className="px-2 py-1.5 font-semibold">Conf</th>
-                <th className="px-2 py-1.5 font-semibold">EV</th>
-                <th className="px-2 py-1.5 font-semibold">PnL</th>
+                <th className="px-2 py-1.5 font-semibold">Data</th>
+                <th className="px-2 py-1.5 font-semibold">Meci</th>
+                <th className="px-2 py-1.5 font-semibold">Tip</th>
+                <th className="px-2 py-1.5 font-semibold">Cotă</th>
+                <th className="px-2 py-1.5 font-semibold">Încredere</th>
+                <th className="px-2 py-1.5 font-semibold">Avantaj</th>
+                <th className="px-2 py-1.5 font-semibold">Rezultat</th>
               </tr>
             </thead>
             <tbody>
@@ -415,8 +408,8 @@ export default function BacktestAnalyticsPanel() {
                   </td>
                   <td className="px-2 py-1">{b.market}</td>
                   <td className="px-2 py-1 tabular-nums">{Number(b.odd || 0).toFixed(2)}</td>
-                  <td className="px-2 py-1 tabular-nums">{b.confidence != null ? `${b.confidence}` : "—"}</td>
-                  <td className="px-2 py-1 tabular-nums">{b.ev != null ? `${b.ev}` : "—"}</td>
+                  <td className="px-2 py-1 tabular-nums">{b.confidence != null ? `${b.confidence}%` : "—"}</td>
+                  <td className="px-2 py-1 tabular-nums">{b.ev != null ? `${b.ev}%` : "—"}</td>
                   <td className={`px-2 py-1 tabular-nums ${b.won ? "text-[var(--fp-success)]" : "text-[var(--fp-danger)]"}`}>
                     {b.won ? "+" : ""}
                     {Number(b.pnl || 0).toFixed(3)}
@@ -426,7 +419,7 @@ export default function BacktestAnalyticsPanel() {
               {!loading && !(report?.bets || []).length ? (
                 <tr>
                   <td colSpan={7} className="px-3 py-6 text-center text-[var(--fp-text-muted)]">
-                    No settled value bets for these filters.
+                    Niciun pariu verificat pentru aceste filtre.
                   </td>
                 </tr>
               ) : null}
@@ -443,7 +436,7 @@ type LoadableFilters = Partial<BacktestFilters>;
 function FilterField({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--fp-text-muted)]">
+      <span className="mb-1 block text-sm font-semibold text-[var(--fp-text-muted)]">
         {label}
       </span>
       {children}
@@ -455,8 +448,8 @@ function ChartCard({ title, subtitle, children }: { title: string; subtitle?: st
   return (
     <div className="rounded-xl border border-[var(--fp-border)] bg-[var(--fp-bg-card)] p-3">
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--fp-text)]">{title}</div>
-        {subtitle ? <div className="font-mono text-[10px] text-[var(--fp-text-muted)]">{subtitle}</div> : null}
+        <div className="text-sm font-semibold text-[var(--fp-text)]">{title}</div>
+        {subtitle ? <div className="text-sm text-[var(--fp-text-muted)]">{subtitle}</div> : null}
       </div>
       {children}
     </div>

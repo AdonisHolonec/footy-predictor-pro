@@ -16,10 +16,10 @@ import { Card } from "../../design-system";
  * the reading survives a monochrome screen or a colour-blind reader.
  */
 const TONE_LABEL: Record<InsightTone, string> = {
-  bad: "Needs attention",
-  watch: "Worth watching",
-  good: "Healthy",
-  unknown: "No data"
+  bad: "De rezolvat",
+  watch: "De urmărit",
+  good: "În regulă",
+  unknown: "Fără date"
 };
 
 const TONE_ACCENT: Record<InsightTone, string> = {
@@ -35,11 +35,11 @@ function InsightCard({ insight }: { insight: HealthInsight }) {
   return (
     <Card padding="md" className="flex flex-col gap-3 border-l-2" style={{ borderLeftColor: accent }}>
       <div className="flex items-baseline justify-between gap-3">
-        <h4 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-text-muted)]">
+        <h4 className="text-sm font-semibold text-[var(--fp-text-muted)]">
           {insight.title}
         </h4>
         <span
-          className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]"
+          className="text-sm font-semibold"
           style={{ color: accent }}
         >
           {insight.statusLabel ?? TONE_LABEL[insight.tone]}
@@ -59,10 +59,10 @@ function InsightCard({ insight }: { insight: HealthInsight }) {
         <dl className="mt-auto grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-[var(--fp-border)] pt-3">
           {insight.figures.map((figure) => (
             <div key={figure.label} className="flex items-baseline justify-between gap-2">
-              <dt className="font-mono text-[10px] uppercase tracking-wide text-[var(--fp-text-muted)]">
+              <dt className="text-sm text-[var(--fp-text-muted)]">
                 {figure.label}
               </dt>
-              <dd className="font-mono text-[11px] font-semibold text-[var(--fp-text)]">{figure.value}</dd>
+              <dd className="text-sm font-semibold text-[var(--fp-text)]">{figure.value}</dd>
             </div>
           ))}
         </dl>
@@ -78,11 +78,11 @@ export default function HealthInsightGrid({ bundle }: { bundle: HealthDashboardB
   return (
     <section className="border-b border-[var(--fp-border)] px-4 py-4 sm:px-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fp-accent)]">
-          Reading
+        <h4 className="text-sm font-semibold text-[var(--fp-accent)]">
+          Pe scurt
         </h4>
-        <span className="font-mono text-[10px] text-[var(--fp-text-muted)]">
-          Ordered by what needs attention first
+        <span className="text-sm text-[var(--fp-text-muted)]">
+          Întâi ce cere atenție
         </span>
       </div>
       {/* items-start, not the default stretch: a card with no figures yet would otherwise be

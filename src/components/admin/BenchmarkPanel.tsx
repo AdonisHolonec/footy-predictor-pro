@@ -37,7 +37,7 @@ export default function BenchmarkPanel() {
       setHeadToHead(summary.headToHead);
       setByMarketFamily(byMarket.agreementByMarketFamily);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load benchmark data.");
+      setError(e instanceof Error ? e.message : "Nu am putut încărca comparația.");
     } finally {
       setLoading(false);
     }
@@ -48,14 +48,14 @@ export default function BenchmarkPanel() {
   }, [load]);
 
   if (error) {
-    return <ErrorState message={error} onRetry={load} />;
+    return <ErrorState title="Eroare" message={error} onRetry={load} retryLabel="Încearcă din nou" />;
   }
 
   if (!loading && agreement && agreement.comparableCount === 0) {
     return (
       <EmptyState
-        title="No benchmark data yet"
-        description="The API-Football comparison cron hasn't run, or PREDICTION_BENCHMARK_ENABLED is off. Once enabled, comparisons appear here as fixtures settle."
+        title="Nicio comparație încă"
+        description="Comparațiile apar pe măsură ce se termină meciurile. Dacă pagina rămâne goală, comparația automată este oprită."
       />
     );
   }
@@ -63,16 +63,17 @@ export default function BenchmarkPanel() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-semibold text-[var(--fp-text)]">API-Football Benchmark</h2>
+        <h2 className="font-display text-lg font-semibold text-[var(--fp-text)]">Noi și API-Football</h2>
         <select
+          aria-label="Perioada"
           value={days}
           onChange={(e) => setDays(Number(e.target.value))}
-          className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-card)] px-2 py-1 text-xs text-[var(--fp-text)]"
+          className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-card)] px-2 py-1 text-sm text-[var(--fp-text)]"
         >
-          <option value={7}>Last 7 days</option>
-          <option value={30}>Last 30 days</option>
-          <option value={45}>Last 45 days</option>
-          <option value={90}>Last 90 days</option>
+          <option value={7}>Ultimele 7 zile</option>
+          <option value={30}>Ultimele 30 de zile</option>
+          <option value={45}>Ultimele 45 de zile</option>
+          <option value={90}>Ultimele 90 de zile</option>
         </select>
       </div>
 
@@ -85,68 +86,62 @@ export default function BenchmarkPanel() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile label="Our Win Rate" value={performance ? `${performance.hitRate}%` : "—"} loading={loading} />
-            <StatTile label="Our ROI" value={performance ? `${performance.roi}%` : "—"} loading={loading} />
+            <StatTile label="Cât nimerim noi" value={performance ? `${performance.hitRate}%` : "—"} loading={loading} />
+            <StatTile label="Randamentul nostru" value={performance ? `${performance.roi}%` : "—"} loading={loading} />
             <StatTile
-              label="Realized Edge (ours)"
-              value={performance ? `${performance.roi}%` : "—"}
-              hint="ROI on our recommendation — API-Football publishes no odds, so an edge figure isn't computable for its side"
-              loading={loading}
-            />
-            <StatTile
-              label="Agreement Rate"
+              label="Suntem de acord"
               value={agreement?.agreementRate != null ? `${agreement.agreementRate}%` : "—"}
               loading={loading}
             />
             <StatTile
-              label="Disagreement Rate"
+              label="Nu suntem de acord"
               value={agreement?.disagreementRate != null ? `${agreement.disagreementRate}%` : "—"}
               loading={loading}
             />
             <StatTile
-              label="Our Head-to-Head Win Rate"
+              label="Față în față, noi"
               value={headToHead?.ourWinRate != null ? `${headToHead.ourWinRate}%` : "—"}
               loading={loading}
             />
             <StatTile
-              label="API Head-to-Head Win Rate"
+              label="Față în față, ei"
               value={headToHead?.apiWinRate != null ? `${headToHead.apiWinRate}%` : "—"}
               loading={loading}
               tone="neutral"
             />
-            <StatTile label="Comparable Fixtures" value={String(agreement?.comparableCount ?? 0)} loading={loading} />
+            <StatTile label="Meciuri comparate" value={String(agreement?.comparableCount ?? 0)} loading={loading} />
           </div>
 
           <Card>
-            <h3 className="font-display text-sm font-semibold text-[var(--fp-text)]">Head-to-head</h3>
-            <p className="mt-1 text-xs text-[var(--fp-text-muted)]">
-              Of {headToHead?.n ?? 0} settled fixtures where both sides had a gradeable pick.
+            <h3 className="font-display text-sm font-semibold text-[var(--fp-text)]">Față în față</h3>
+            <p className="mt-1 text-sm text-[var(--fp-text-muted)]">
+              Din {headToHead?.n ?? 0} meciuri terminate în care amândoi am dat un pronostic.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <StatTile label="Both correct" value={String(headToHead?.bothCorrect ?? 0)} tone="success" />
-              <StatTile label="Both wrong" value={String(headToHead?.bothWrong ?? 0)} tone="danger" />
-              <StatTile label="Only us correct" value={String(headToHead?.onlyOurCorrect ?? 0)} tone="accent" />
-              <StatTile label="Only API correct" value={String(headToHead?.onlyApiCorrect ?? 0)} />
+              <StatTile label="Amândoi corect" value={String(headToHead?.bothCorrect ?? 0)} tone="success" />
+              <StatTile label="Amândoi greșit" value={String(headToHead?.bothWrong ?? 0)} tone="danger" />
+              <StatTile label="Doar noi corect" value={String(headToHead?.onlyOurCorrect ?? 0)} tone="accent" />
+              <StatTile label="Doar ei corect" value={String(headToHead?.onlyApiCorrect ?? 0)} />
             </div>
           </Card>
 
           <Card>
-            <h3 className="font-display text-sm font-semibold text-[var(--fp-text)]">Performance by market family</h3>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[420px] text-left text-xs">
+            <h3 className="font-display text-sm font-semibold text-[var(--fp-text)]">Pe tipuri de pronostic</h3>
+            <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Pe tipuri de pronostic">
+              <table className="w-full min-w-[420px] text-left text-sm">
                 <thead>
                   <tr className="text-[var(--fp-text-muted)]">
-                    <th className="pb-2 pr-4 font-semibold">Family</th>
-                    <th className="pb-2 pr-4 font-semibold">Comparable</th>
-                    <th className="pb-2 pr-4 font-semibold">Agreed</th>
-                    <th className="pb-2 font-semibold">Agreement rate</th>
+                    <th className="pb-2 pr-4 font-semibold">Tip</th>
+                    <th className="pb-2 pr-4 font-semibold">Comparate</th>
+                    <th className="pb-2 pr-4 font-semibold">De acord</th>
+                    <th className="pb-2 font-semibold">Cât de des</th>
                   </tr>
                 </thead>
                 <tbody>
                   {byMarketFamily.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="py-3 text-[var(--fp-text-muted)]">
-                        No comparable fixtures for this window yet.
+                        Niciun meci de comparat în această perioadă.
                       </td>
                     </tr>
                   ) : (

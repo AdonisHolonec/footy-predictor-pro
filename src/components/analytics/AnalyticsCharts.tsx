@@ -49,8 +49,8 @@ export function ProfitLineChart({ data }: { data: DashboardBundle["profitLine"] 
           <YAxis tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} width={40} />
           <Tooltip contentStyle={tip} />
           <Legend wrapperStyle={{ fontSize: 10, color: "var(--fp-text-muted)" }} />
-          <Line type="monotone" dataKey="equity" name="Equity" stroke="var(--fp-success)" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="hitRate" name="Hit %" stroke="var(--fp-accent)" strokeWidth={1.5} dot={false} />
+          <Line type="monotone" dataKey="equity" name="Câștig" stroke="var(--fp-success)" strokeWidth={2} dot={false} />
+          <Line type="monotone" dataKey="hitRate" name="Nimerite %" stroke="var(--fp-accent)" strokeWidth={1.5} dot={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -142,8 +142,8 @@ export function ConfidenceAreaChart({ data }: { data: DashboardBundle["confidenc
           <XAxis dataKey="bucket" tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} />
           <YAxis tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} width={36} />
           <Tooltip contentStyle={tip} />
-          <Area type="monotone" dataKey="count" name="Bets" stroke="var(--fp-accent)" fill="url(#confFill)" strokeWidth={2} />
-          <Line type="monotone" dataKey="hitRate" name="Hit %" stroke="var(--fp-warning)" strokeWidth={1.5} dot={false} />
+          <Area type="monotone" dataKey="count" name="Pronosticuri" stroke="var(--fp-accent)" fill="url(#confFill)" strokeWidth={2} />
+          <Line type="monotone" dataKey="hitRate" name="Nimerite %" stroke="var(--fp-warning)" strokeWidth={1.5} dot={false} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -158,7 +158,7 @@ export function PerformanceRadarChart({ data }: { data: DashboardBundle["radar"]
           <PolarGrid stroke="var(--fp-border)" />
           <PolarAngleAxis dataKey="metric" tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} />
           <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: "var(--fp-text-muted)", fontSize: 9 }} />
-          <Radar name="Profile" dataKey="value" stroke="var(--fp-success)" fill="var(--fp-success)" fillOpacity={0.35} />
+          <Radar name="Profil" dataKey="value" stroke="var(--fp-success)" fill="var(--fp-success)" fillOpacity={0.35} />
           <Tooltip contentStyle={tip} />
         </RadarChart>
       </ResponsiveContainer>
@@ -181,7 +181,7 @@ export function LeagueMarketHeatmap({ data }: { data: DashboardBundle["heatmap"]
   const cellMap = new Map((data?.cells || []).map((c) => [`${c.league}|${c.market}`, c]));
 
   if (!leagues.length) {
-    return <div className="flex h-40 items-center justify-center font-mono text-[11px] text-[var(--fp-text-muted)]">No heatmap data</div>;
+    return <div className="flex h-40 items-center justify-center text-sm text-[var(--fp-text-muted)]">Fără date</div>;
   }
 
   return (
@@ -190,15 +190,15 @@ export function LeagueMarketHeatmap({ data }: { data: DashboardBundle["heatmap"]
         className="inline-grid min-w-full gap-1"
         style={{ gridTemplateColumns: `minmax(96px,1.4fr) repeat(${markets.length}, minmax(56px,1fr))` }}
       >
-        <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--fp-text-muted)]">League \\ Mkt</div>
+        <div className="text-sm text-[var(--fp-text-muted)]">Ligă</div>
         {markets.map((m) => (
-          <div key={m} className="text-center font-mono text-[10px] font-semibold text-[var(--fp-text)]">
+          <div key={m} className="text-center text-sm font-semibold text-[var(--fp-text)]">
             {m}
           </div>
         ))}
         {leagues.map((league) => (
           <div key={league} className="contents">
-            <div className="truncate py-1 pr-1 font-mono text-[10px] text-[var(--fp-text-muted)]" title={league}>
+            <div className="truncate py-1 pr-1 text-sm text-[var(--fp-text-muted)]" title={league}>
               {league}
             </div>
             {markets.map((market) => {
@@ -207,12 +207,12 @@ export function LeagueMarketHeatmap({ data }: { data: DashboardBundle["heatmap"]
               return (
                 <div
                   key={`${league}-${market}`}
-                  className="flex min-h-[36px] flex-col items-center justify-center rounded-md border border-[var(--fp-border)] px-1 py-1 font-mono text-[10px] tabular-nums text-white/90"
+                  className="flex min-h-[36px] flex-col items-center justify-center rounded-md border border-[var(--fp-border)] px-1 py-1 text-sm tabular-nums text-white/90"
                   style={{ background: heatColor(hr) }}
-                  title={cell ? `${league} · ${market}: ${hr ?? "—"}% (${cell.settled})` : "n/a"}
+                  title={cell ? `${league} · ${market}: ${hr ?? "—"}% (${cell.settled})` : "fără date"}
                 >
                   <span className="font-semibold">{hr != null ? `${hr}%` : "—"}</span>
-                  <span className="text-[10px] opacity-70">{cell?.settled ? `n=${cell.settled}` : ""}</span>
+                  <span className="text-sm opacity-70">{cell?.settled ? `n=${cell.settled}` : ""}</span>
                 </div>
               );
             })}
@@ -241,8 +241,8 @@ export function ApiUsageBarChart({
           <XAxis dataKey="date" tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} />
           <YAxis tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} width={36} />
           <Tooltip contentStyle={tip} />
-          <Bar dataKey="count" name="Calls" fill="var(--fp-accent)" radius={[4, 4, 0, 0]} />
-          <Bar dataKey="limit" name="Limit" fill="rgba(100,116,139,0.25)" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="count" name="Apeluri" fill="var(--fp-accent)" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="limit" name="Cota zilei" fill="rgba(100,116,139,0.25)" radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

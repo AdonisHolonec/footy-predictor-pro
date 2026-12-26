@@ -38,7 +38,7 @@ export function EquityChart({ data }: { data: Series["equity"] }) {
           <XAxis dataKey="date" tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} minTickGap={28} />
           <YAxis tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} width={42} />
           <Tooltip contentStyle={tooltipStyle} />
-          <Area type="monotone" dataKey="equity" stroke="var(--fp-success)" fill="url(#eqFill)" strokeWidth={2} name="Equity (u)" />
+          <Area type="monotone" dataKey="equity" stroke="var(--fp-success)" fill="url(#eqFill)" strokeWidth={2} name="Câștig (unități)" />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -54,7 +54,7 @@ export function DailyPnlChart({ data }: { data: Series["daily"] }) {
           <XAxis dataKey="date" tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} minTickGap={28} />
           <YAxis tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} width={42} />
           <Tooltip contentStyle={tooltipStyle} />
-          <Bar dataKey="pnl" name="Daily PnL" radius={[4, 4, 0, 0]}>
+          <Bar dataKey="pnl" name="Pe zi" radius={[4, 4, 0, 0]}>
             {(data || []).map((d, i) => (
               <Cell key={`${d.date}-${i}`} fill={(d.pnl || 0) >= 0 ? "var(--fp-success)" : "var(--fp-danger)"} />
             ))}
@@ -84,7 +84,7 @@ export function KellyGrowthChart({ data }: { data: NonNullable<Series["kelly"]> 
           <XAxis dataKey="date" tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} minTickGap={28} />
           <YAxis tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} width={42} />
           <Tooltip contentStyle={tooltipStyle} />
-          <Area type="monotone" dataKey="bankroll" stroke="var(--fp-purple)" fill="url(#kellyFill)" strokeWidth={2} name="Bankroll ×" />
+          <Area type="monotone" dataKey="bankroll" stroke="var(--fp-purple)" fill="url(#kellyFill)" strokeWidth={2} name="Buget ×" />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -110,7 +110,7 @@ export function DrawdownChart({ data }: { data: Series["equity"] }) {
           <XAxis dataKey="date" tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} minTickGap={28} />
           <YAxis tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} width={42} />
           <Tooltip contentStyle={tooltipStyle} />
-          <Area type="monotone" dataKey="drawdown" stroke="var(--fp-danger)" fill="url(#ddFill)" strokeWidth={2} name="Drawdown (u)" />
+          <Area type="monotone" dataKey="drawdown" stroke="var(--fp-danger)" fill="url(#ddFill)" strokeWidth={2} name="Scădere (unități)" />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -126,7 +126,7 @@ export function ReturnsHistogramChart({ data }: { data: NonNullable<Series["retu
           <XAxis dataKey="bucket" tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} />
           <YAxis tick={{ fill: "var(--fp-text-muted)", fontSize: 10 }} width={36} allowDecimals={false} />
           <Tooltip contentStyle={tooltipStyle} />
-          <Bar dataKey="count" name="Bets" radius={[4, 4, 0, 0]}>
+          <Bar dataKey="count" name="Pariuri" radius={[4, 4, 0, 0]}>
             {(data || []).map((d, i) => (
               <Cell key={`${d.bucket}-${i}`} fill={d.bucket.startsWith("-") || d.bucket.startsWith("≤") ? "var(--fp-danger)" : "var(--fp-success)"} />
             ))}

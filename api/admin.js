@@ -580,42 +580,42 @@ async function handleMl(req, res) {
     if ((hoursSinceLastRun ?? 999) > 8) {
       return {
         level: "warn",
-        title: "Sync stale",
-        message: "Ultima rulare este mai veche de 8h. Verifică jobul cron și deploy-ul curent."
+        title: "Nu a mai rulat",
+        message: "Ultima rulare este mai veche de 8 ore. Sarcina automată nu a mai pornit."
       };
     }
     if (errors.some((e) => e.includes("401") || e.includes("403") || e.includes("unauthorized") || e.includes("forbidden"))) {
       return {
         level: "fail",
-        title: "Auth failure",
-        message: "Au apărut erori de autorizare. Verifică CRON_SECRET și header-ele interne."
+        title: "Acces refuzat",
+        message: "Sarcina automată nu a fost recunoscută. Verifică CRON_SECRET în Vercel."
       };
     }
     if (errors.some((e) => e.includes("429") || e.includes("rate"))) {
       return {
         level: "warn",
-        title: "Rate limited",
-        message: "Sync-ul întâlnește rate limiting. Ajustează frecvența cron sau cache TTL."
+        title: "Prea multe cereri",
+        message: "Sursa de date ne limitează temporar cererile."
       };
     }
     if (errors.some((e) => e.includes("timeout") || e.includes("fetch") || e.includes("network"))) {
       return {
         level: "warn",
-        title: "Upstream/network",
-        message: "Există indicii de timeout/network pe upstream. Verifică disponibilitatea providerului."
+        title: "Sursa de date nu răspunde",
+        message: "Unele cereri nu au primit răspuns la timp. De obicei se rezolvă singur la următoarea rulare."
       };
     }
     if (statusRow?.last_ok === false) {
       return {
         level: "warn",
-        title: "Recent failure",
-        message: "Ultima rulare a eșuat. Verifică eroarea curentă și rulează manual sync pentru confirmare."
+        title: "Ultima rulare a eșuat",
+        message: "Apasă „Actualizează rezultatele” ca să încerci din nou."
       };
     }
     return {
       level: "ok",
-      title: "Healthy",
-      message: "Sync-ul rulează în parametri normali."
+      title: "În regulă",
+      message: "Rezultatele se actualizează normal."
     };
   };
 
@@ -698,41 +698,41 @@ async function handleMl(req, res) {
     proactiveAlerts.push({
       level: "fail",
       code: "sync_stale",
-      message: "Sync oprit/stale: ultima rulare este mai veche de 8h."
+      message: "Actualizarea s-a oprit: ultima rulare este mai veche de 8 ore."
     });
   }
   if (runs24h.length === 0) {
     proactiveAlerts.push({
       level: "fail",
       code: "zero_runs_24h",
-      message: "Nu există rulări de sync în ultimele 24h."
+      message: "Nicio actualizare în ultimele 24 de ore."
     });
   }
   if (successRate24h != null && successRate24h < 80) {
     proactiveAlerts.push({
       level: "warn",
       code: "low_success_rate_24h",
-      message: `Rata de succes pe 24h este ${successRate24h.toFixed(1)}% (<80%).`
+      message: `În ultimele 24 de ore au reușit doar ${successRate24h.toFixed(1)}% dintre rulări.`
     });
   }
   if (updated24h === 0 && scanned24h > 0) {
     proactiveAlerts.push({
       level: "warn",
       code: "no_updates_24h",
-      message: "Au existat rulări, dar fără update-uri în ultimele 24h."
+      message: "Au fost rulări, dar niciun meci actualizat în ultimele 24 de ore."
     });
   }
   if (callsBudgetLevel === "critical") {
     proactiveAlerts.push({
       level: "fail",
       code: "high_sync_calls_24h_critical",
-      message: `Cost ridicat: history sync are ${estimatedCalls24h} calls estimate în 24h (>= ${callsBudgetCritical24h}).`
+      message: `Consum prea mare: ${estimatedCalls24h} apeluri în 24 de ore (limita este ${callsBudgetCritical24h}).`
     });
   } else if (callsBudgetLevel === "warn") {
     proactiveAlerts.push({
       level: "warn",
       code: "high_sync_calls_24h_warn",
-      message: `Cost în creștere: history sync are ${estimatedCalls24h} calls estimate în 24h (>= ${callsBudgetWarn24h}).`
+      message: `Consum în creștere: ${estimatedCalls24h} apeluri în 24 de ore (atenție de la ${callsBudgetWarn24h}).`
     });
   }
   let reliability = "HEALTHY";

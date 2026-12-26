@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { days as dayCount } from "./app/adminView";
 import { Card, StatTile, EmptyState, ErrorState, Skeleton } from "../../design-system";
 import {
   loadMetaDataHealth,
@@ -20,10 +21,10 @@ import {
  */
 
 const READINESS_LABEL: Record<MetaReadiness, string> = {
-  insufficient_data: "Insufficient data",
-  leaning_possible: "Leaning possible",
-  dominant_possible: "Verdict possible",
-  no_external_counterpart: "No external counterpart"
+  insufficient_data: "Prea puține date",
+  leaning_possible: "Se vede o tendință",
+  dominant_possible: "Se poate trage o concluzie",
+  no_external_counterpart: "Nu are cu ce fi comparat"
 };
 
 const READINESS_TONE: Record<MetaReadiness, "success" | "accent" | "neutral" | "danger"> = {
@@ -42,7 +43,7 @@ function ReadinessChip({ readiness }: { readiness: MetaReadiness }) {
         ? "bg-[color-mix(in_srgb,var(--fp-accent)_18%,transparent)] text-[var(--fp-accent)]"
         : "bg-[color-mix(in_srgb,var(--fp-text-muted)_16%,transparent)] text-[var(--fp-text-muted)]";
   return (
-    <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${toneClass}`}>
+    <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-sm font-medium ${toneClass}`}>
       {READINESS_LABEL[readiness] ?? readiness}
     </span>
   );
@@ -50,10 +51,10 @@ function ReadinessChip({ readiness }: { readiness: MetaReadiness }) {
 
 /** null projection means "unknown" (no accrual observed yet) — never render it as "soon". */
 function formatDays(days: number | null): string {
-  if (days === 0) return "reached";
-  if (days == null) return "unknown";
-  if (days > 3650) return "> 10 years";
-  return `~${days}d`;
+  if (days === 0) return "atins";
+  if (days == null) return "necunoscut";
+  if (days > 3650) return "peste 10 ani";
+  return `cam ${dayCount(days)}`;
 }
 
 function formatPct(value: number | null): string {
@@ -72,7 +73,7 @@ export default function MetaDataHealthPanel() {
     try {
       setData(await loadMetaDataHealth(days));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load meta-learning data health.");
+      setError(e instanceof Error ? e.message : "Nu am putut încărca datele.");
     } finally {
       setLoading(false);
     }
@@ -82,7 +83,7 @@ export default function MetaDataHealthPanel() {
     void load();
   }, [load]);
 
-  if (error) return <ErrorState message={error} onRetry={load} />;
+  if (error) return <ErrorState title="Eroare" message={error} onRetry={load} retryLabel="Încearcă din nou" />;
 
   const health = data?.health;
   const coverage = health?.coverage;
@@ -91,8 +92,8 @@ export default function MetaDataHealthPanel() {
   if (!loading && health && coverage && coverage.ourSelections === 0) {
     return (
       <EmptyState
-        title="No meta-learning data yet"
-        description="Migration 040 may not be applied, or the meta-learning refresh cron (mode=meta-learning-refresh) has not run. It projects existing predictions_history and prediction_benchmarks rows — no upstream API calls."
+        title="Încă nu sunt date"
+        description="Pagina se completează după prima actualizare automată de noapte. Nu consumă apeluri API."
       />
     );
   }
@@ -101,22 +102,22 @@ export default function MetaDataHealthPanel() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-semibold text-[var(--fp-text)]">Meta Learning — Data Health</h2>
-          <p className="mt-0.5 text-xs text-[var(--fp-text-muted)]">
-            Coverage and statistical power only. No performance verdict is shown until a segment has enough
-            discordant pairs to support one.
-            {data ? ` Scope: ${data.modelVersion} · ${data.contextVersion}` : ""}
+          <h2 className="font-display text-lg font-semibold text-[var(--fp-text)]">Avem destule date?</h2>
+          <p className="mt-0.5 text-sm text-[var(--fp-text-muted)]">
+            Aici se vede doar dacă datele ajung pentru o concluzie, nu cine este mai bun.
+            {data ? ` Model: ${data.modelVersion} · ${data.contextVersion}` : ""}
           </p>
         </div>
         <select
+          aria-label="Perioada"
           value={days}
           onChange={(e) => setDays(Number(e.target.value))}
-          className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-card)] px-2 py-1 text-xs text-[var(--fp-text)]"
+          className="rounded-lg border border-[var(--fp-border)] bg-[var(--fp-bg-card)] px-2 py-1 text-sm text-[var(--fp-text)]"
         >
-          <option value={30}>Last 30 days</option>
-          <option value={90}>Last 90 days</option>
-          <option value={180}>Last 180 days</option>
-          <option value={365}>Last 365 days</option>
+          <option value={30}>Ultimele 30 de zile</option>
+          <option value={90}>Ultimele 90 de zile</option>
+          <option value={180}>Ultimele 180 de zile</option>
+          <option value={365}>Ultimele 365 de zile</option>
         </select>
       </div>
 
@@ -131,101 +132,99 @@ export default function MetaDataHealthPanel() {
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display text-sm font-semibold text-[var(--fp-text)]">
-                Can we answer "who is better" yet?
+                Putem spune deja cine este mai bun?
               </h3>
               {power ? <ReadinessChip readiness={power.readiness} /> : null}
             </div>
-            <p className="mt-1 text-xs text-[var(--fp-text-muted)]">
-              A head-to-head claim's real sample size is the number of <strong>discordant</strong> pairs — fixtures
-              where exactly one side was right. Pairs where both were right or both were wrong carry no information
-              about which model is better.
+            <p className="mt-1 text-sm text-[var(--fp-text-muted)]">
+              Contează doar meciurile în care <strong>unul singur</strong> a nimerit. Când amândoi nimeresc sau
+              amândoi greșesc, nu aflăm nimic despre cine este mai bun.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <StatTile
-                label="Discordant pairs"
+                label="Unul singur a nimerit"
                 value={power ? String(power.discordantN) : "—"}
                 hint={
                   power
-                    ? `Need ${power.minDiscordantLeaning} for a leaning read, ${power.minDiscordantDominant} for a verdict`
+                    ? `Trebuie ${power.minDiscordantLeaning} pentru o tendință, ${power.minDiscordantDominant} pentru o concluzie`
                     : undefined
                 }
                 loading={loading}
               />
-              <StatTile label="Settled paired fixtures" value={power ? String(power.pairedSettled) : "—"} loading={loading} />
+              <StatTile label="Meciuri comparate" value={power ? String(power.pairedSettled) : "—"} loading={loading} />
               <StatTile
-                label="Days to leaning read"
+                label="Până la o tendință"
                 value={power ? formatDays(power.projectedDaysToLeaning) : "—"}
-                hint="Projected from the observed accrual rate in this window"
+                hint="Estimat după ritmul din această perioadă"
                 loading={loading}
               />
               <StatTile
-                label="Days to verdict"
+                label="Până la o concluzie"
                 value={power ? formatDays(power.projectedDaysToDominant) : "—"}
-                hint="Projected from the observed accrual rate in this window"
+                hint="Estimat după ritmul din această perioadă"
                 loading={loading}
               />
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <StatTile label="Both correct" value={power ? String(power.bothCorrect) : "—"} tone="success" />
-              <StatTile label="Both wrong" value={power ? String(power.bothWrong) : "—"} tone="danger" />
-              <StatTile label="Only ours correct" value={power ? String(power.onlyOursCorrect) : "—"} tone="accent" />
-              <StatTile label="Only API correct" value={power ? String(power.onlyTheirsCorrect) : "—"} />
+              <StatTile label="Amândoi corect" value={power ? String(power.bothCorrect) : "—"} tone="success" />
+              <StatTile label="Amândoi greșit" value={power ? String(power.bothWrong) : "—"} tone="danger" />
+              <StatTile label="Doar noi corect" value={power ? String(power.onlyOursCorrect) : "—"} tone="accent" />
+              <StatTile label="Doar ei corect" value={power ? String(power.onlyTheirsCorrect) : "—"} />
             </div>
           </Card>
 
           <Card>
-            <h3 className="font-display text-sm font-semibold text-[var(--fp-text)]">Coverage</h3>
-            <p className="mt-1 text-xs text-[var(--fp-text-muted)]">
-              API-Football covers 1X2, goals over/under and (weakly, from free-text advice) BTTS and Double Chance.
-              Corners, cards, shots and correct score have no external counterpart at all — those are reported
-              separately below, never counted as misses.
+            <h3 className="font-display text-sm font-semibold text-[var(--fp-text)]">Cât se poate compara</h3>
+            <p className="mt-1 text-sm text-[var(--fp-text-muted)]">
+              API-Football dă pronosticuri pentru rezultat și goluri și, mai rar, pentru „ambele marchează” și șansă
+              dublă. Pentru cornere, cartonașe, șuturi și scor exact nu avem cu cine ne compara.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <StatTile
-                label="Comparability"
+                label="Se pot compara"
                 value={formatPct(coverage?.comparabilityPct ?? null)}
-                hint="Share of our settled picks that can be compared at all"
+                hint="Din pronosticurile noastre verificate"
                 loading={loading}
               />
               <StatTile
-                label="No counterpart"
+                label="Fără corespondent"
                 value={formatPct(coverage?.noExternalCounterpartPct ?? null)}
-                hint="Our picks in families API-Football does not cover"
+                hint="Tipuri pe care ei nu le acoperă"
                 loading={loading}
               />
               <StatTile
-                label="Provider abstentions"
+                label="Ei nu s-au pronunțat"
                 value={formatPct(coverage?.providerAbstentionPct ?? null)}
-                hint="Fixtures where API-Football expressed no usable opinion (incl. the 33/33/33 no-data sentinel)"
+                hint="Meciuri fără o părere clară din partea lor"
                 loading={loading}
               />
               <StatTile
-                label="Advice-sourced"
+                label="Luate din text"
                 value={formatPct(coverage?.adviceSourcedPct ?? null)}
-                hint="Provider picks parsed from free-text advice — excluded from verdicts by default"
+                hint="Pronosticuri deduse din comentariile lor, nefolosite la concluzii"
                 loading={loading}
               />
               <StatTile
-                label="Not comparable (agree = null)"
+                label="Nu se pot compara"
                 value={formatPct(coverage?.agreeNullPct ?? null)}
-                hint="Benchmark rows with no comparable family or a mismatched O/U line"
+                hint="Alt tip de pronostic sau altă limită de goluri"
                 loading={loading}
               />
               <StatTile
-                label="Provider price coverage"
+                label="Au o cotă atașată"
                 value={formatPct(coverage?.providerPricedCoveragePct ?? null)}
-                hint="API-Football publishes no odds; its selections are priced counterfactually at the market odds we recorded"
+                hint="Ei nu publică cote, folosim cotele salvate de noi"
                 loading={loading}
               />
               <StatTile
-                label="Our settled picks"
+                label="Pronosticuri verificate"
                 value={coverage ? String(coverage.ourSettled) : "—"}
                 loading={loading}
               />
               <StatTile
-                label="Settlement conflicts dropped"
+                label="Scoase pentru nepotriviri"
                 value={coverage ? String(coverage.settlementDisagreementsDropped) : "—"}
-                hint="Pairs where stored validation and re-grading disagreed — excluded rather than guessed"
+                hint="Rezultatul salvat și reverificarea nu s-au potrivit"
                 loading={loading}
                 tone={coverage && coverage.settlementDisagreementsDropped > 0 ? "danger" : "neutral"}
               />
@@ -233,25 +232,25 @@ export default function MetaDataHealthPanel() {
           </Card>
 
           <Card>
-            <h3 className="font-display text-sm font-semibold text-[var(--fp-text)]">By market family</h3>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-xs">
+            <h3 className="font-display text-sm font-semibold text-[var(--fp-text)]">Pe tipuri de pronostic</h3>
+            <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Pe tipuri de pronostic">
+              <table className="w-full min-w-[640px] text-left text-sm">
                 <thead>
                   <tr className="text-[var(--fp-text-muted)]">
-                    <th className="pb-2 pr-4 font-semibold">Family</th>
-                    <th className="pb-2 pr-4 font-semibold">Our picks</th>
-                    <th className="pb-2 pr-4 font-semibold">Settled</th>
-                    <th className="pb-2 pr-4 font-semibold">Paired</th>
-                    <th className="pb-2 pr-4 font-semibold">Discordant</th>
-                    <th className="pb-2 pr-4 font-semibold">To verdict</th>
-                    <th className="pb-2 font-semibold">Status</th>
+                    <th className="pb-2 pr-4 font-semibold">Tip</th>
+                    <th className="pb-2 pr-4 font-semibold">Ale noastre</th>
+                    <th className="pb-2 pr-4 font-semibold">Verificate</th>
+                    <th className="pb-2 pr-4 font-semibold">Comparate</th>
+                    <th className="pb-2 pr-4 font-semibold">Unul a nimerit</th>
+                    <th className="pb-2 pr-4 font-semibold">Până la concluzie</th>
+                    <th className="pb-2 font-semibold">Stare</th>
                   </tr>
                 </thead>
                 <tbody>
                   {!health?.byFamily?.length ? (
                     <tr>
                       <td colSpan={7} className="py-3 text-[var(--fp-text-muted)]">
-                        No projected selections in this window yet.
+                        Niciun pronostic în această perioadă.
                       </td>
                     </tr>
                   ) : (
@@ -259,7 +258,7 @@ export default function MetaDataHealthPanel() {
                       <tr
                         key={row.family}
                         className={`border-t border-[var(--fp-border)] ${
-                          row.externallyComparable ? "" : "opacity-60"
+ row.externallyComparable ? "" : "text-[var(--fp-text-muted)]"
                         }`}
                       >
                         <td className="py-2 pr-4 font-medium text-[var(--fp-text)]">{row.family}</td>
@@ -283,11 +282,11 @@ export default function MetaDataHealthPanel() {
 
           {data?.lastRun ? (
             <Card>
-              <h3 className="font-display text-sm font-semibold text-[var(--fp-text)]">Last refresh</h3>
-              <p className="mt-1 text-xs text-[var(--fp-text-muted)]">
-                {data.lastRun.ok ? "Succeeded" : "Failed"} · started {new Date(data.lastRun.startedAt).toLocaleString()}
+              <h3 className="font-display text-sm font-semibold text-[var(--fp-text)]">Ultima actualizare</h3>
+              <p className="mt-1 text-sm text-[var(--fp-text-muted)]">
+                {data.lastRun.ok ? "Reușită" : "Eșuată"} · începută la {new Date(data.lastRun.startedAt).toLocaleString("ro-RO")}
                 {data.lastRun.finishedAt
-                  ? ` · finished ${new Date(data.lastRun.finishedAt).toLocaleTimeString()}`
+                  ? ` · terminată la ${new Date(data.lastRun.finishedAt).toLocaleTimeString("ro-RO")}`
                   : ""}
                 {data.lastRun.error ? ` · ${data.lastRun.error}` : ""}
               </p>

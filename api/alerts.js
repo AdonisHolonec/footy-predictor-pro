@@ -163,7 +163,7 @@ export default async function handler(req, res) {
       alerts.push({
         id: "drawdown",
         level: drawdown >= drawdownThreshold * 1.25 ? "high" : "medium",
-        message: `Drawdown ridicat: ${drawdown.toFixed(2)}u`,
+        message: `Scădere mare: ${drawdown.toFixed(2)} unități`,
         value: Number(drawdown.toFixed(3))
       });
     }
@@ -171,7 +171,7 @@ export default async function handler(req, res) {
       alerts.push({
         id: "drift",
         level: driftShare >= 0.35 ? "high" : "medium",
-        message: `Drift crescut: ${(driftShare * 100).toFixed(1)}% meciuri`,
+        message: `Abatere crescută: ${(driftShare * 100).toFixed(1)}% meciuri`,
         value: Number((driftShare * 100).toFixed(2))
       });
     }
