@@ -1,3 +1,4 @@
+import { capTtl } from "./cacheTtlCap.js";
 import { createClient } from "@vercel/kv";
 import { logError, logWarn } from "./observability/logger.js";
 import { bumpCacheStat, bumpCounter, cacheStatsKey, recordObservation } from "./observability/metricsStore.js";
@@ -619,7 +620,7 @@ export async function getWithCache(endpoint, paramsObj, ttlSeconds, options = {}
         };
       }
 
-      const ttl = Math.max(30, Number(ttlSeconds) || 300);
+      const ttl = capTtl(endpoint, Math.max(30, Number(ttlSeconds) || 300));
       const allowCache = !fresh && (shouldCacheFn ? Boolean(shouldCacheFn(json)) : true);
       if (allowCache) {
         try {
