@@ -166,7 +166,7 @@ async function dismissOnboardingIfPresent(page: Page) {
  * and hidden from the accessibility tree, so nothing else is clickable or even
  * findable until it is closed.
  *
- * "Elite · toate" is still the right way to close it: the selection persists to
+ * "Ligile mari" is still the right way to close it: the selection persists to
  * the profile's favorites, so Predict has leagues to work with. Closing is what
  * this buys us; not re-opening is not something it can promise.
  */
@@ -177,7 +177,7 @@ async function settleLeagueDialogIfPresent(page: Page) {
   } catch {
     return; // no drawer here — narrow viewport, or a shell that has none (admin)
   }
-  await dialog.getByRole("button", { name: "Elite · toate" }).first().click();
+  await dialog.getByRole("button", { name: "Ligile mari" }).first().click();
   await dialog.getByRole("button", { name: "Închide", exact: true }).first().click();
   await dialog.waitFor({ state: "hidden", timeout: 10_000 });
 }
@@ -210,7 +210,7 @@ export async function ensureLeagueSelected(page: Page) {
     await page.getByRole("button", { name: "Selectează ligi" }).first().click();
     await dialog.waitFor({ state: "visible", timeout: 20_000 });
   }
-  await dialog.getByRole("button", { name: "Elite · toate" }).first().click();
+  await dialog.getByRole("button", { name: "Ligile mari" }).first().click();
   await dialog.getByRole("button", { name: "Închide", exact: true }).first().click();
   await dialog.waitFor({ state: "hidden", timeout: 10_000 });
   // Back to the day feed, where Predict renders its results.
