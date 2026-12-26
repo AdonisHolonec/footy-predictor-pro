@@ -168,16 +168,16 @@ describe("market filter · what a row shows", () => {
   it("'Toate' leaves the row exactly as it was: recommendation, confidence, its odd", () => {
     renderMatches({ matches: [A] });
     const li = rowsOnScreen()[0];
-    expect(li.querySelector('[data-slot="confidence"]')?.textContent).toBe("10%");
+    expect(li.querySelector('[data-slot="confidence"]')?.textContent).toMatch(/^(Încredere|Confidence) 10%$/);
     expect(li.querySelector('[data-slot="market-probability"]')).toBeNull();
-    expect(li.querySelector('[data-slot="odds"]')?.textContent).toBe("min 10.001.85");
+    expect(li.querySelector('[data-slot="odds"]')?.textContent).toMatch(/ 1\.85$/);
   });
 
   it("a selected market puts ITS probability in the slot — not the recommendation's confidence", () => {
     renderMatches({ matches: [B], marketFilter: "gg" });
     const li = rowsOnScreen()[0];
     expect(li.querySelector('[data-slot="prediction"]')?.textContent).toMatch(either("dash", "marketGgName"));
-    expect(li.querySelector('[data-slot="market-probability"]')?.textContent).toBe("96%");
+    expect(li.querySelector('[data-slot="market-probability"]')?.textContent).toMatch(/^(Șansă|Chance) 96%$/);
     // B's confidence is 20% — it must be gone, not sitting beside a GG label.
     expect(li.querySelector('[data-slot="confidence"]')).toBeNull();
     expect(li.textContent).not.toContain("20%");
@@ -192,13 +192,13 @@ describe("market filter · what a row shows", () => {
     ] as [MarketFilter, string][]) {
       cleanup();
       renderMatches({ matches: [A], marketFilter: market });
-      expect(rowsOnScreen()[0].querySelector('[data-slot="market-probability"]')?.textContent).toBe(expected);
+      expect(rowsOnScreen()[0].querySelector('[data-slot="market-probability"]')?.textContent).toMatch(new RegExp(` ${expected}$`));
     }
   });
 
   it("renders 0% and 100% as values, not as blanks", () => {
     renderMatches({ matches: [row(4, { pGG: 0 }), row(5, { pGG: 100 })], marketFilter: "gg" });
-    const shown = rowsOnScreen().map((li) => li.querySelector('[data-slot="market-probability"]')?.textContent);
+    const shown = rowsOnScreen().map((li) => li.querySelector('[data-slot="market-probability"]')?.textContent?.split(" ")[1]);
     expect(shown).toEqual(["0%", "100%"]);
   });
 
@@ -208,13 +208,13 @@ describe("market filter · what a row shows", () => {
     const li = rowsOnScreen()[0];
     // 1.85 is the recommended pick's odd; there is no GG quote on this row.
     expect(li.querySelector('[data-slot="odds"]')?.textContent).not.toContain("1.85");
-    expect(li.querySelector('[data-slot="odds"]')?.textContent).toMatch(either("card", "noBookOdd"));
+    expect(li.querySelector('[data-slot="odds"]')?.textContent).toMatch(either("price", "none"));
   });
 
   it("prices the selected market from its own quote when one exists", () => {
     const priced = row(7, { pGG: 70 }, { marketOdds: { btts: { pick: "GG", odd: 1.72 } } });
     renderMatches({ matches: [priced], marketFilter: "gg" });
-    expect(rowsOnScreen()[0].querySelector('[data-slot="odds"]')?.textContent).toBe("1.72");
+    expect(rowsOnScreen()[0].querySelector('[data-slot="odds"]')?.textContent).toMatch(/ 1\.72$/);
   });
 
   it("speaks the market and its probability in the row's accessible name", () => {
@@ -232,7 +232,7 @@ describe("market filter · what a row shows", () => {
       </ul>
     );
     const li = document.querySelector("li")!;
-    expect(li.querySelector('[data-slot="confidence"]')?.textContent).toBe("10%");
+    expect(li.querySelector('[data-slot="confidence"]')?.textContent).toMatch(/^(Încredere|Confidence) 10%$/);
     expect(li.querySelector('[data-slot="market-probability"]')).toBeNull();
   });
 });
