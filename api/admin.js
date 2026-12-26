@@ -1,4 +1,6 @@
 import { assertAdmin } from "../server-utils/authAdmin.js";
+import { notifyPlanChangedSafely } from "../server-utils/push/pushPlanEvents.js";
+import { getVapidConfig } from "../server-utils/push/vapidConfig.js";
 import { handleGlobalTicketAdmin } from "../server-utils/globalTicketAdminApi.js";
 import { handleAdminInbox } from "../server-utils/adminInboxApi.js";
 import { handleReferralAdmin } from "../server-utils/referralAdminApi.js";
@@ -212,18 +214,18 @@ async function handleProfiles(req, res) {
     }
     if (subscriptionExpiry.provided) nextUpdate.subscription_expires_at = subscriptionExpiry.value;
 
+    // The plan as it was, for the expiry rule below and for telling the user what changed.
+    const editsPlan = Boolean(tier) || subscriptionExpiry.provided;
+    const planBefore = editsPlan
+      ? (
+          await supabase.from("profiles").select("tier, subscription_expires_at").eq("user_id", userId).maybeSingle()
+        ).data
+      : null;
+
     // Paid admin grants need an active (or open-ended) subscription. Saving premium/ultra while
     // leaving a past subscription_expires_at makes resolveEffectiveTierFromProfile treat them as free.
     if (tier === "premium" || tier === "ultra") {
-      let expiryIso = subscriptionExpiry.provided ? subscriptionExpiry.value : undefined;
-      if (expiryIso === undefined) {
-        const { data: currentProfile } = await supabase
-          .from("profiles")
-          .select("subscription_expires_at")
-          .eq("user_id", userId)
-          .maybeSingle();
-        expiryIso = currentProfile?.subscription_expires_at ?? null;
-      }
+      const expiryIso = subscriptionExpiry.provided ? subscriptionExpiry.value : (planBefore?.subscription_expires_at ?? null);
       const expiryMs = expiryIso ? new Date(expiryIso).getTime() : NaN;
       const expired = Number.isFinite(expiryMs) && expiryMs <= Date.now();
       if (!expiryIso || expired) {
@@ -312,6 +314,9 @@ async function handleProfiles(req, res) {
 
     if (!data) {
       return res.status(404).json({ ok: false, error: "Profilul nu a fost găsit." });
+    }
+    if (editsPlan) {
+      await notifyPlanChangedSafely({ userId, before: planBefore, after: data }, { getVapidConfig, getSupabaseAdmin });
     }
     return res.status(200).json({ ok: true, profile: data });
   } catch (error) {
