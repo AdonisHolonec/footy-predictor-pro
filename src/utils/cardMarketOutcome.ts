@@ -1,6 +1,6 @@
 import type { CardMarketValidations, PredictionRow, SettlementOutcome } from "../types";
 import { isClosedWithoutResult } from "../../server-utils/unsettledVerdict.js";
-import { hasRecommendation, deriveAlignedOuPick, deriveCardGoalsPick } from "./marketPicks";
+import { deriveAlignedOuPick, deriveCardGoalsPick } from "./marketPicks";
 
 export type CardMarketId = "recommended" | "goals" | "corners" | "shots" | "cards";
 export type MarketOutcome = SettlementOutcome | null;
@@ -115,7 +115,6 @@ export function resolveCardMarketOutcome(
   row: PredictionRow,
   stored?: CardMarketValidations | null
 ): MarketOutcome {
-  if (marketId === "recommended" && !hasRecommendation(row)) return null;
   const outcome = gradeCardMarket(marketId, row, stored);
   // Waiting is only an answer while something can still arrive.
   return outcome === "pending" && isClosedWithoutResult(row) ? "void" : outcome;

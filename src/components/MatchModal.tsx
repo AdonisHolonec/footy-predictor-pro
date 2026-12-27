@@ -36,9 +36,7 @@ import { formatLiveMinute } from "./matchCard/derivations";
 import { pitchFields } from "../../server-utils/teamKits.js";
 import { wholePercents } from "../../server-utils/publicPages/publicPageFormat.js";
 import { readChances } from "../utils/matchChances";
-import { hasRecommendation } from "../utils/marketPicks";
 import { matchHeadline, matchStory } from "../utils/matchFacts";
-import NoPickCard from "./matchModal/NoPickCard";
 import MatchInsights from "./matchModal/MatchInsights";
 import { useLocale } from "../context/LocaleContext";
 import Button from "../design-system/Button";
@@ -206,7 +204,6 @@ export default function MatchModal({
           : tr("list.fullTimeShort")
       : kickoffDate.toLocaleDateString([], { day: "2-digit", month: "2-digit" });
   const fields = pitchFields(match.teams.home, match.teams.away);
-  const hasPick = hasRecommendation(match);
   const story = matchStory(match, tr, locale);
   const hasTicket = canShowSpecialBet && hasExactConfidence && specialBetLegs.length >= 2;
   const specialBetPreview =
@@ -335,27 +332,24 @@ export default function MatchModal({
               match={match}
               tr={tr}
               hasLiveScore={hasLiveScore}
-              recommendedPick={hasPick ? recommendedLabel.label : ""}
+              recommendedPick={recommendedLabel.label}
               confidenceLabel={hasExactConfidence ? `${confPct}%` : confidenceCategory || tr("match.locked")}
             />
           )}
 
           {/* 4 · DECISION: the pick, its odds and whether they are worth it. */}
           <div data-layer="decision">
-            {hasPick ? (
-              <PickCard
-                pickLabel={recommendedLabel.label}
-                familyKey={recommendedLabel.familyKey}
-                actual={recommendedActual}
-                odd={recommendedOdd}
-                confidencePct={hasExactConfidence ? confPct : null}
-                confidenceCategory={confidenceCategory}
-                price={decisionPrice}
-                started={started}
-              />
-            ) : (
-              <NoPickCard />
-            )}
+            <PickCard
+              pickLabel={recommendedLabel.label}
+              familyKey={recommendedLabel.familyKey}
+              actual={recommendedActual}
+              odd={recommendedOdd}
+              confidencePct={hasExactConfidence ? confPct : null}
+              confidenceCategory={confidenceCategory}
+              price={decisionPrice}
+              closest={match.recommended?.oddsCoverChance === false}
+              started={started}
+            />
           </div>
 
           {/* 5 · FACTS: a few plain sentences, written from data in the reader's language. */}

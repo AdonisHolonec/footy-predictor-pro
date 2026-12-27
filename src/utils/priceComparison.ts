@@ -17,6 +17,9 @@ export function beatsMinimumPrice(row: PredictionRow): boolean {
 export function comparePrice(row: PredictionRow): PriceComparison | null {
   // After kickoff the stored price is history, not an offer.
   if (isFixtureInPlay(row.status) || isFinalStatus(row.status)) return null;
-  const { family, confidence, bookLine, bookmakersUsed } = row.recommended ?? {};
-  return priceVerdict({ family, confidence, bookLine, bookmakersUsed, odd: recommendedOdd(row) }) as PriceComparison | null;
+  const { family, confidence, bookLine, bookmakersUsed, oddsCoverChance } = row.recommended ?? {};
+  const verdict = priceVerdict({ family, confidence, bookLine, bookmakersUsed, odd: recommendedOdd(row) }) as PriceComparison | null;
+  // The confidence shown is lowered in leagues we know less, so it can fall just short of odds
+  // the pick was chosen for. The two must not contradict each other: say nothing.
+  return verdict?.status === "no_edge" && oddsCoverChance ? null : verdict;
 }

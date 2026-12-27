@@ -248,8 +248,7 @@ export function mapPredictionToDbRow(prediction) {
   const scoreAway = asNum(prediction.score?.away);
   const score = { home: scoreHome, away: scoreAway };
   const recommendedPick = prediction.recommended?.pick || null;
-  // Without a pick there is no confidence; asNum(null) would store a 0 the averages would count.
-  const recommendedConfidence = recommendedPick ? asNum(prediction.recommended?.confidence) : null;
+  const recommendedConfidence = asNum(prediction.recommended?.confidence);
   /*
     066: analytics eligibility of this recommendation, decided once, here, by the
     shared predicate. It is metadata ABOUT the recommendation; it does not touch

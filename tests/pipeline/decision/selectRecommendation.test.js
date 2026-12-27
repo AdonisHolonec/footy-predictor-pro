@@ -101,7 +101,7 @@ test("odds that do not cover the chance keep a selection out, however likely it 
   assert.equal(paid.topPick, "Under 11.5", "both pay: the likelier one wins");
   const short = selectRecommendation(baseParams({ ...quiet, cornersSelections: corners(1.38) }));
   assert.equal(short.topPick, "Under 10.5", "69% at 1.38 returns less than the stake");
-  assert.equal(short.diagnostics.rejected.find((r) => r.type === "Under 11.5").reason, "odds_below_chance");
+  assert.equal(short.recommendedQuote.oddsCoverChance, true);
 });
 
 test("a line that can return the stake is judged on its whole outcome, not on the win alone", () => {
@@ -114,16 +114,24 @@ test("a line that can return the stake is judged on its whole outcome, not on th
         cornersSelections: [{ ...selection({ side: "under", line: 11, probabilityPct: 58, odd }), asian }]
       })
     );
-  assert.equal(run(1.55).topPick, "Under 11");
-  assert.equal(run(1.5).recommendedQuote.declined, true);
+  assert.equal(run(1.55).recommendedQuote.oddsCoverChance, true);
+  assert.equal(run(1.5).recommendedQuote.oddsCoverChance, false);
 });
 
-test("no recommendation when every likely selection pays less than its risk", () => {
+test("every match gets a recommendation: with no odds covering their chance, the closest one", () => {
+  const corners = [
+    selection({ side: "under", line: 11.5, probabilityPct: 69, odd: 1.38 }), // -4.8%
+    selection({ side: "under", line: 10.5, probabilityPct: 58, odd: 1.68 }), // -2.6%
+    selection({ side: "over", line: 7.5, probabilityPct: 78, odd: 1.25 }), // -2.5%
+    selection({ side: "over", line: 10.5, probabilityPct: 42, odd: 2.37 }) // -0.5%, but under 50%
+  ];
   const out = selectRecommendation(
-    baseParams({ goals15Quote: null, goals25Quote: { over: 1.7, under: 1.95, bookmakersUsed: 5 }, bttsQuote: { yes: 1.7, no: 1.85, bookmakersUsed: 5 }, doubleChanceQuote: null, debug: true })
+    baseParams({ odds: null, bttsQuote: null, goals15Quote: null, goals25Quote: null, goals35Quote: null, doubleChanceQuote: null, cornersSelections: corners, debug: true })
   );
-  assert.equal(out.recommendedQuote.declined, true);
-  assert.equal(out.diagnostics.fallbackTier, "no_worthwhile_odds");
+  assert.equal(out.topPick, "Over 7.5");
+  assert.equal(out.recommendedQuote.oddsCoverChance, false);
+  assert.equal(out.recommendedQuote.tradable, true);
+  assert.equal(out.diagnostics.fallbackTier, "closest_to_cover");
 });
 
 test("a huge-EV lower-probability candidate cannot outrank higher-probability ones (55% @2.90 vs 71% @1.42)", () => {

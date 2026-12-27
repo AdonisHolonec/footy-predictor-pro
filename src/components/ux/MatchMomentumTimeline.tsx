@@ -1060,7 +1060,7 @@ export default function MatchMomentumTimeline({
           </div>
         )}
 
-        {recommendedPick && <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-[var(--fp-border)] pt-3">
+        <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-[var(--fp-border)] pt-3">
           <div className="min-w-0">
             <p className="text-sm font-bold text-[var(--fp-text-muted)]">
               {t("match.momentumNext")}
@@ -1075,7 +1075,7 @@ export default function MatchMomentumTimeline({
           >
             {confidenceNumeric != null ? `${animatedConfidence ?? confidenceNumeric}%` : confidenceLabel}
           </span>
-        </div>}
+        </div>
       </section>
 
       {detailsPanel && <div className="mt-3">

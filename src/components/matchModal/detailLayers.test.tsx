@@ -163,12 +163,6 @@ describe("UX-C · order and defaults", () => {
     expect(disclosure("detail", "whyTitle").getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("says why there is no recommendation when no odds cover the risk", () => {
-    renderDetail({ ...FUTURE, recommended: { pick: "", family: null, confidence: null } });
-    expect(layer("decision")!.querySelector("[data-slot='no-pick'] p")!.textContent).toMatch(either("price", "noPickWhy"));
-    expect(document.querySelector("[data-slot='decision-pick']")).toBeNull();
-  });
-
   it("[6] xG is a card of its own in the default view, not a panel behind Advanced", () => {
     renderDetail({ luckStats: { hG: 2, aG: 1, hXG: 1.4, aXG: 0.9 } });
     const x = layer("xg")!;

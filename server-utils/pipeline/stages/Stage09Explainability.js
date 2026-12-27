@@ -247,9 +247,7 @@ export async function run(context) {
           }
         }
       },
-      // No `odd` key on purpose: the display floor reads a null one as "too low" and would
-      // hide the whole match, when only its recommendation is missing.
-      recommended: recommendedQuote.declined ? { pick: "", family: null, confidence: null } : {
+      recommended: {
         pick: topPick,
         // Market family the pick actually came from (1X2 / Double Chance / BTTS / Over-Under
         // / Corners / Cards) — persisted so settlement can grade against the right totals
@@ -269,6 +267,8 @@ export async function run(context) {
         lineExact: recommendedQuote.lineExact ?? null,
         probabilityLine: recommendedQuote.probabilityLine ?? null,
         tradable: recommendedQuote.tradable ?? false,
+        // False when no selection of this match pays for its risk and this one only comes closest.
+        oddsCoverChance: recommendedQuote.oddsCoverChance ?? null,
         repriced: recommendedQuote.repriced ?? false,
         // Market Identity Contract (additive): the period and scope this pick is a
         // bet on. The UI renders these; it must never re-guess them from the label.

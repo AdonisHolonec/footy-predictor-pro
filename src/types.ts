@@ -742,6 +742,8 @@ export type PredictionRow = {
     lineExact?: boolean | null;
     probabilityLine?: number | null;
     tradable?: boolean;
+    /** False when no odds of this match cover their risk and this pick only comes closest. Absent on older rows. */
+    oddsCoverChance?: boolean | null;
     repriced?: "ladder" | "analytic" | false;
     /**
      * Market Identity Contract (additive): the period and scope the pick is a bet

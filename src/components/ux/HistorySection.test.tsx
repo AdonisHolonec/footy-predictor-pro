@@ -115,15 +115,6 @@ describe("a pick that will never get a result", () => {
     expect(screen.queryByTestId("results-pending")).toBeNull();
   });
 
-  it("a finished match that had no recommendation is neither waiting nor without a result", () => {
-    const [none] = old("pending");
-    const { container } = render(<HistorySection history={[{ ...none, recommended: { pick: "", confidence: null } }]} today="2026-08-17" />);
-    expect(container.querySelector("[data-slot='no-pick']")).toBeTruthy();
-    expect(screen.queryByTestId("results-pending")).toBeNull();
-    expect(screen.queryByTestId("results-void")).toBeNull();
-    expect(container.querySelector("[data-slot='verdict']")).toBeNull();
-  });
-
   it("adds nothing on a day whose picks all have a result", () => {
     render(<HistorySection history={old("win")} today="2026-08-17" />);
     expect(screen.queryByTestId("results-void")).toBeNull();

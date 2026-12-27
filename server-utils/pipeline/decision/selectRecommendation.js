@@ -3,16 +3,16 @@
  *
  * Product rule (27 Dec 2026): Recommended is the selection with the highest chance of
  * winning among those that are eligible, genuinely tradable, and whose odds cover that
- * chance. When every priced selection pays less than its risk, there is no recommendation.
+ * chance. Every match gets one: when no odds cover their risk, it is the eligible
+ * selection that comes closest, marked `oddsCoverChance: false` so the screen can say so.
  *
  *     tradable AND odds >= MIN_DISPLAY_ODDS AND calibratedProbability >= 50%
- *                      AND expected return >= stake
  *                              |
- *                              v
- *                argmax(calibratedProbability)
+ *            some odds cover their chance?  yes: argmax(calibratedProbability) among them
+ *                                           no:  argmax(expected return)
  *
- * The odds decide only WHETHER a selection may compete, never its place: nothing
- * commercial participates in that ranking. The previous implementation
+ * While some odds do cover their chance, they decide only WHETHER a selection may
+ * compete, never its place: no large EV can lift an unlikely one. The previous implementation
  * scored candidates with a composite (0.72 confidence + 0.20 EV + 0.05
  * bookmaker-count + 0.03 market diversity) minus hard-coded penalties on Over 1.5 /
  * Under 3.5, plus an "odds_only" fallback tier that dropped the probability floor
@@ -42,13 +42,15 @@ import { MIN_DISPLAY_ODDS } from "../../predictionDisplayGate.js";
 import { getRecommendationWeights } from "./recommendationWeights.js";
 
 /**
- * True when the odds pay at least what the chance is worth. Whole and quarter lines can
- * return the stake, so theirs is read from the full outcome distribution.
+ * What one unit staked is expected to bring back beyond itself, in percent. Whole and
+ * quarter lines can return the stake, so theirs is read from the full outcome distribution.
  */
-function oddsCoverChance(candidate) {
+function expectedReturnPct(candidate) {
   const asianPct = candidate.asian ? asianExpectedValuePct(candidate.asian, candidate.odds) : null;
-  return asianPct != null ? asianPct >= 0 : (candidate.confidencePct / 100) * candidate.odds >= 1;
+  return asianPct ?? candidate.confidencePct * candidate.odds - 100;
 }
+
+const coversChance = (candidate) => expectedReturnPct(candidate) >= 0;
 
 function round1(n) {
   return Math.round((Number(n) || 0) * 10) / 10;
@@ -79,8 +81,6 @@ function bookmakersForCandidate(candidate, ctx) {
   }
 }
 
-const NOT_WORTH_THE_RISK = "odds_below_chance";
-
 /**
  * Deterministic total order: probability DESC, then family ASC, then type ASC.
  * Family/type are tie-breaks for reproducibility only — they never separate
@@ -108,9 +108,7 @@ function buildDiagnosticsExplanation({ winner, ranked, rejected, fallbackTier })
   const lines = [];
   if (!winner) {
     lines.push(
-      fallbackTier === "no_worthwhile_odds"
-        ? "Every likely selection pays less than its risk — no recommendation."
-        : "No candidate was both tradable and eligible — fell back to the strongest 1X2 side by raw probability."
+      "No candidate was both tradable and eligible — fell back to the strongest 1X2 side by raw probability."
     );
     if (rejected.length) {
       lines.push(
@@ -123,6 +121,7 @@ function buildDiagnosticsExplanation({ winner, ranked, rejected, fallbackTier })
     `Selected "${winner.type}" (${winner.family}) — highest calibrated probability at ` +
       `${round2(winner.confidencePct)}% among eligible tradable candidates, odds ${winner.odds}.`
   );
+  if (fallbackTier === "closest_to_cover") lines.push("No odds cover their chance: this selection comes closest.");
   if (winner.bookLine != null) {
     lines.push(
       winner.lineExact
@@ -151,7 +150,7 @@ function buildDiagnosticsExplanation({ winner, ranked, rejected, fallbackTier })
  * @param {object} params
  * @returns {{ topSelection: object, topPick: string, maxConf: number,
  *   recommendedQuote: { odd: number|null, source: string|null, bookmakersUsed: number,
- *     declined?: boolean, line: number|null, bookLine: number|null, lineExact: boolean|null,
+ *     oddsCoverChance?: boolean, line: number|null, bookLine: number|null, lineExact: boolean|null,
  *     probabilityLine: number|null, tradable: boolean, repriced: string|false },
  *   diagnostics: object|null }}
  */
@@ -212,7 +211,7 @@ export function selectRecommendation({
     bookmakersUsed: bookmakersForCandidate(c, ctx)
   }));
 
-  // Six independent gates, all eligibility — none of them ranks anything. A selection the
+  // Five independent gates, all eligibility — none of them ranks anything. A selection the
   // user cannot place, whose market identity is unknown, or that the app could never grade
   // afterwards, is not a candidate at all, whatever its probability.
   const rejectionReason = (c) => {
@@ -223,7 +222,6 @@ export function selectRecommendation({
     if (c.settleable === false) return "not_settleable";
     if (!Number.isFinite(c.odds) || c.odds < MIN_DISPLAY_ODDS) return "below_min_odds";
     if (!(c.confidencePct >= weights.minProbabilityPct)) return "below_min_probability";
-    if (!oddsCoverChance(c)) return NOT_WORTH_THE_RISK;
     return null;
   };
 
@@ -245,7 +243,10 @@ export function selectRecommendation({
     }
   }
 
-  const ranked = [...eligible].sort(compareCandidates);
+  const covered = eligible.filter(coversChance);
+  const ranked = covered.length
+    ? covered.sort(compareCandidates)
+    : [...eligible].sort((a, b) => expectedReturnPct(b) - expectedReturnPct(a) || compareCandidates(a, b));
 
   let topSelection;
   let topPick;
@@ -254,15 +255,13 @@ export function selectRecommendation({
   let fallbackTier = null;
   const winner = ranked[0] || null;
 
+  if (winner && !covered.length) fallbackTier = "closest_to_cover";
+
   if (!winner) {
     // Last resort: genuinely data-poor fixture with no tradable, eligible candidate.
     // Deliberately NOT a relaxed-probability tier — a sub-50% selection can never be
     // Recommended through a scored fallback. This is argmax of the model's own 1X2.
-    // The engine's own explanations still need a side to speak about; `declined` is what
-    // tells Stage09 that likely selections existed and none paid for its risk, so nothing
-    // is recommended to anyone.
-    const declined = rejected.some((r) => r.reason === NOT_WORTH_THE_RISK);
-    fallbackTier = declined ? "no_worthwhile_odds" : "argmax_1x2";
+    fallbackTier = "argmax_1x2";
     const winnerPick = p1Adj >= pXAdj && p1Adj >= p2Adj ? "1" : p2Adj > p1Adj && p2Adj > pXAdj ? "2" : "X";
     const winnerProb = winnerPick === "1" ? p1Adj : winnerPick === "2" ? p2Adj : pXAdj;
     topSelection = { pick: winnerPick, prob: winnerProb, lift: 0, alternates: [], family: "1X2" };
@@ -270,7 +269,6 @@ export function selectRecommendation({
     maxConf = clampPct(winnerProb * leagueMultiplier * qualityPenalty);
     recommendedQuote = {
       ...resolveFallbackQuote(winnerPick, odds),
-      declined,
       line: null,
       bookLine: null,
       lineExact: null,
@@ -313,6 +311,7 @@ export function selectRecommendation({
       lineExact: winner.lineExact ?? null,
       probabilityLine: winner.probabilityLine ?? null,
       tradable: true,
+      oddsCoverChance: covered.length > 0,
       repriced: winner.repriced ?? false,
       // Market Identity Contract — persisted so settlement and the UI can attest
       // WHAT the pick is (period/scope), not re-guess it from the label.
