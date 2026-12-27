@@ -24,7 +24,11 @@ export type OnlineUser = {
   onlineSince: string | null;
 };
 
-export type AdminActivityStats = ActivityStats & { users: OnlineUser[] };
+export type AdminActivityStats = ActivityStats & {
+  /** Accounts among today's visits; the rest came without one. */
+  accountsToday: number;
+  users: OnlineUser[];
+};
 
 const ENDPOINT = "/api/alerts?view=presence";
 const VISITOR_HEADER = "x-fp-visitor";
@@ -63,14 +67,14 @@ export function visitorHeaders(): Record<string, string> {
   return token ? { [VISITOR_HEADER]: token } : {};
 }
 
+function toCount(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
 function toStats(payload: unknown): ActivityStats {
   const row = (payload ?? {}) as Record<string, unknown>;
-  const online = Number(row.onlineCount);
-  const accesses = Number(row.accessesToday);
-  return {
-    onlineCount: Number.isFinite(online) && online > 0 ? Math.floor(online) : 0,
-    accessesToday: Number.isFinite(accesses) && accesses > 0 ? Math.floor(accesses) : 0
-  };
+  return { onlineCount: toCount(row.onlineCount), accessesToday: toCount(row.accessesToday) };
 }
 
 /**
@@ -103,5 +107,5 @@ export async function fetchAdminActivity(): Promise<AdminActivityStats> {
   if (!res.ok) throw new Error(`presence_admin_${res.status}`);
   const payload = (await res.json()) as Record<string, unknown>;
   const users = Array.isArray(payload.users) ? (payload.users as OnlineUser[]) : [];
-  return { ...toStats(payload), users };
+  return { ...toStats(payload), accountsToday: toCount(payload.accountsToday), users };
 }

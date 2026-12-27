@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Badge, Banner, Button, EmptyState, ErrorState, Input, SectionHeader, SegmentedControl, Skeleton } from "../../../design-system";
 import type { ManagedProfile } from "../../../hooks/useAuth";
+import { isTestAccount } from "../../../../server-utils/testAccounts.js";
 import AdminUserDialog, { type AccountChange } from "./AdminUserDialog";
 import { PLAN_LABEL, matchesFilter, planSentence, planState, sortByUrgency, type PlanKind, type UserFilter } from "./adminView";
 
@@ -60,13 +61,15 @@ export default function AdminUsers({
     return sortByUrgency(profiles, now).filter(
       (p) =>
         matchesFilter(planState(p, now), filter) &&
+        // The automatic checks' accounts show up only when looked for.
+        (needle || !isTestAccount(p.email)) &&
         (!needle || (p.email ?? "").toLowerCase().includes(needle) || p.userId.startsWith(needle))
     );
   }, [profiles, filter, query, now]);
 
   const options = FILTERS.map((f) => ({
     value: f.value,
-    label: `${f.label} (${profiles.filter((p) => matchesFilter(planState(p, now), f.value)).length})`
+    label: `${f.label} (${profiles.filter((p) => !isTestAccount(p.email) && matchesFilter(planState(p, now), f.value)).length})`
   }));
   const open = openId ? (profiles.find((p) => p.userId === openId) ?? null) : null;
 
@@ -137,6 +140,7 @@ export default function AdminUsers({
                     </span>
                   </span>
                   <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                    {isTestAccount(profile.email) && <Badge>Cont de test</Badge>}
                     {profile.isBlocked && <Badge tone="danger">Blocat</Badge>}
                     <Badge tone={TONE[state.kind]}>{state.kind === "expired" ? "Expirat" : PLAN_LABEL[state.tier]}</Badge>
                   </span>
