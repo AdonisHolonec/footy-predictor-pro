@@ -1,12 +1,13 @@
 import type { TranslateFn } from "../i18n/types";
 import type { PerMatchStats, PoissonMarketProbs, PredictionRow, TeamSeasonStats } from "../types";
 import { formatRecommendedPick, type MarketFamilyKey } from "./formatRecommendation";
+import { favouriteSide, readChances } from "./matchChances";
 import { countOf, decimal } from "./countWords";
 
 /** What we expect on a market, as a chance. */
 export type Estimate = { label: string; pct: number };
 export type Insight = {
-  key: "goals" | "firstHalf" | "corners" | "shots" | "cards" | "h2h" | "missing";
+  key: "goals" | "opponent" | "firstHalf" | "corners" | "shots" | "cards" | "h2h" | "missing";
   icon: MarketFamilyKey;
   title: string;
   estimates: Estimate[];
@@ -15,9 +16,11 @@ export type Insight = {
 
 type Side = "home" | "away";
 const SIDES: Side[] = ["home", "away"];
-const FACTS_SHOWN = 3;
+const FACTS_SHOWN = 2;
 /** A line is worth naming only from this chance on; below it the match could go either way. */
 const LIKELY = 60;
+/** How far above an ordinary team a figure must be to count as a strength. */
+const STANDS_OUT = 0.05;
 /** For the two-way goal markets a smaller lean is still news. */
 const LEANING = 55;
 
@@ -39,7 +42,7 @@ const TEAM_CEILING = 14;
 const reliable = (m: PoissonMarketProbs | undefined): m is PoissonMarketProbs =>
   Boolean(m) && !m!.usedFallback && !(Math.max(m!.lambdaHome, m!.lambdaAway) >= TEAM_CEILING);
 
-/** The estimate is the competition's average, the same for every match in it. */
+/** The estimate is the competition's average, the same for every match in it: it says nothing about this one. */
 const isLeagueAverage = (m: PoissonMarketProbs) => known(m.leagueBaseline) && Math.abs(m.expectedTotal - m.leagueBaseline) < 0.05;
 
 /**
@@ -48,8 +51,8 @@ const isLeagueAverage = (m: PoissonMarketProbs) => known(m.leagueBaseline) && Ma
  * competition usually gives.
  */
 function likelyLine(market: PoissonMarketProbs | undefined, name: (side: "Over" | "Under", line: number) => string): Estimate[] {
-  if (!reliable(market)) return [];
-  const under = known(market.leagueBaseline) && !isLeagueAverage(market) && market.expectedTotal < market.leagueBaseline;
+  if (!reliable(market) || isLeagueAverage(market)) return [];
+  const under = known(market.leagueBaseline) && market.expectedTotal < market.leagueBaseline;
   const lines = Object.entries(market.total ?? {})
     .map(([key, over]) => ({ line: Number(key.replace("o", "").replace("_", ".")), pct: under ? 100 - Number(over) : Number(over) }))
     .filter((l) => Number.isFinite(l.line) && l.pct >= LIKELY)
@@ -73,34 +76,49 @@ function goalFacts(team: string, s: TeamSeasonStats | undefined, t: TranslateFn)
   ];
 }
 
-function perMatch(match: PredictionRow, market: "corners" | "cards" | "shots", t: TranslateFn, locale: string): string[] {
-  return SIDES.flatMap((side) => {
-    const s: (PerMatchStats & { onTarget?: number }) | undefined = match.matchStats?.[side]?.[market];
-    if (!s) return [];
-    const key = market === "shots" && known(s.onTarget) ? "shotsOnTarget" : market;
-    return [
-      t(`insights.${key}`, {
-        team: match.teams[side],
-        for: decimal(s.for, locale),
-        against: decimal(s.against, locale),
-        on: known(s.onTarget) ? decimal(s.onTarget, locale) : ""
-      })
-    ];
-  });
+/** One team's average for and against on a market. */
+function perMatch(match: PredictionRow, side: Side, market: "corners" | "cards" | "shots", t: TranslateFn, locale: string): string[] {
+  const s: (PerMatchStats & { onTarget?: number }) | undefined = match.matchStats?.[side]?.[market];
+  if (!s) return [];
+  return [
+    t(`insights.${market === "shots" && known(s.onTarget) ? "shotsOnTarget" : market}`, {
+      team: match.teams[side],
+      for: decimal(s.for, locale),
+      against: decimal(s.against, locale),
+      on: known(s.onTarget) ? decimal(s.onTarget, locale) : ""
+    })
+  ];
 }
 
-/** "We expect about 10.6 corners; the league average is 10.7." */
+/** "We expect about 9.3 corners in this match." */
 function expected(market: PoissonMarketProbs | undefined, noun: "corners" | "shots" | "cards", t: TranslateFn, locale: string): string[] {
-  if (!reliable(market) || !known(market.expectedTotal)) return [];
-  const n = market.expectedTotal;
-  if (isLeagueAverage(market)) return [t("insights.leagueOnly", { n: decimal(n, locale) })];
-  const amount = t(`insights.amount.${noun}`, { n: decimal(n, locale) });
-  const average = market.leagueBaseline;
-  return [
-    known(average)
-      ? t("insights.expectedVsLeague", { amount, average: decimal(average, locale) })
-      : t("insights.expected", { amount })
-  ];
+  if (!reliable(market) || isLeagueAverage(market) || !known(market.expectedTotal)) return [];
+  return [t("insights.expected", { amount: t(`insights.amount.${noun}`, { n: decimal(market.expectedTotal, locale) }) })];
+}
+
+/**
+ * The one thing the other side does best: whichever of its figures stands furthest
+ * above what an ordinary team does. Null when nothing does.
+ */
+function bestOf(match: PredictionRow, side: Side, t: TranslateFn, locale: string): string | null {
+  const s = match.matchStats?.[side];
+  if (!s) return null;
+  const team = match.teams[side];
+  const played = s.total?.played;
+  const counted = (key: string, n: number | undefined, ordinary: number) =>
+    played && known(n) ? [{ lead: n / played - ordinary, text: t(`insights.${key}`, { team, n, of: countOf(played, "matches", t) }) }] : [];
+  const ahead = (market: "corners" | "shots") => {
+    const m = s[market];
+    return m && m.for + m.against > 0 ? [{ lead: m.for / (m.for + m.against) - 0.5, text: perMatch(match, side, market, t, locale)[0] }] : [];
+  };
+  const [best] = [
+    ...counted("scoredIn", played && known(s.blanks) ? played - s.blanks : undefined, 0.75),
+    ...counted("twoPlus", s.twoPlus, 0.45),
+    ...counted("cleanSheets", s.cleanSheets, 0.28),
+    ...ahead("corners"),
+    ...ahead("shots")
+  ].sort((a, b) => b.lead - a.lead);
+  return best && best.lead >= STANDS_OUT ? best.text : null;
 }
 
 /** The goal markets of a match, the total first. */
@@ -119,8 +137,7 @@ const cardEstimates = (match: PredictionRow, t: TranslateFn) =>
   likelyLine(match.probs?.cards, (side, line) => pickWords(match, t, `${side} ${line}`, "Cards"));
 
 /**
- * Two short estimates for a card: the goals, then the corners. Cards and shots stay in
- * the detail: their estimate is often the competition's, the same on every card.
+ * Two short estimates for a card: the goals, then the corners.
  */
 export function cardEstimatesFor(match: PredictionRow, t: TranslateFn): Estimate[] {
   const [first, ...rest] = goalEstimates(match, t);
@@ -128,32 +145,29 @@ export function cardEstimatesFor(match: PredictionRow, t: TranslateFn): Estimate
 }
 
 /**
- * What the numbers say, market by market: our estimate and the season facts behind it.
+ * What the numbers say, market by market: our estimate and what the favourite does there,
+ * then the other side's best figure. Never the competition's average: it would be the same
+ * sentence on every match of the day.
  *
  * Every sentence is a stored figure put into words. A market with nothing to say, or
  * outside the reader's plan (the server leaves its numbers out), is not listed.
  */
 export function matchInsights(match: PredictionRow, t: TranslateFn, locale: string): Insight[] {
   const { probs, matchStats: stats, teams } = match;
+  const top = favouriteSide(readChances(probs));
+  const other: Side = top === "home" ? "away" : "home";
+  const best = bestOf(match, other, t, locale);
 
-  const goals = SIDES.flatMap((side) => goalFacts(teams[side], stats?.[side], t))
+  const goals = goalFacts(teams[top], stats?.[top], t)
     .sort((a, b) => b.weight - a.weight)
     .slice(0, FACTS_SHOWN)
     .map((f) => f.text);
 
-  const firstHalf = SIDES.flatMap((side) => {
-    const half = stats?.[side]?.firstHalf;
-    return (["scored", "conceded"] as const).flatMap((kind) => {
-      const g = half?.[kind];
-      // A handful of goals says nothing about when a team scores.
-      return g && g.all >= 8
-        ? [{ weight: Math.abs(g.first / g.all - 0.45), text: t(`insights.firstHalf.${kind}`, { team: teams[side], n: g.first, of: countOf(g.all, "goals", t) }) }]
-        : [];
-    });
-  })
-    .sort((a, b) => b.weight - a.weight)
-    .slice(0, 2)
-    .map((f) => f.text);
+  const firstHalf = (["scored", "conceded"] as const).flatMap((kind) => {
+    const g = stats?.[top]?.firstHalf?.[kind];
+    // A handful of goals says nothing about when a team scores.
+    return g && g.all >= 8 ? [t(`insights.firstHalf.${kind}`, { team: teams[top], n: g.first, of: countOf(g.all, "goals", t) })] : [];
+  });
 
   const h2h = stats?.h2h;
   const missing = SIDES.flatMap((side) => {
@@ -165,6 +179,14 @@ export function matchInsights(match: PredictionRow, t: TranslateFn, locale: stri
 
   const all: Insight[] = [
     { key: "goals", icon: "GOALS", title: t("insights.title.goals"), estimates: goalEstimates(match, t), facts: goals },
+    { key: "opponent", icon: "OTHER", title: t("insights.title.opponent", { team: teams[other] }), estimates: [], facts: best ? [best] : [] },
+    {
+      key: "corners",
+      icon: "CORNERS",
+      title: t("insights.title.corners"),
+      estimates: cornerEstimates(match, t),
+      facts: [...expected(probs?.corners, "corners", t, locale), ...perMatch(match, top, "corners", t, locale)]
+    },
     {
       key: "firstHalf",
       icon: "GOALS",
@@ -175,25 +197,18 @@ export function matchInsights(match: PredictionRow, t: TranslateFn, locale: stri
       facts: firstHalf
     },
     {
-      key: "corners",
-      icon: "CORNERS",
-      title: t("insights.title.corners"),
-      estimates: cornerEstimates(match, t),
-      facts: [...expected(probs?.corners, "corners", t, locale), ...perMatch(match, "corners", t, locale)]
-    },
-    {
       key: "shots",
       icon: "SHOTS",
       title: t("insights.title.shots"),
       estimates: shotEstimates(match, t),
-      facts: [...expected(probs?.shotsTotal, "shots", t, locale), ...perMatch(match, "shots", t, locale)]
+      facts: [...expected(probs?.shotsTotal, "shots", t, locale), ...perMatch(match, top, "shots", t, locale)]
     },
     {
       key: "cards",
       icon: "CARDS",
       title: t("insights.title.cards"),
       estimates: cardEstimates(match, t),
-      facts: [...expected(probs?.cards, "cards", t, locale), ...perMatch(match, "cards", t, locale)]
+      facts: [...expected(probs?.cards, "cards", t, locale), ...perMatch(match, top, "cards", t, locale)]
     },
     {
       key: "h2h",

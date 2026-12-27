@@ -2,7 +2,7 @@ import { shinImpliedProbs } from "../../server-utils/advancedMath.js";
 import type { TranslateFn } from "../i18n/types";
 import type { PredictionRow, TeamStandingsFormSnapshot } from "../types";
 import { countOf, decimal } from "./countWords";
-import { readChances, type MatchChances } from "./matchChances";
+import { favouriteSide, readChances, type MatchChances } from "./matchChances";
 import { chanceWords } from "./todayDeck";
 
 /** Points between the two sides below which the favourite is only a slight one. */
@@ -29,20 +29,34 @@ export function marketChances(odds: PredictionRow["odds"]): MatchChances | null 
   return fair && { home: fair.p1 * 100, draw: fair.pX * 100, away: fair.p2 * 100 };
 }
 
-function standing(team: string, snap: TeamStandingsFormSnapshot | null | undefined, side: "scored" | "conceded", t: TranslateFn) {
+/** "Chelsea are 10th and score 1.9 goals per match": per match, so teams with different fixtures compare. */
+function standing(team: string, snap: TeamStandingsFormSnapshot | null | undefined, side: "scored" | "conceded", t: TranslateFn, locale: string) {
   const count = side === "scored" ? snap?.goalsFor : snap?.goalsAgainst;
-  if (snap?.rank == null || count == null) return null;
-  return t(side === "scored" ? "detail.factScored" : "detail.factConceded", { team, rank: snap.rank, goals: countOf(count, "goals", t) });
+  if (snap?.rank == null || count == null || !snap.played) return null;
+  return t(side === "scored" ? "detail.factScored" : "detail.factConceded", { team, rank: snap.rank, avg: decimal(count / snap.played, locale) });
+}
+
+/** The latest results counted, for when there is no run worth naming. */
+function recentForm(form: string | null | undefined, t: TranslateFn) {
+  const letters = String(form ?? "").toUpperCase().replace(/[^WDL]/g, "");
+  if (letters.length < 5) return null;
+  const n = (letter: string) => letters.split(letter).length - 1;
+  return t("insights.form", {
+    matches: countOf(letters.length, "matches", t),
+    wins: countOf(n("W"), "wins", t),
+    draws: countOf(n("D"), "draws", t),
+    losses: countOf(n("L"), "losses", t)
+  });
 }
 
 /** One team in plain sentences: its place, its record on this ground, the run it is on. */
-function teamStory(match: PredictionRow, side: "home" | "away", standingOf: "scored" | "conceded", t: TranslateFn): string {
+function teamStory(match: PredictionRow, side: "home" | "away", standingOf: "scored" | "conceded", t: TranslateFn, locale: string): string {
   const team = match.teams[side];
   const stats = match.matchStats?.[side];
   const venue = stats?.venue;
   const run = stats?.run;
-  return [
-    standing(team, match.teamContext?.[side], standingOf, t),
+  const place = standing(team, match.teamContext?.[side], standingOf, t, locale);
+  const record = [
     venue && venue.played > 0
       ? t(`insights.venue.${side}`, {
           wins: countOf(venue.won, "wins", t),
@@ -50,10 +64,13 @@ function teamStory(match: PredictionRow, side: "home" | "away", standingOf: "sco
           losses: countOf(venue.lost, "losses", t)
         })
       : null,
-    run ? t(`insights.run.${run.kind}`, { team, matches: countOf(run.n, "matches", t) }) : null
+    run ? t(`insights.run.${run.kind}`, { team, matches: countOf(run.n, "matches", t) }) : recentForm(match.teamContext?.[side]?.form, t)
   ]
     .filter(Boolean)
     .join(" ");
+  if (place) return [place, record].filter(Boolean).join(" ");
+  // Without its place in the table nothing has named the team yet.
+  return record && `${team}: ${record[0].toLowerCase()}${record.slice(1)}`;
 }
 
 /**
@@ -62,7 +79,7 @@ function teamStory(match: PredictionRow, side: "home" | "away", standingOf: "sco
  */
 export function matchStory(match: PredictionRow, t: TranslateFn, locale: string): string[] {
   const chances = readChances(match.probs);
-  const top = chances && chances.away > chances.home ? "away" : "home";
+  const top = favouriteSide(chances);
   const other = top === "home" ? "away" : "home";
   const total = match.explanation?.expectedGoals;
   const market = marketChances(match.odds);
@@ -76,8 +93,8 @@ export function matchStory(match: PredictionRow, t: TranslateFn, locale: string)
   const expected = total != null && Number.isFinite(Number(total)) ? t("detail.factGoals", { n: decimal(Number(total), locale) }) : null;
 
   return [
-    teamStory(match, top, "scored", t),
-    teamStory(match, other, "conceded", t),
+    teamStory(match, top, "scored", t, locale),
+    teamStory(match, other, "conceded", t, locale),
     [expected, view].filter(Boolean).join(" ")
   ].filter(Boolean);
 }

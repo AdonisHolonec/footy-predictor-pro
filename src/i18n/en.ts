@@ -893,6 +893,7 @@ export const en: Dict = {
     less: "Show less",
     title: {
       goals: "Goals",
+      opponent: "What {team} do best",
       firstHalf: "First half",
       corners: "Corners",
       shots: "Shots",
@@ -904,6 +905,7 @@ export const en: Dict = {
       home: "At home this season: {wins}, {draws}, {losses}.",
       away: "Away this season: {wins}, {draws}, {losses}."
     },
+    form: "Last {matches}: {wins}, {draws}, {losses}.",
     run: {
       wins: "They won their last {matches}.",
       losses: "They lost their last {matches}.",
@@ -921,9 +923,7 @@ export const en: Dict = {
       conceded: "{team} conceded {n} of {of} before the break."
     },
     amount: { corners: "{n} corners", shots: "{n} shots", cards: "{n} cards" },
-    leagueOnly: "This estimate is the competition average: {n} cards per match.",
     expected: "We expect about {amount}.",
-    expectedVsLeague: "We expect about {amount}; the competition average is {average}.",
     corners: "{team} average {for} corners per match, their opponents {against}.",
     shots: "{team} average {for} shots per match, their opponents {against}.",
     shotsOnTarget: "{team} average {for} shots per match, {on} on target. Their opponents average {against}.",
@@ -941,8 +941,8 @@ export const en: Dict = {
     headFavourite: "{team}, favourites",
     headSlight: "{team}, slight favourites",
     factGoals: "We expect {n} goals in total.",
-    factScored: "{team} are number {rank} in the table and have scored {goals}.",
-    factConceded: "{team} are number {rank} in the table and have conceded {goals}.",
+    factScored: "{team} are number {rank} in the table and average {avg} goals per match.",
+    factConceded: "{team} are number {rank} in the table and concede {avg} goals per match.",
     marketSame: "The market sees the match much the same way.",
     marketMore: "The market gives {team} a better chance than we do.",
     marketLess: "The market gives {team} a smaller chance than we do.",
