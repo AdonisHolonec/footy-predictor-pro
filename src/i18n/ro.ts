@@ -833,7 +833,7 @@ export const ro: Dict = {
     },
     push: {
       title: "Notificări push",
-      description: "Primești pe acest dispozitiv biletele noi, biletele câștigătoare, meciurile la care am ales inspirat, schimbările și expirarea planului tău și, de până la 3 ori pe zi, meciurile cu încredere ridicată din ligile tale favorite.",
+      description: "Primești pe acest dispozitiv biletele noi, biletele câștigătoare, meciurile la care am ales inspirat, zilele cu peste 82% predicții câștigate, schimbările și expirarea planului tău și, de până la 3 ori pe zi, meciurile cu încredere ridicată din ligile tale favorite.",
       prompt: {
         title: "Activează notificările",
         intro: "Fii primul care află, direct pe telefon, fără să deschizi aplicația:",
