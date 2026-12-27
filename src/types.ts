@@ -276,6 +276,35 @@ export type TeamStandingsFormSnapshot = {
   goalsDiff?: number | null;
 };
 
+/** How often per match, over the last `n`: by the team and by its opponents. */
+export type PerMatchStats = { n: number; for: number; against: number };
+export type SeasonRecord = { played: number; won: number; drawn: number; lost: number; scored: number; conceded: number };
+
+/** Season facts of one team (server-utils/matchStats.js). A market outside the plan is absent. */
+export type TeamSeasonStats = {
+  total?: SeasonRecord;
+  /** At home for the hosts, away for the visitors. */
+  venue?: SeasonRecord;
+  cleanSheets?: number;
+  /** Matches without scoring. */
+  blanks?: number;
+  /** Matches with two goals or more. */
+  twoPlus?: number;
+  run?: { kind: "wins" | "losses" | "unbeaten" | "winless"; n: number };
+  /** Goals before the break, out of all. */
+  firstHalf?: { scored?: { first: number; all: number }; conceded?: { first: number; all: number } };
+  corners?: PerMatchStats;
+  shots?: PerMatchStats & { onTarget?: number };
+  cards?: PerMatchStats;
+};
+
+export type MatchStats = {
+  home?: TeamSeasonStats;
+  away?: TeamSeasonStats;
+  h2h?: { n: number; home: number; draw: number; away: number; goals: number; bothScored: number };
+  missing?: { home?: { n: number; names: string[] }; away?: { n: number; names: string[] } };
+};
+
 export type MatchTeamContext = {
   home?: TeamStandingsFormSnapshot | null;
   away?: TeamStandingsFormSnapshot | null;
@@ -541,6 +570,7 @@ export type PredictionRow = {
   luckStats?: { hG: number; hXG: number; aG: number; aXG: number; intensityNote?: string };
   /** Clasament + formă din API (nu afectează λ dacă lipsește). */
   teamContext?: MatchTeamContext;
+  matchStats?: MatchStats;
   /** Clasament complet ligă (aceeași listă pe fiecare meci din ligă). */
   leagueStandings?: LeagueStandingEntry[];
   probs: Probs;

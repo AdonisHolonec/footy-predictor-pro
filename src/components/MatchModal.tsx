@@ -36,7 +36,8 @@ import { formatLiveMinute } from "./matchCard/derivations";
 import { pitchFields } from "../../server-utils/teamKits.js";
 import { wholePercents } from "../../server-utils/publicPages/publicPageFormat.js";
 import { readChances } from "../utils/matchChances";
-import { matchFacts, matchHeadline } from "../utils/matchFacts";
+import { matchHeadline, matchStory } from "../utils/matchFacts";
+import MatchInsights from "./matchModal/MatchInsights";
 import { useLocale } from "../context/LocaleContext";
 import Button from "../design-system/Button";
 import { isFixtureInPlay } from "../utils/appUtils";
@@ -203,7 +204,7 @@ export default function MatchModal({
           : tr("list.fullTimeShort")
       : kickoffDate.toLocaleDateString([], { day: "2-digit", month: "2-digit" });
   const fields = pitchFields(match.teams.home, match.teams.away);
-  const facts = matchFacts(match, tr, locale);
+  const story = matchStory(match, tr, locale);
   const hasTicket = canShowSpecialBet && hasExactConfidence && specialBetLegs.length >= 2;
   const specialBetPreview =
     hasTicket && specialBetCombinedOdd
@@ -351,11 +352,12 @@ export default function MatchModal({
           </div>
 
           {/* 5 · FACTS: a few plain sentences, written from data in the reader's language. */}
-          {facts.length > 0 && (
-            <p data-layer="facts" className="text-base leading-relaxed text-[var(--fp-text)]">
-              {facts.join(" ")}
-            </p>
+          {story.length > 0 && (
+            <div data-layer="facts" className="space-y-2 text-base leading-relaxed text-[var(--fp-text)]">
+              {story.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            </div>
           )}
+          <MatchInsights match={match} started={started} />
 
           {/* 6 · xG: only when there is an estimate. */}
           <div data-layer="xg" className="empty:hidden">

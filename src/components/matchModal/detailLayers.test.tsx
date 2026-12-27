@@ -108,10 +108,10 @@ const LIVE = { status: "2H", score: { home: 1, away: 0, minute: 67 } };
 describe("UX-C · order and defaults", () => {
   it("[2] opens on the answer: chances, pick, facts, actions; the rest is one tap away", () => {
     renderDetail(FUTURE);
-    expect(layers()).toEqual(["header", "chances", "decision", "facts", "xg", "actions"]);
+    expect(layers()).toEqual(["header", "chances", "decision", "facts", "insights", "xg", "actions"]);
     openDetails();
     const order = layers();
-    expect(order.slice(5)).toEqual(["details", "markets", "why", "specialBet", "context", "actions"]);
+    expect(order.slice(6)).toEqual(["details", "markets", "why", "specialBet", "context", "actions"]);
     const toggle = document.querySelector("[data-slot='details-toggle']")!;
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(document.getElementById(toggle.getAttribute("aria-controls")!)).toBe(layer("details"));

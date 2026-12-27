@@ -272,6 +272,12 @@ const HIDDEN_PROBS = Object.freeze({
   [USER_TIERS.PREMIUM]: Object.freeze(["shotsOnTarget", "shotsTotal", "firstHalf", "cards"])
 });
 
+/** The same boundary for the season facts: a market the plan leaves out brings no facts either. */
+const HIDDEN_STATS = Object.freeze({
+  [USER_TIERS.FREE]: Object.freeze(["corners", "shots", "cards", "firstHalf"]),
+  [USER_TIERS.PREMIUM]: Object.freeze(["shots", "cards", "firstHalf"])
+});
+
 export function maskPredictionForTier(row, tier) {
   const next = JSON.parse(JSON.stringify(row || {}));
   const effectiveTier = String(tier || USER_TIERS.FREE);
@@ -280,6 +286,10 @@ export function maskPredictionForTier(row, tier) {
   // never reach a tier-masked response, regardless of tier. Only callers that bypass this
   // function entirely (cron / quota-exempt admin — see Stage11Masking.js) can ever see it.
   if (next?.modelMeta) delete next.modelMeta.debug;
+
+  for (const side of [next?.matchStats?.home, next?.matchStats?.away]) {
+    if (side) for (const key of HIDDEN_STATS[effectiveTier] ?? []) delete side[key];
+  }
 
   if (!next?.probs) return next;
 

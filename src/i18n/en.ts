@@ -879,6 +879,60 @@ export const en: Dict = {
     modelTitle: "Public record",
     modelSub: "The public figures, from all accounts.",
   },
+  count: {
+    goals: { none: "no goals", one: "one goal", many: "{n} goals", of: "{n} goals" },
+    matches: { none: "no matches", one: "one match", many: "{n} matches", of: "{n} matches" },
+    wins: { none: "no wins", one: "one win", many: "{n} wins", of: "{n} wins" },
+    draws: { none: "no draws", one: "one draw", many: "{n} draws", of: "{n} draws" },
+    losses: { none: "no defeats", one: "one defeat", many: "{n} defeats", of: "{n} defeats" }
+  },
+  insights: {
+    heading: "What the numbers say",
+    headingStarted: "What the numbers said before the match",
+    more: "Show {n} more",
+    less: "Show less",
+    title: {
+      goals: "Goals",
+      firstHalf: "First half",
+      corners: "Corners",
+      shots: "Shots",
+      cards: "Cards",
+      h2h: "Past meetings",
+      missing: "Announced absences"
+    },
+    venue: {
+      home: "At home this season: {wins}, {draws}, {losses}.",
+      away: "Away this season: {wins}, {draws}, {losses}."
+    },
+    run: {
+      wins: "They won their last {matches}.",
+      losses: "They lost their last {matches}.",
+      unbeaten: "They are unbeaten in their last {matches}.",
+      winless: "They have not won in their last {matches}."
+    },
+    twoPlus: "{team} scored at least two goals in {n} of {of}.",
+    scoredIn: "{team} scored in {n} of {of}.",
+    blanks: "{team} failed to score in {n} of {of}.",
+    cleanSheets: "{team} kept a clean sheet in {n} of {of}.",
+    concededIn: "{team} conceded in {n} of {of}.",
+    firstHalf: {
+      goal: "A goal in the first half",
+      scored: "{team} scored {n} of {of} before the break.",
+      conceded: "{team} conceded {n} of {of} before the break."
+    },
+    amount: { corners: "{n} corners", shots: "{n} shots", cards: "{n} cards" },
+    leagueOnly: "This estimate is the competition average: {n} cards per match.",
+    expected: "We expect about {amount}.",
+    expectedVsLeague: "We expect about {amount}; the competition average is {average}.",
+    corners: "{team} average {for} corners per match, their opponents {against}.",
+    shots: "{team} average {for} shots per match, their opponents {against}.",
+    shotsOnTarget: "{team} average {for} shots per match, {on} on target. Their opponents average {against}.",
+    cards: "{team} average {for} cards per match, their opponents {against}.",
+    h2h: "In the last {n} meetings: {homeWins} for {home}, {draws}, {awayWins} for {away}.",
+    h2hGoals: "They averaged {avg} goals per match. Both teams scored in {both} of {n}.",
+    missing: "{team}: {names}.",
+    missingMore: "{team}: {names} and {n} more."
+  },
   detail: {
     ticketTitleStarted: "Ticket for this match",
     headLevel: "An even match",
@@ -889,9 +943,6 @@ export const en: Dict = {
     factGoals: "We expect {n} goals in total.",
     factScored: "{team} are number {rank} in the table and have scored {goals}.",
     factConceded: "{team} are number {rank} in the table and have conceded {goals}.",
-    goalsOne: "1 goal",
-    goalsMany: "{n} goals",
-    goalsDe: "{n} goals",
     marketSame: "The market sees the match much the same way.",
     marketMore: "The market gives {team} a better chance than we do.",
     marketLess: "The market gives {team} a smaller chance than we do.",

@@ -10,6 +10,7 @@ import { MODEL_VERSION } from "../../modelConstants.js";
 import { buildPredictionLaboratory } from "../../predictionLaboratory/PredictionLaboratory.js";
 import { PIPELINE_TRACE_VERSION, buildPipelineTrace } from "../pipelineTrace.js";
 import { roundDisplayRate, marketTier } from "../predictHelpers.js";
+import { buildMatchStats } from "../../matchStats.js";
 import { toRefereeCardsContext } from "../../context/refereeStatsFromHistory.js";
 
 
@@ -184,6 +185,14 @@ export async function run(context) {
       lambdas: { home: roundDisplayRate(lambdaHome), away: roundDisplayRate(lambdaAway) },
       monteCarlo,
       teamContext,
+      matchStats: buildMatchStats({
+        homeId: homeIdStr,
+        awayId: awayIdStr,
+        home: { ...f.seasonStatistics?.home, rolling: rollingHome },
+        away: { ...f.seasonStatistics?.away, rolling: rollingAway },
+        h2hFixtures: f.engineCtx?.h2hFixtures,
+        injuries: f.engineCtx?.injuries
+      }),
       leagueStandings,
       probs: pOut,
       odds,
