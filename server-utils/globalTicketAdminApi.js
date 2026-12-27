@@ -75,6 +75,7 @@ function toTicketView(bet) {
     createdAt: bet.created_at ?? null,
     settledAt: bet.settled_at ?? null,
     totalOdds: bet.total_odds != null ? Number(bet.total_odds) : null,
+    settledTotalOdds: bet.settled_total_odds != null ? Number(bet.settled_total_odds) : null,
     averageConfidence: bet.average_confidence != null ? Number(bet.average_confidence) : null,
     ticketProbability: bet.ticket_probability != null ? Number(bet.ticket_probability) : null,
     modelVersion: bet.model_version ?? null,

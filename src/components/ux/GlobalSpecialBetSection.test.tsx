@@ -206,7 +206,7 @@ describe("GlobalSpecialBetSection", () => {
     expect(screen.getByText(/^Peste 7\.5 cornere/)).toBeTruthy();
   });
 
-  it("summarises the bet from the snapshot and withholds a settled odd the API did not send", async () => {
+  it("prices the bet as its matches stand: a void leg no longer multiplies", async () => {
     fetchWithAuth.mockResolvedValue(jsonResponse(201, READY_BODY));
     renderSection();
 
@@ -214,13 +214,16 @@ describe("GlobalSpecialBetSection", () => {
       screen.getByRole("button", { name: "Generează" }).click();
     });
 
-    await waitFor(() => expect(screen.getByText("4.81")).toBeTruthy());
+    // 1.32 × 1.90, the 1.75 leg being void; the starting odds stay beside it.
+    await waitFor(() => expect(screen.getByText("2.51")).toBeTruthy());
+    expect(screen.getByText("Cotă recalculată")).toBeTruthy();
+    expect(screen.getByText("Cotă la generare: 4.81")).toBeTruthy();
     // Confidence is secondary metadata now: a hint under the headline metric,
     // never a tile of its own and never named as the ticket's chance.
     expect(screen.getByText(/Încredere medie: 78%/)).toBeTruthy();
     expect(screen.queryByText("Încredere medie")).toBeNull();
-    // settled_total_odds is null while pending — no hint, and certainly no 0.00.
-    expect(screen.queryByText(/Cotă la decontare/)).toBeNull();
+    // Nothing is final while a match is open.
+    expect(screen.queryByText("Cotă finală")).toBeNull();
   });
 
   it("legacy snapshot: ticket chance reads as a dash — no 0%, no disclaimer, no crash", async () => {
@@ -523,15 +526,15 @@ describe("GlobalSpecialBetSection", () => {
       expect(screen.getByText(/Combinații 10/)).toBeTruthy();
     });
 
-    it("calls the product of the five odds what it is, never the ticket price", async () => {
+    it("prices a System as a System, never as the product of its five odds", async () => {
       fetchWithAuth.mockResolvedValue(jsonResponse(201, SYSTEM_BODY));
       renderSection();
       await pickSystemAndGenerate();
 
-      // 18.90 is one all-legs combination, not the payout: ten combinations
-      // share the stake, so five winners return 6.83×. Labelling it "Cotă
-      // totală" promised nearly four times what the ticket can pay.
-      expect(await screen.findByText("Cota celor 5")).toBeTruthy();
+      // The product is one all-legs combination, not the payout: ten combinations
+      // share the stake.
+      expect(await screen.findByText("Cotă maximă")).toBeTruthy();
+      expect(screen.queryByText("18.90")).toBeNull();
       expect(screen.queryByText("Cotă totală")).toBeNull();
     });
 
@@ -542,8 +545,8 @@ describe("GlobalSpecialBetSection", () => {
         screen.getByRole("button", { name: /Generează/ }).click();
       });
 
-      expect(await screen.findByText("Cotă totală")).toBeTruthy();
-      expect(screen.queryByText(/Cota celor/)).toBeNull();
+      expect(await screen.findByText("Cotă recalculată")).toBeTruthy();
+      expect(screen.queryByText("Cotă maximă")).toBeNull();
       // A combo names no combination count: it has exactly one.
       expect(screen.queryByText(/Combinații/)).toBeNull();
     });

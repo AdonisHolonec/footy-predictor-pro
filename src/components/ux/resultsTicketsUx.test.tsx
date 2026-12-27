@@ -283,7 +283,7 @@ describe("Tickets · the closed card", () => {
     expect(reading.hidden).toBe(false);
     expect(reading.textContent).toMatch(either("gsb", "readingLostOne"));
     expect(detail.querySelector('[data-slot="ticket-bet-date"]')!.textContent).toMatch(/2026/);
-    expect(detail.textContent).toMatch(either("gsb", "summaryTotalOdds"));
+    expect(detail.textContent).toMatch(either("gsb", "oddsStart"));
     expect(detail.textContent).toMatch(either("gsb", "ticketChance"));
     expect(row.getAttribute("aria-expanded")).toBe("true");
   });

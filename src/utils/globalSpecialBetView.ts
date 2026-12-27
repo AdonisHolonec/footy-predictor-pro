@@ -1,12 +1,13 @@
 /**
  * Presentation helpers for the Global Special Bet card.
  *
- * Strictly display-only. Nothing here ranks, prices, grades or aggregates: the
- * server owns every one of those and the client would only be a second opinion.
+ * Display-only. Nothing here ranks or grades, and the one figure derived here, the
+ * running odds of an open ticket, comes from settlement's own arithmetic.
  * What lives here is formatting, status vocabulary and label lookup — the parts
  * that must be testable without React and without a network.
  */
 
+import { bestReturn } from "../../server-utils/ticketMath.js";
 import type { TranslateFn } from "../i18n/types";
 import type { SettlementOutcome } from "../types";
 import { formatRecommendedPick, type MarketFamilyKey } from "./formatRecommendation";
@@ -128,6 +129,44 @@ export function describeTicketOutcome(
   if (settled > 1) return shape("won_above_stake", settled, "gsb.outcomeReturn", "success");
   if (settled === 1) return shape("won_at_stake", settled, "gsb.outcomeReturn", "neutral");
   return shape("won_below_stake", settled, "gsb.outcomeReturn", "warning", "gsb.outcomeBelowStakeNote");
+}
+
+/**
+ * The odds to print for a ticket, as its matches stand now.
+ *
+ * `total_odds` is frozen at generation, so printing it alone leaves a ticket with
+ * a void leg, or a System with a lost one, at a figure it can no longer return.
+ *
+ *   won, void   the settled figure, written by settlement
+ *   lost        none: nothing came back, and the starting odds are all there is
+ *   open        what it returns if every match still to come is won
+ *
+ * A System is always priced as a System, start included: the product of its five
+ * odds pays one of its ten combinations, so comparing it with the final figure
+ * would show a drop that never happened.
+ *
+ * The arithmetic is settlement's own (server-utils/ticketMath.js).
+ */
+export function describeTicketOdds(
+  bet: Pick<GlobalSpecialBet, "status" | "bet_kind" | "system_k" | "total_odds" | "settled_total_odds" | "selections">
+): { value: string | null; start: string | null; changed: boolean; labelKey: string } {
+  const legs = (bet.selections ?? []).map((leg) => ({ status: String(leg.status), odds: Number(leg.odds) }));
+  const isSystem = bet.bet_kind === "system";
+  const untouched = legs.map((leg) => ({ ...leg, status: "pending" }));
+  const start = formatOdds(isSystem && legs.length ? bestReturn(bet, untouched) : bet.total_odds) ?? formatOdds(bet.total_odds);
+  const startLabel = isSystem ? "gsb.oddsMax" : "gsb.summaryTotalOdds";
+
+  if (bet.status === "lost") return { value: null, start, changed: true, labelKey: "gsb.oddsStart" };
+  if (bet.status === "won" || bet.status === "void") {
+    const settled = formatOdds(bet.settled_total_odds);
+    if (settled === null) return { value: start, start, changed: false, labelKey: "gsb.oddsStart" };
+    return { value: settled, start, changed: settled !== start, labelKey: "gsb.oddsFinal" };
+  }
+  if (!legs.some((leg) => leg.status === "void" || leg.status === "lost")) {
+    return { value: start, start, changed: false, labelKey: startLabel };
+  }
+  const now = formatOdds(bestReturn(bet, legs));
+  return { value: now, start, changed: now !== start, labelKey: isSystem ? "gsb.oddsMax" : "gsb.oddsNow" };
 }
 
 /**
@@ -523,8 +562,6 @@ export function isUnderwaySelection(
 export type GlobalSpecialBetSummary = {
   variant: number;
   selectionCount: number;
-  totalOdds: string | null;
-  settledTotalOdds: string | null;
   /** Secondary metadata since Increment 3 — never the headline metric. */
   averageConfidence: string | null;
   /**
@@ -540,8 +577,6 @@ export function summarizeGlobalSpecialBet(bet: GlobalSpecialBet): GlobalSpecialB
   return {
     variant: Number(bet.variant),
     selectionCount: bet.selections.length,
-    totalOdds: formatOdds(bet.total_odds),
-    settledTotalOdds: formatOdds(bet.settled_total_odds),
     averageConfidence: formatConfidencePercent(bet.average_confidence),
     ticketProbability: formatProbabilityPercent(bet.ticket_probability),
     status: isGlobalSpecialBetStatus(bet.status) ? bet.status : "pending",

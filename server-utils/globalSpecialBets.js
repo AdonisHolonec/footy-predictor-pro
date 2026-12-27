@@ -20,6 +20,7 @@ import {
   // values any more. The engine validates the single requested k.
   validateSystemShape
 } from "./globalSpecialBetEngine.js";
+import { gradeTicket } from "./ticketMath.js";
 import { BET_STATUS, settleGlobalSpecialBet, settleSelection } from "./globalSpecialBetSettlement.js";
 import { rehydrateSettlementRow } from "./predictionsHistory.js";
 import { calendarDateKeyEuropeBucharest } from "./fixtureCalendarDateKey.js";
@@ -808,7 +809,7 @@ export const FIXTURE_STATE_SELECT =
 
 /** The same facts without the document, for reading: a page of tickets can hold 160 matches. */
 const FIXTURE_RESULT_SELECT =
-  "fixture_id, match_status, score_home, score_away, corners_total, shots_total, shots_on_target_total";
+  "fixture_id, kickoff_at, match_status, score_home, score_away, corners_total, shots_total, shots_on_target_total";
 
 /**
  * A page of tickets with their legs, each leg beside what happened in its match as of the
@@ -875,6 +876,7 @@ export function fixtureStateFromRow(row) {
   }
   return {
     status: row?.match_status ?? null,
+    ...(row?.kickoff_at ? { kickoffAt: row.kickoff_at } : {}),
     score: { home: row?.score_home ?? null, away: row?.score_away ?? null },
     marketTotals
   };
@@ -1009,7 +1011,7 @@ export async function settlePendingGlobalSpecialBets({
   if (error) throw error;
   if (!bets?.length) {
     // No ticket to settle — legs left behind on already-settled tickets still get their grade.
-    return mergeRegrade(summary, await regradeLegsOnSettledBets({ now, supabase }));
+    return finishSettledBets(summary, { now, supabase });
   }
 
   summary.scanned = bets.length;
@@ -1067,7 +1069,7 @@ export async function settlePendingGlobalSpecialBets({
     }
   }
 
-  return mergeRegrade(summary, await regradeLegsOnSettledBets({ now, supabase }));
+  return finishSettledBets(summary, { now, supabase });
 }
 
 /**
@@ -1090,12 +1092,22 @@ function wonPublishedGlobalTicket(bet, settlement) {
   };
 }
 
-function mergeRegrade(summary, regrade) {
+/** The two passes over tickets that already have a verdict, added to the run's summary. */
+async function finishSettledBets(summary, { now, supabase }) {
+  const regrade = await regradeLegsOnSettledBets({ now, supabase });
+  // A failed correction must not cost the run its summary: the wins to announce are in it.
+  const late = await correctLateVoids({ now, supabase }).catch((err) => ({
+    corrected: 0,
+    repriced: 0,
+    failures: [{ error: `late results: ${err?.message || err}` }]
+  }));
   return {
     ...summary,
     legsRegraded: regrade.regraded,
     legsRegradeScanned: regrade.scanned,
-    failures: [...summary.failures, ...regrade.failures]
+    lateLegsCorrected: late.corrected,
+    lateTicketsRepriced: late.repriced,
+    failures: [...summary.failures, ...regrade.failures, ...late.failures]
   };
 }
 
@@ -1158,8 +1170,96 @@ export async function regradeLegsOnSettledBets({ now = Date.now(), limit = 500, 
   return result;
 }
 
+/**
+ * How far from the leg's kickoff a match may have been played and still count for
+ * it. Past this it was postponed, and a postponed match stays void.
+ */
+const SAME_MATCH_WITHIN_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Give void legs their real result when it arrives late, and re-price the ticket.
+ *
+ * A leg is voided when its statistic has not come within 48 hours, or when the
+ * provider briefly marks the match postponed. If the match was played on its day
+ * after all and the number exists now, "void" is simply wrong, and so is every
+ * figure derived from it. Only void legs are reconsidered: a won or lost leg was
+ * decided on a published result and is never reopened.
+ *
+ * `settled_at` keeps the original date, and nothing here is announced by push:
+ * a correction is not a fresh win.
+ */
+export async function correctLateVoids({ now = Date.now(), limit = 1000, supabase = getSupabaseAdmin() } = {}) {
+  if (!supabase) throw new Error("Clientul Supabase nu este disponibil.");
+  const result = { corrected: 0, repriced: 0, failures: [] };
+
+  const { data: voids, error } = await supabase
+    .from(SELECTIONS_TABLE)
+    .select("id, special_bet_id, fixture_id, market, selection, side, line, odds, status, kickoff_at")
+    .eq("status", "void")
+    .order("kickoff_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  if (!voids?.length) return result;
+
+  const fixturesById = await loadFixtureStates(supabase, voids.map((leg) => leg.fixture_id), FIXTURE_RESULT_SELECT);
+  const changes = new Map();
+  for (const leg of voids) {
+    const fixture = fixturesById.get(Number(leg.fixture_id));
+    if (!fixture || !(Math.abs(Date.parse(fixture.kickoffAt) - Date.parse(leg.kickoff_at)) <= SAME_MATCH_WITHIN_MS)) continue;
+    const status = settleSelection(leg, fixture, now);
+    if (status !== BET_STATUS.WON && status !== BET_STATUS.LOST) continue;
+    if (!changes.has(leg.special_bet_id)) changes.set(leg.special_bet_id, []);
+    changes.get(leg.special_bet_id).push({ id: leg.id, status });
+  }
+  if (!changes.size) return result;
+
+  const betIds = [...changes.keys()];
+  const [bets, legs] = await Promise.all([
+    supabase.from(BETS_TABLE).select("id, status, settled_total_odds, bet_kind, system_k").in("id", betIds),
+    supabase.from(SELECTIONS_TABLE).select("id, special_bet_id, odds, status").in("special_bet_id", betIds)
+  ]);
+  if (bets.error) throw bets.error;
+  if (legs.error) throw legs.error;
+
+  for (const bet of bets.data || []) {
+    // An open ticket is graded whole by the ordinary settlement.
+    if (bet.status === BET_STATUS.PENDING) continue;
+    const betChanges = changes.get(bet.id);
+    const corrected = new Map(betChanges.map((c) => [c.id, c.status]));
+    const graded = gradeTicket(
+      bet,
+      (legs.data || []).filter((l) => l.special_bet_id === bet.id).map((l) => ({ odds: Number(l.odds), status: corrected.get(l.id) ?? l.status }))
+    );
+    if (!graded || graded.status === BET_STATUS.PENDING) {
+      result.failures.push({ betId: bet.id, error: "late result left the ticket without a verdict" });
+      continue;
+    }
+
+    // Ticket first: if the legs then fail they are still void, and the next run redoes both.
+    const stored = bet.settled_total_odds == null ? null : Number(bet.settled_total_odds);
+    if (graded.status !== bet.status || graded.returnMultiple !== stored) {
+      const { data, error: betError } = await supabase
+        .from(BETS_TABLE)
+        .update({ status: graded.status, settled_total_odds: graded.returnMultiple })
+        .eq("id", bet.id)
+        .select("id");
+      if (betError || (data || []).length !== 1) {
+        result.failures.push({ betId: bet.id, error: `late correction: ${betError?.message || "ticket update touched no row"}` });
+        continue;
+      }
+      result.repriced += 1;
+    }
+    const written = await persistSelectionChanges(supabase, bet.id, betChanges, now);
+    if (written.ok) result.corrected += betChanges.length;
+    else result.failures.push({ betId: bet.id, error: written.error });
+  }
+  for (const failure of result.failures) console.error("[global-special-bet-late-result]", failure.betId, failure.error);
+  return result;
+}
+
 export default {
   canonicalizeLeagueScope,
+  correctLateVoids,
   createGlobalSpecialBet,
   createGlobalSystemBets,
   fixtureStateFromRow,

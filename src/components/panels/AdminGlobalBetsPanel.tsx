@@ -286,7 +286,11 @@ function TicketCard({
                 the database promised it would hold, and the schema makes them
                 equal. Naming both is how the card keeps "how many legs" and
                 "what it pays" from collapsing into one word again. */}
-            Cota totală {formatOdds(ticket.totalOdds)} · {variantLabel(ticket.selections.length)}
+            Cota totală {formatOdds(ticket.totalOdds)}
+            {ticket.settledTotalOdds != null && ticket.settledTotalOdds !== ticket.totalOdds
+              ? ` · cotă finală ${formatOdds(ticket.settledTotalOdds)}`
+              : ""}{" "}
+            · {variantLabel(ticket.selections.length)}
           </div>
         </div>
 

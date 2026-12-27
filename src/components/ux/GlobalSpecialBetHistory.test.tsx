@@ -101,13 +101,14 @@ describe("GlobalSpecialBetHistory", () => {
 
     await waitFor(() => expect(screen.getByText("Câștigat")).toBeTruthy());
     expect(screen.getByText(/4\.81/)).toBeTruthy();
-    // Collapsed: the overview shows status, legs and price only — no settled
-    // odds, no confidence, no legs in the tree yet.
-    expect(screen.queryByText(/3\.21/)).toBeNull();
+    // Collapsed: the final odds, with the starting ones crossed out beside them.
+    // No confidence and no legs in the tree yet.
+    expect(screen.getByText("3.21")).toBeTruthy();
+    expect(screen.getByText("4.81").tagName).toBe("S");
     expect(screen.queryByText(/78%/)).toBeNull();
     expect(screen.queryByText(/Peste 7\.5/)).toBeNull();
     await openAll();
-    expect(screen.getByText(/3\.21/)).toBeTruthy();
+    expect(screen.getByText(/Cotă la generare 4\.81/)).toBeTruthy();
     expect(screen.getByText(/78%/)).toBeTruthy();
   });
 
@@ -276,25 +277,25 @@ describe("GlobalSpecialBetHistory", () => {
       fetchWithAuth.mockResolvedValue(
         jsonResponse(200, {
           ok: true,
-          bets: [storedBet({ variant: 5, bet_kind: "system", system_k: 3, total_odds: 18.9 })]
+          bets: [storedBet({ variant: 5, bet_kind: "system", system_k: 3, total_odds: 18.9, status: "pending", settled_total_odds: null })]
         })
       );
       render(<GlobalSpecialBetHistory canUseGlobalSpecialBet />);
 
       await openAll();
-    expect(await screen.findByText(/Cota celor 5/)).toBeTruthy();
+      expect(await screen.findByText(/Cotă maximă/)).toBeTruthy();
       expect(screen.getByText(/Combinații 10/)).toBeTruthy();
       expect(screen.queryByText(/Cotă totală/)).toBeNull();
     });
 
     it("keeps calling a Combo's product of odds the total odds", async () => {
       fetchWithAuth.mockResolvedValue(
-        jsonResponse(200, { ok: true, bets: [storedBet({ bet_kind: "combo", system_k: null })] })
+        jsonResponse(200, { ok: true, bets: [storedBet({ bet_kind: "combo", system_k: null, status: "pending", settled_total_odds: null })] })
       );
       render(<GlobalSpecialBetHistory canUseGlobalSpecialBet />);
       await openAll();
     expect(await screen.findByText(/Cotă totală/)).toBeTruthy();
-      expect(screen.queryByText(/Cota celor/)).toBeNull();
+      expect(screen.queryByText(/Cotă maximă/)).toBeNull();
     });
   });
 

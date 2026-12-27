@@ -442,6 +442,7 @@ test("the ticket view exposes an explicit field set and no database row", async 
     "publishedAt",
     "selections",
     "settledAt",
+    "settledTotalOdds",
     "status",
     "systemK",
     "ticketProbability",

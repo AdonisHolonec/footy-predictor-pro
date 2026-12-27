@@ -199,21 +199,21 @@ describe("Bilete — Combo and Sistem", () => {
     });
 
     it("never calls a System's product of odds the ticket price", async () => {
-      fetchWithAuth.mockResolvedValue(jsonResponse(200, { ok: true, bets: [system(3)] }));
+      fetchWithAuth.mockResolvedValue(jsonResponse(200, { ok: true, bets: [system(3, { status: "pending", settled_total_odds: null })] }));
       await renderTickets();
       await openSystemTab();
 
       await openAllTickets();
-      expect(await screen.findByText(/Cota celor 5/)).toBeTruthy();
+      expect(await screen.findByText(/Cotă maximă/)).toBeTruthy();
       expect(screen.queryByText(/Cotă totală/)).toBeNull();
     });
 
     it("keeps calling a Combo's odds the ticket odds", async () => {
-      fetchWithAuth.mockResolvedValue(jsonResponse(200, { ok: true, bets: [bet()] }));
+      fetchWithAuth.mockResolvedValue(jsonResponse(200, { ok: true, bets: [bet({ status: "pending", settled_total_odds: null })] }));
       await renderTickets();
       await openAllTickets();
       expect(await screen.findByText(/Cotă totală/)).toBeTruthy();
-      expect(screen.queryByText(/Cota celor/)).toBeNull();
+      expect(screen.queryByText(/Cotă maximă/)).toBeNull();
     });
   });
 

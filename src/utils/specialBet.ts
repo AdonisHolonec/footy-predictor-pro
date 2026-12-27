@@ -437,14 +437,16 @@ export function specialBetCombinedOdd(legs: SpecialBetLeg[]): number | null {
   if (legs.length < 2) return null;
   const odds = legs.map((l) => Number(l.odd)).filter((n) => Number.isFinite(n) && n > 1);
   if (odds.length !== legs.length || odds.length < 2) return null;
-  return odds.reduce((acc, v) => acc * v, 1);
+  // A returned stake (push) counts 1.00, as in settlement.
+  return odds.reduce((acc, v, i) => (legs[i].outcome === "push" ? acc : acc * v), 1);
 }
 
 /** Combined accumulator tone: win only if every leg won; loss if any lost; else pending/gray. */
 export function specialBetCombinedOutcome(legs: SpecialBetLeg[]): MarketOutcome {
   if (!legs.length) return null;
   if (legs.some((l) => l.outcome === "loss")) return "loss";
-  if (legs.every((l) => l.outcome === "win")) return "win";
+  if (legs.every((l) => l.outcome === "push")) return "push";
+  if (legs.every((l) => l.outcome === "win" || l.outcome === "push")) return "win";
   if (legs.some((l) => l.outcome === "pending" || l.outcome == null)) return "pending";
   return "pending";
 }
