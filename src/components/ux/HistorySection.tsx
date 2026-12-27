@@ -153,7 +153,7 @@ export default function HistorySection({ history, onOpenMatch, onGoTickets, toda
               {t("history.voidNote")}
             </p>
           )}
-          <OutcomeMarks key={day} outcomes={outcomes} className="mt-2" />
+          <OutcomeMarks key={day} outcomes={outcomes.filter((o) => o !== null)} className="mt-2" />
         </div>
       )}
 

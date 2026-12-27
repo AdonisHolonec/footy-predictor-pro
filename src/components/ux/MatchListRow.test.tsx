@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { mergePredictionRows } from "../../utils/appUtils";
 import MatchListRow from "./MatchListRow";
 import HomeSection from "./HomeSection";
 import MatchesSection from "./MatchesSection";
@@ -367,5 +368,23 @@ describe("MatchListRow · the count behind the pick", () => {
     const done = renderRow(row({ ...corners, status: "FT", score: { home: 1, away: 0 }, marketResults: { cornersTotal: 12 } }));
     expect(count(done.container)?.textContent).toMatch(/final: 12/);
     expect(count(renderRow(row(corners)).container)).toBeNull();
+  });
+});
+
+describe("MatchListRow · no odds worth the risk", () => {
+  const none = { recommended: { pick: "", family: null, confidence: null } };
+
+  it("says there is no recommendation, with no confidence or odds beside it", () => {
+    const { container, slot } = renderRow(row(none));
+    expect(slot("no-pick")?.textContent).toMatch(either("price", "noPick"));
+    for (const name of ["prediction", "confidence", "odds"]) expect(slot(name)).toBeNull();
+    const spoken = container.querySelector("button")!.getAttribute("aria-label")!;
+    expect(spoken).toMatch(either("price", "noPick"));
+    expect(spoken).not.toMatch(either("match", "confidence"));
+  });
+
+  it("does not let the match's previous pick show through", () => {
+    const [merged] = mergePredictionRows([row()], [row(none)]);
+    expect(merged.recommended).toEqual(none.recommended);
   });
 });

@@ -4,7 +4,7 @@ import { useLocale } from "../../context/LocaleContext";
 import { relativeDayLabel } from "../../utils/relativeDay";
 import StatusBadge from "../../design-system/StatusBadge";
 import { isFixtureInPlay } from "../../utils/appUtils";
-import { formatBookOdd, recommendedOdd } from "../../utils/marketPicks";
+import { formatBookOdd, hasRecommendation, recommendedOdd } from "../../utils/marketPicks";
 import { comparePrice } from "../../utils/priceComparison";
 import { formatRecommendedPick, type MarketFamilyKey } from "../../utils/formatRecommendation";
 import { isSettledOutcome, resolveCardMarketOutcome, type MarketOutcome } from "../../utils/cardMarketOutcome";
@@ -106,6 +106,7 @@ export default function MatchListRow({
   const dayLabel = live || finished ? "" : relativeDayLabel(kickoff, t);
 
   const pick = formatRecommendedPick(row.recommended, row.teams, t);
+  const noPick = !marketFocus && !hasRecommendation(row);
   const actual = marketFocus ? null : pickActual(row);
   const conf = Number(row.recommended?.confidence);
   const hasExactConfidence = Number.isFinite(conf);
@@ -161,10 +162,14 @@ export default function MatchListRow({
           `${row.teams.home} ${t("common.vs")} ${row.teams.away}`,
           dayLabel ? `${dayLabel}, ${whenLabel}` : whenLabel,
           chances ? chancesSpoken(row.teams, chances, t) : "",
-          `${t("card.topPick")} ${pick.label}${actual ? `, ${t(actual.final ? "match.pickCountFinal" : "match.pickCountNow", { n: actual.total })}` : ""}`,
-          `${t("match.confidence")} ${confidenceLabel}`,
-          `${t("match.odd")} ${oddLabel}`,
-          priced ? `${t("price.min")} ${priced.minOdd.toFixed(2)}, ${t(priced.status === "edge" ? "price.edgeShort" : "price.noEdgeShort")}` : "",
+          ...(noPick
+            ? [t("price.noPick")]
+            : [
+                `${t("card.topPick")} ${pick.label}${actual ? `, ${t(actual.final ? "match.pickCountFinal" : "match.pickCountNow", { n: actual.total })}` : ""}`,
+                `${t("match.confidence")} ${confidenceLabel}`,
+                `${t("match.odd")} ${oddLabel}`,
+                priced ? `${t("price.min")} ${priced.minOdd.toFixed(2)}, ${t(priced.status === "edge" ? "price.edgeShort" : "price.noEdgeShort")}` : ""
+              ]),
           stateLabel
         ]
   )
@@ -201,6 +206,9 @@ export default function MatchListRow({
 
         {/* The DECISION: the pick, and under it how sure we are and what it pays; then WHEN. */}
         <span data-slot="facts" className="col-span-3 flex min-w-0 items-start gap-2.5 text-sm leading-tight lg:col-span-1">
+          {noPick ? (
+            <span data-slot="no-pick" className="min-w-0 flex-1 text-base leading-tight text-[var(--fp-text-muted)]">{t("price.noPick")}</span>
+          ) : (
           <span className="min-w-0 flex-1">
             <span
               data-slot="prediction"
@@ -257,6 +265,7 @@ export default function MatchListRow({
               )}
             </span>
           </span>
+          )}
           {/* The verdict is the RECOMMENDATION's; beside another market it would lie. */}
           {!marketFocus && verdict && outcomeLabel ? (
             <span data-slot="verdict" className="shrink-0 self-center">

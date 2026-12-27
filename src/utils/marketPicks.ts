@@ -210,6 +210,9 @@ export function goalsOddForLine(row: PredictionRow, line: number, side: "over" |
   return Number.isFinite(under) && under > 1 ? under : null;
 }
 
+/** False when no odds were worth the risk: an empty pick is that answer, a missing one is only a row that does not carry it. */
+export const hasRecommendation = (row: { recommended?: { pick?: string | null } | null }): boolean => row.recommended?.pick !== "";
+
 export function recommendedOdd(row: PredictionRow): number | null {
   const explicit = Number(row.recommended?.odd);
   if (Number.isFinite(explicit) && explicit > 1) return explicit;

@@ -1,3 +1,4 @@
+import { passesMinDisplayOdds } from "../server-utils/predictionDisplayGate.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -598,4 +599,11 @@ test("inspectRow reports the stored value alongside the plan, for auditability",
     recommended_market_invalid_reason: "line_off_model_scale"
   });
   assert.equal(settled.changed, false, "already correct -> not rewritten");
+});
+
+test("a match with no recommendation is still shown, stored without a pick, and never graded", () => {
+  const prediction = { id: 7, status: "FT", score: { home: 1, away: 0 }, recommended: { pick: "", family: null, confidence: null } };
+  assert.equal(passesMinDisplayOdds(prediction), true);
+  const row = mapPredictionToDbRow(prediction);
+  assert.deepEqual([row.recommended_pick, row.recommended_confidence, row.recommended_odd ?? null, row.validation], [null, null, null, "pending"]);
 });

@@ -125,7 +125,7 @@ export function buildAlertEmail(items) {
   const notes = [];
   if (hasBar) notes.push("Bara arată șansele: gazde, egal, oaspeți.");
   if (items.some((item) => item.price?.status === "untested")) {
-    notes.push("La cornere, șuturi în total și șansă dublă nu comparăm cota: încă testăm cât de exact e modelul.");
+    notes.push("La cornere, șuturi în total și șansă dublă încă verificăm cât de exacte sunt estimările.");
   }
   notes.push("Probabilitățile sunt estimări, nu garanții. 18+");
   const muted = TOKENS["--fp-text-muted"];

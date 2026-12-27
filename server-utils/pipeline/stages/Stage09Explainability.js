@@ -247,7 +247,9 @@ export async function run(context) {
           }
         }
       },
-      recommended: {
+      // No `odd` key on purpose: the display floor reads a null one as "too low" and would
+      // hide the whole match, when only its recommendation is missing.
+      recommended: recommendedQuote.declined ? { pick: "", family: null, confidence: null } : {
         pick: topPick,
         // Market family the pick actually came from (1X2 / Double Chance / BTTS / Over-Under
         // / Corners / Cards) — persisted so settlement can grade against the right totals

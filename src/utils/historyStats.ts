@@ -1,3 +1,4 @@
+import { hasRecommendation } from "./marketPicks";
 import type { DayAccuracyRow, HistoryEntry, HistoryStats, MarketBreakdownRow, SettlementOutcome } from "../types";
 import { kickoffLocalDateKey } from "./appUtils";
 import { resolveCardMarketOutcome } from "./cardMarketOutcome";
@@ -114,8 +115,9 @@ export function historyStatsFromRows(rows: HistoryEntry[]): HistoryStats {
   };
 }
 
-/** The result of the one pick a list row shows; not graded yet reads as pending. */
-export function pickOutcome(row: HistoryEntry): SettlementOutcome {
+/** The result of the one pick a list row shows; not graded yet reads as pending, null when there was no pick. */
+export function pickOutcome(row: HistoryEntry): SettlementOutcome | null {
+  if (!hasRecommendation(row)) return null;
   return resolveCardMarketOutcome("recommended", row, row.cardMarketValidations ?? { recommended: row.validation }) ?? "pending";
 }
 

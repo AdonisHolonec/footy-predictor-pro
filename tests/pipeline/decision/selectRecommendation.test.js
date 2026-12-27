@@ -80,13 +80,50 @@ test("Recommended is the highest calibrated probability among eligible tradable 
 });
 
 test("Alternative are the next highest probabilities, in probability order", () => {
-  const out = selectRecommendation(baseParams({ debug: true }));
+  const out = selectRecommendation(
+    baseParams({ debug: true, goals35Quote: { over: 3.1, under: 1.45, bookmakersUsed: 5 }, bttsQuote: { yes: 1.9, no: 1.85, bookmakersUsed: 5 } })
+  );
   const alts = out.topSelection.alternates;
   assert.ok(alts.length > 1);
   for (let i = 1; i < alts.length; i += 1) {
     assert.ok(alts[i - 1].prob >= alts[i].prob, "alternates must be probability-ordered");
   }
   assert.ok(out.topSelection.prob >= alts[0].prob, "Recommended outranks every alternate");
+});
+
+test("odds that do not cover the chance keep a selection out, however likely it is", () => {
+  const corners = (odd115) => [
+    selection({ side: "under", line: 11.5, probabilityPct: 69, odd: odd115 }),
+    selection({ side: "under", line: 10.5, probabilityPct: 58, odd: 1.8 })
+  ];
+  const quiet = { odds: null, bttsQuote: null, goals15Quote: null, goals25Quote: null, goals35Quote: null, doubleChanceQuote: null, debug: true };
+  const paid = selectRecommendation(baseParams({ ...quiet, cornersSelections: corners(1.5) }));
+  assert.equal(paid.topPick, "Under 11.5", "both pay: the likelier one wins");
+  const short = selectRecommendation(baseParams({ ...quiet, cornersSelections: corners(1.38) }));
+  assert.equal(short.topPick, "Under 10.5", "69% at 1.38 returns less than the stake");
+  assert.equal(short.diagnostics.rejected.find((r) => r.type === "Under 11.5").reason, "odds_below_chance");
+});
+
+test("a line that can return the stake is judged on its whole outcome, not on the win alone", () => {
+  // Under 11 at 1.50: 58% win, 12% stake back, 30% loss is -1% overall; 1.55 is +1.9%.
+  const asian = { pWin: 0.58, pPush: 0.12, pHalfWin: 0, pHalfLoss: 0, pLoss: 0.3 };
+  const run = (odd) =>
+    selectRecommendation(
+      baseParams({
+        odds: null, bttsQuote: null, goals15Quote: null, goals25Quote: null, goals35Quote: null, doubleChanceQuote: null,
+        cornersSelections: [{ ...selection({ side: "under", line: 11, probabilityPct: 58, odd }), asian }]
+      })
+    );
+  assert.equal(run(1.55).topPick, "Under 11");
+  assert.equal(run(1.5).recommendedQuote.declined, true);
+});
+
+test("no recommendation when every likely selection pays less than its risk", () => {
+  const out = selectRecommendation(
+    baseParams({ goals15Quote: null, goals25Quote: { over: 1.7, under: 1.95, bookmakersUsed: 5 }, bttsQuote: { yes: 1.7, no: 1.85, bookmakersUsed: 5 }, doubleChanceQuote: null, debug: true })
+  );
+  assert.equal(out.recommendedQuote.declined, true);
+  assert.equal(out.diagnostics.fallbackTier, "no_worthwhile_odds");
 });
 
 test("a huge-EV lower-probability candidate cannot outrank higher-probability ones (55% @2.90 vs 71% @1.42)", () => {

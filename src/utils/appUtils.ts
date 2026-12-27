@@ -1,3 +1,4 @@
+import { hasRecommendation } from "./marketPicks";
 import { TERMINAL_NON_FINAL_STATUSES } from "../../server-utils/unsettledVerdict.js";
 import { useEffect, useRef, useState } from "react";
 import type { HistoryEntry, PredictionRow } from "../types";
@@ -63,7 +64,8 @@ export function mergePredictionRows(existing: PredictionRow[], incoming: Predict
           ? ({ ...(prev.probs || {}), ...(row.probs || {}) } as PredictionRow["probs"])
           : row.probs,
       recommended:
-        prev.recommended || row.recommended
+        // An empty pick is an answer ("nothing worth it"), so the previous one must not show through.
+        !hasRecommendation(row) ? row.recommended : prev.recommended || row.recommended
           ? ({
               pick: "",
               confidence: 0,
