@@ -882,6 +882,12 @@ export const ro: Dict = {
     draws: { none: "niciun egal", one: "un egal", many: "{n} egaluri", of: "{n} de egaluri" },
     losses: { none: "nicio înfrângere", one: "o înfrângere", many: "{n} înfrângeri", of: "{n} de înfrângeri" }
   },
+  watch: {
+    title: "Unde vezi meciul în România",
+    open: "Deschide {channel}, într-o pagină nouă",
+    checkMany: "Unele meciuri nu sunt televizate. Vezi în programul lor postul și ora.",
+    checkOne: "Unele meciuri nu sunt televizate. Vezi în program postul și ora."
+  },
   insights: {
     heading: "Ce spun cifrele",
     headingStarted: "Ce spuneau cifrele înainte de meci",

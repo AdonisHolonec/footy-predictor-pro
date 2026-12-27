@@ -886,6 +886,12 @@ export const en: Dict = {
     draws: { none: "no draws", one: "one draw", many: "{n} draws", of: "{n} draws" },
     losses: { none: "no defeats", one: "one defeat", many: "{n} defeats", of: "{n} defeats" }
   },
+  watch: {
+    title: "Where to watch in Romania",
+    open: "Open {channel} in a new page",
+    checkMany: "Some matches are not on TV. Check their programmes for the channel and time.",
+    checkOne: "Some matches are not on TV. Check the programme for the channel and time."
+  },
   insights: {
     heading: "What the numbers say",
     headingStarted: "What the numbers said before the match",
