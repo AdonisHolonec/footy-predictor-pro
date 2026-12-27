@@ -127,6 +127,11 @@ export async function buildCronHealth(supabase) {
     };
   }
 
+  return judgeJobs(jobs);
+}
+
+/** Which of these jobs stopped running, and which ran and failed. */
+function judgeJobs(jobs) {
   return {
     ok: true,
     jobs,
@@ -191,7 +196,21 @@ export async function captureOpsSnapshot(options = {}) {
   }
 }
 
-/** Newest snapshot for the dashboard. One indexed row — cheap enough for a live read. */
+/**
+ * How the jobs stand now, for a snapshot taken this morning: a job that has since run
+ * again must not keep reading as failed until tomorrow's snapshot. A job whose last run
+ * cannot be read keeps what the snapshot recorded.
+ */
+export async function currentCronHealth(supabase, recorded) {
+  try {
+    const now = await buildCronHealth(supabase);
+    return judgeJobs({ ...recorded?.jobs, ...now.jobs });
+  } catch {
+    return recorded || {};
+  }
+}
+
+/** Newest snapshot for the dashboard, with the jobs as they stand now: three one-row reads. */
 export async function readLatestOpsSnapshot() {
   const supabase = getSupabaseAdmin();
   if (!supabase) return null;
@@ -215,7 +234,7 @@ export async function readLatestOpsSnapshot() {
       settlement: row.settlement || {},
       business: row.business || {},
       notifications: row.notifications || {},
-      cron: row.cron || {}
+      cron: await currentCronHealth(supabase, row.cron)
     };
   } catch {
     return null;
@@ -226,5 +245,6 @@ export default {
   captureOpsSnapshot,
   readLatestOpsSnapshot,
   buildNotificationHealth,
-  buildCronHealth
+  buildCronHealth,
+  currentCronHealth
 };

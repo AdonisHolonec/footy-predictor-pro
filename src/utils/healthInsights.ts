@@ -42,7 +42,7 @@ export type HealthInsight = {
 
 /**
  * A recommended pick priced against a book carrying its margin should land slightly
- * negative. Far below means the model disagrees with the market in the wrong direction;
+ * negative. Far below means we recommend picks whose odds, by our own chances, do not pay;
  * far above means the claimed edge is too good to be true and usually points at stale odds.
  */
 const EDGE_HEALTHY_MIN_PCT = -6;
@@ -67,6 +67,17 @@ const DEFAULT_THRESHOLDS: ResolvedThresholds = {
   benchmarkBacklogWatch: 200,
   predictionFailuresWatch: 3
 };
+
+/** The jobs in words, and whether anything a user sees depends on them. */
+const JOBS: Record<string, { name: string; study?: boolean }> = {
+  historySync: { name: "verificarea rezultatelor" },
+  metaLearningRefresh: { name: "datele de studiu ale modelului", study: true }
+};
+const jobNames = (ids: string[]) => ids.map((id) => JOBS[id]?.name ?? id).join(", ");
+const onlyStudy = (ids: string[]) => ids.every((id) => JOBS[id]?.study);
+/** Study data is read by no prediction, result or card. */
+const consequence = (ids: string[]) =>
+  onlyStudy(ids) ? "Pronosticurile și rezultatele nu sunt afectate." : "Până se rezolvă, celelalte cifre pot fi vechi.";
 
 function num(value: number | null | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -164,7 +175,7 @@ export function buildEdgeInsight(bundle: HealthDashboardBundle): HealthInsight {
       headline: fmtPct(median, 2),
       tone: median < EDGE_HEALTHY_MIN_PCT * 2 ? "bad" : "watch",
       verdict:
-        "Cotele plătesc mult sub cât ar trebui după model. Modelul este prea încrezător.",
+        "Am recomandat prea des variante cu o cotă prea mică față de șansa lor.",
       figures
     };
   }
@@ -348,8 +359,8 @@ export function buildFreshnessInsight(bundle: HealthDashboardBundle): HealthInsi
     return {
       ...base,
       headline: fmtAge(snapshotAge),
-      tone: "bad",
-      verdict: `Sarcini automate cu eroare: ${failingJobs.join(", ")}. Până se rezolvă, celelalte cifre pot fi vechi.`,
+      tone: onlyStudy(failingJobs) ? "watch" : "bad",
+      verdict: `Ultima rulare a dat eroare: ${jobNames(failingJobs)}. ${consequence(failingJobs)}`,
       figures
     };
   }
@@ -358,8 +369,8 @@ export function buildFreshnessInsight(bundle: HealthDashboardBundle): HealthInsi
     return {
       ...base,
       headline: fmtAge(snapshotAge),
-      tone: "bad",
-      verdict: `Nu au mai rulat de peste o zi: ${staleJobs.join(", ")}. Ceva le împiedică să pornească.`,
+      tone: onlyStudy(staleJobs) ? "watch" : "bad",
+      verdict: `Fără nicio rulare de peste o zi: ${jobNames(staleJobs)}. ${consequence(staleJobs)}`,
       figures
     };
   }
