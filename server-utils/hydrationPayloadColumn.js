@@ -91,6 +91,7 @@ export const HYDRATION_PAYLOAD_FIELDS = Object.freeze([
   "explanation",
   "featureImportance",
   "teamContext",
+  "matchStats",
   "valueBet"
 ]);
 

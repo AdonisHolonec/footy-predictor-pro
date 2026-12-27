@@ -54,6 +54,7 @@ export const PREDICTION_LIST_FIELDS = Object.freeze([
   "explanation",
   "featureImportance",
   "teamContext",
+  "matchStats",
   "momentum",
   "valueBet",
   "referee"

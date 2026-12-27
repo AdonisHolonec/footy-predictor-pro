@@ -875,6 +875,60 @@ export const ro: Dict = {
     modelTitle: "Istoricul public",
     modelSub: "Cifrele publice, din toate conturile.",
   },
+  count: {
+    goals: { none: "niciun gol", one: "un gol", many: "{n} goluri", of: "{n} de goluri" },
+    matches: { none: "niciun meci", one: "un meci", many: "{n} meciuri", of: "{n} de meciuri" },
+    wins: { none: "nicio victorie", one: "o victorie", many: "{n} victorii", of: "{n} de victorii" },
+    draws: { none: "niciun egal", one: "un egal", many: "{n} egaluri", of: "{n} de egaluri" },
+    losses: { none: "nicio înfrângere", one: "o înfrângere", many: "{n} înfrângeri", of: "{n} de înfrângeri" }
+  },
+  insights: {
+    heading: "Ce spun cifrele",
+    headingStarted: "Ce spuneau cifrele înainte de meci",
+    more: "Arată încă {n}",
+    less: "Arată mai puțin",
+    title: {
+      goals: "Goluri",
+      firstHalf: "Prima repriză",
+      corners: "Cornere",
+      shots: "Șuturi",
+      cards: "Cartonașe",
+      h2h: "Întâlniri directe",
+      missing: "Absenți anunțați"
+    },
+    venue: {
+      home: "Acasă, în acest sezon: {wins}, {draws}, {losses}.",
+      away: "În deplasare, în acest sezon: {wins}, {draws}, {losses}."
+    },
+    run: {
+      wins: "A câștigat ultimele {matches}.",
+      losses: "A pierdut ultimele {matches}.",
+      unbeaten: "Nu a pierdut în ultimele {matches}.",
+      winless: "Nu a câștigat în ultimele {matches}."
+    },
+    twoPlus: "{team} a marcat cel puțin două goluri în {n} din {of}.",
+    scoredIn: "{team} a marcat în {n} din {of}.",
+    blanks: "{team} nu a marcat în {n} din {of}.",
+    cleanSheets: "{team} nu a primit gol în {n} din {of}.",
+    concededIn: "{team} a primit gol în {n} din {of}.",
+    firstHalf: {
+      goal: "Gol în prima repriză",
+      scored: "{team} a marcat {n} din {of} înainte de pauză.",
+      conceded: "{team} a primit {n} din {of} înainte de pauză."
+    },
+    amount: { corners: "{n} cornere", shots: "{n} șuturi", cards: "{n} cartonașe" },
+    leagueOnly: "Estimarea pornește de la media competiției: {n} cartonașe pe meci.",
+    expected: "Ne așteptăm la circa {amount}.",
+    expectedVsLeague: "Ne așteptăm la circa {amount}; media competiției este {average}.",
+    corners: "{team} are în medie {for} cornere pe meci, iar adversarii {against}.",
+    shots: "{team} șutează în medie de {for} ori pe meci, iar adversarii de {against} ori.",
+    shotsOnTarget: "{team} șutează în medie de {for} ori pe meci, de {on} ori pe poartă. Adversarii șutează de {against} ori.",
+    cards: "{team} primește în medie {for} cartonașe pe meci, iar adversarii {against}.",
+    h2h: "În ultimele {n} întâlniri: {homeWins} pentru {home}, {draws}, {awayWins} pentru {away}.",
+    h2hGoals: "S-au marcat în medie {avg} goluri pe meci. Ambele echipe au marcat în {both} din {n}.",
+    missing: "{team}: {names}.",
+    missingMore: "{team}: {names} și încă {n}."
+  },
   detail: {
     ticketTitleStarted: "Biletul acestui meci",
     headLevel: "Meci echilibrat",
@@ -885,9 +939,6 @@ export const ro: Dict = {
     factGoals: "Estimăm {n} goluri în total.",
     factScored: "{team} e pe locul {rank} și a marcat {goals}.",
     factConceded: "{team} e pe locul {rank} și a primit {goals}.",
-    goalsOne: "un gol",
-    goalsMany: "{n} goluri",
-    goalsDe: "{n} de goluri",
     marketSame: "Piața vede meciul aproape la fel.",
     marketMore: "Piața îi dă echipei {team} șanse mai mari decât noi.",
     marketLess: "Piața îi dă echipei {team} șanse mai mici decât noi.",

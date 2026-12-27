@@ -76,6 +76,7 @@ export const PREDICTION_STORAGE_FIELDS = Object.freeze([
   "explanation",
   "featureImportance",
   "teamContext",
+  "matchStats",
   "momentum",
   "valueBet",
   "referee"

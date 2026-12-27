@@ -78,6 +78,11 @@ export async function run(context) {
     }
     hStats = tsH.ok ? tsH.stats : null;
     aStats = tsA.ok ? tsA.stats : null;
+    // For the match facts (matchStats.js): only this season's figures in this competition.
+    f.seasonStatistics = {
+      home: { statistics: tsHNorm, current: tsH.source === "current" },
+      away: { statistics: tsANorm, current: tsA.source === "current" }
+    };
     if (hStats && aStats && tsHNorm && tsANorm) {
       hMulti = extractFormMultiplier(tsHNorm.response?.form);
       aMulti = extractFormMultiplier(tsANorm.response?.form);

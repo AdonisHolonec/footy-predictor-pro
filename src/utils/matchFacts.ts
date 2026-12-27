@@ -1,6 +1,7 @@
 import { shinImpliedProbs } from "../../server-utils/advancedMath.js";
 import type { TranslateFn } from "../i18n/types";
 import type { PredictionRow, TeamStandingsFormSnapshot } from "../types";
+import { countOf, decimal } from "./countWords";
 import { readChances, type MatchChances } from "./matchChances";
 import { chanceWords } from "./todayDeck";
 
@@ -28,21 +29,38 @@ export function marketChances(odds: PredictionRow["odds"]): MatchChances | null 
   return fair && { home: fair.p1 * 100, draw: fair.pX * 100, away: fair.p2 * 100 };
 }
 
-/** Romanian puts "de" between a number and its noun from 20 up, except after 01–19. */
-const goals = (n: number, t: TranslateFn) => {
-  const tail = n % 100;
-  if (n === 1) return t("detail.goalsOne");
-  return t(n >= 20 && (tail === 0 || tail >= 20) ? "detail.goalsDe" : "detail.goalsMany", { n });
-};
-
 function standing(team: string, snap: TeamStandingsFormSnapshot | null | undefined, side: "scored" | "conceded", t: TranslateFn) {
   const count = side === "scored" ? snap?.goalsFor : snap?.goalsAgainst;
   if (snap?.rank == null || count == null) return null;
-  return t(side === "scored" ? "detail.factScored" : "detail.factConceded", { team, rank: snap.rank, goals: goals(count, t) });
+  return t(side === "scored" ? "detail.factScored" : "detail.factConceded", { team, rank: snap.rank, goals: countOf(count, "goals", t) });
 }
 
-/** Up to four short facts behind the chances. Each one is left out when its data is missing. */
-export function matchFacts(match: PredictionRow, t: TranslateFn, locale: string): string[] {
+/** One team in plain sentences: its place, its record on this ground, the run it is on. */
+function teamStory(match: PredictionRow, side: "home" | "away", standingOf: "scored" | "conceded", t: TranslateFn): string {
+  const team = match.teams[side];
+  const stats = match.matchStats?.[side];
+  const venue = stats?.venue;
+  const run = stats?.run;
+  return [
+    standing(team, match.teamContext?.[side], standingOf, t),
+    venue && venue.played > 0
+      ? t(`insights.venue.${side}`, {
+          wins: countOf(venue.won, "wins", t),
+          draws: countOf(venue.drawn, "draws", t),
+          losses: countOf(venue.lost, "losses", t)
+        })
+      : null,
+    run ? t(`insights.run.${run.kind}`, { team, matches: countOf(run.n, "matches", t) }) : null
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * The match in up to three short paragraphs: the favourite, the other side, then what
+ * we expect and how the market sees it. A sentence is left out when its data is missing.
+ */
+export function matchStory(match: PredictionRow, t: TranslateFn, locale: string): string[] {
   const chances = readChances(match.probs);
   const top = chances && chances.away > chances.home ? "away" : "home";
   const other = top === "home" ? "away" : "home";
@@ -55,13 +73,11 @@ export function matchFacts(match: PredictionRow, t: TranslateFn, locale: string)
     if (Object.values(gaps).every((g) => Math.abs(g) <= SAME_VIEW)) view = t("detail.marketSame");
     else if (Math.abs(gaps[top]) > SAME_VIEW) view = t(gaps[top] > 0 ? "detail.marketMore" : "detail.marketLess", { team: match.teams[top] });
   }
+  const expected = total != null && Number.isFinite(Number(total)) ? t("detail.factGoals", { n: decimal(Number(total), locale) }) : null;
 
   return [
-    total != null && Number.isFinite(Number(total))
-      ? t("detail.factGoals", { n: Number(total).toLocaleString(locale === "ro" ? "ro-RO" : "en-GB", { maximumFractionDigits: 1 }) })
-      : null,
-    standing(match.teams[top], match.teamContext?.[top], "scored", t),
-    standing(match.teams[other], match.teamContext?.[other], "conceded", t),
-    view
-  ].filter((fact): fact is string => fact != null);
+    teamStory(match, top, "scored", t),
+    teamStory(match, other, "conceded", t),
+    [expected, view].filter(Boolean).join(" ")
+  ].filter(Boolean);
 }
