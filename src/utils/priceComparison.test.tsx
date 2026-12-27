@@ -32,6 +32,13 @@ describe("comparePrice", () => {
     for (const family of ["Corners", "Shots", "Double Chance"]) expect(comparePrice(row({ family }))).toEqual({ status: "untested" });
   });
 
+  it("never calls the odds too low on a pick chosen because they cover its chance", () => {
+    const lowered = { confidence: 53, odd: 1.7 };
+    expect(comparePrice(row(lowered))).toMatchObject({ status: "no_edge" });
+    expect(comparePrice(row({ ...lowered, oddsCoverChance: true }))).toBeNull();
+    expect(comparePrice(row({ ...lowered, oddsCoverChance: false }))).toMatchObject({ status: "no_edge" });
+  });
+
   it("stays silent after kickoff, without odds, on lines that can push, and when the tier hides the confidence", () => {
     expect(comparePrice(row({}, { status: "1H" }))).toBeNull();
     expect(comparePrice(row({}, { status: "FT" }))).toBeNull();
@@ -54,6 +61,15 @@ describe("price verdict surfaces", () => {
     const { container } = card({ status: "no_edge", minOdd: 1.51, odd: 1.25 });
     expect(container.innerHTML).not.toMatch(/fp-value|fp-success|fp-danger/);
     expect(container.textContent).toContain("Probabil, dar cota e prea mică. Ar merita de la 1.51.");
+  });
+
+  it("admits when a pick is only the closest to covering its risk, before kickoff", () => {
+    const says = /cota e puțin sub riscul estimat/;
+    expect(card({ status: "untested" }, { closest: true }).container.textContent).toMatch(says);
+    cleanup();
+    expect(card({ status: "no_edge", minOdd: 1.51, odd: 1.25 }, { closest: true }).container.textContent).toContain("Ar merita de la 1.51.");
+    cleanup();
+    expect(card(null, { closest: true, started: true }).container.textContent).not.toMatch(says);
   });
 
   it("calls it likely only when it is, and never offers odds after kickoff", () => {

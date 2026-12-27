@@ -347,6 +347,7 @@ export default function MatchModal({
               confidencePct={hasExactConfidence ? confPct : null}
               confidenceCategory={confidenceCategory}
               price={decisionPrice}
+              closest={match.recommended?.oddsCoverChance === false}
               started={started}
             />
           </div>

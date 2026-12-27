@@ -17,20 +17,23 @@ type Props = {
   confidenceCategory: string | null;
   /** Offered price against our minimum; null when it cannot be stated. */
   price: PriceComparison | null;
+  /** No odds of this match cover their risk; this pick only comes closest. */
+  closest?: boolean;
   /** After kickoff the stored odds are history, not an offer. */
   started?: boolean;
 };
 
 /** The recommended pick: what, at which odds, and whether those odds are worth it. Display only. */
-export default function PickCard({ pickLabel, familyKey, actual = null, odd, confidencePct, confidenceCategory, price, started = false }: Props) {
+export default function PickCard({ pickLabel, familyKey, actual = null, odd, confidencePct, confidenceCategory, price, closest = false, started = false }: Props) {
   const { t } = useLocale();
   const edge = price?.status === "edge";
-  const verdict =
-    price == null
-      ? null
-      : price.status === "untested"
-        ? t("price.untested")
-        : t(edge ? "price.edge" : (confidencePct ?? 0) >= 50 ? "price.likelyNoEdge" : "price.noEdge", { min: price.minOdd.toFixed(2) });
+  const verdict = (() => {
+    if (closest && !started && price?.status !== "no_edge") return t("price.closest");
+    if (price == null) return null;
+    if (price.status === "untested") return t("price.untested");
+    const wording = edge ? "price.edge" : (confidencePct ?? 0) >= 50 ? "price.likelyNoEdge" : "price.noEdge";
+    return t(wording, { min: price.minOdd.toFixed(2) });
+  })();
   const confidence = confidencePct != null && Number.isFinite(confidencePct) ? `${Math.round(confidencePct)}%` : confidenceCategory || t("match.locked");
 
   return (

@@ -65,7 +65,7 @@ test("a market under test gets no price claim, and the email says why", () => {
   const { subject, html } = buildAlertEmail(select([row({ recommended_family: "Corners", recommended_pick: "Under 11.5", recommended_book_line: 11.5 })]));
   assert.equal(subject, "Încredere ridicată: Genoa – Udinese");
   assert.match(html, /Sub 11\.5 cornere/);
-  assert.match(html, /încă testăm/);
+  assert.match(html, /încă verificăm/);
   assert.doesNotMatch(html, /merită de la|Cotă bună/);
 });
 

@@ -1,15 +1,18 @@
 /**
  * Multi-market Recommendation Selector — probability-first.
  *
- * Product rule (Aug 2026, final): Recommended is the selection with the highest
- * chance of winning among candidates that are eligible AND genuinely tradable.
+ * Product rule (27 Dec 2026): Recommended is the selection with the highest chance of
+ * winning among those that are eligible, genuinely tradable, and whose odds cover that
+ * chance. Every match gets one: when no odds cover their risk, it is the eligible
+ * selection that comes closest, marked `oddsCoverChance: false` so the screen can say so.
  *
  *     tradable AND odds >= MIN_DISPLAY_ODDS AND calibratedProbability >= 50%
  *                              |
- *                              v
- *                argmax(calibratedProbability)
+ *            some odds cover their chance?  yes: argmax(calibratedProbability) among them
+ *                                           no:  argmax(expected return)
  *
- * Nothing commercial participates in that ranking. The previous implementation
+ * While some odds do cover their chance, they decide only WHETHER a selection may
+ * compete, never its place: no large EV can lift an unlikely one. The previous implementation
  * scored candidates with a composite (0.72 confidence + 0.20 EV + 0.05
  * bookmaker-count + 0.03 market diversity) minus hard-coded penalties on Over 1.5 /
  * Under 3.5, plus an "odds_only" fallback tier that dropped the probability floor
@@ -33,9 +36,21 @@
  */
 
 import { buildValueCandidates } from "../../value/valueMarkets.js";
+import { asianExpectedValuePct } from "../../asianTotals.js";
 import { clampPct } from "../predictHelpers.js";
 import { MIN_DISPLAY_ODDS } from "../../predictionDisplayGate.js";
 import { getRecommendationWeights } from "./recommendationWeights.js";
+
+/**
+ * What one unit staked is expected to bring back beyond itself, in percent. Whole and
+ * quarter lines can return the stake, so theirs is read from the full outcome distribution.
+ */
+function expectedReturnPct(candidate) {
+  const asianPct = candidate.asian ? asianExpectedValuePct(candidate.asian, candidate.odds) : null;
+  return asianPct ?? candidate.confidencePct * candidate.odds - 100;
+}
+
+const coversChance = (candidate) => expectedReturnPct(candidate) >= 0;
 
 function round1(n) {
   return Math.round((Number(n) || 0) * 10) / 10;
@@ -106,6 +121,7 @@ function buildDiagnosticsExplanation({ winner, ranked, rejected, fallbackTier })
     `Selected "${winner.type}" (${winner.family}) — highest calibrated probability at ` +
       `${round2(winner.confidencePct)}% among eligible tradable candidates, odds ${winner.odds}.`
   );
+  if (fallbackTier === "closest_to_cover") lines.push("No odds cover their chance: this selection comes closest.");
   if (winner.bookLine != null) {
     lines.push(
       winner.lineExact
@@ -134,7 +150,7 @@ function buildDiagnosticsExplanation({ winner, ranked, rejected, fallbackTier })
  * @param {object} params
  * @returns {{ topSelection: object, topPick: string, maxConf: number,
  *   recommendedQuote: { odd: number|null, source: string|null, bookmakersUsed: number,
- *     line: number|null, bookLine: number|null, lineExact: boolean|null,
+ *     oddsCoverChance?: boolean, line: number|null, bookLine: number|null, lineExact: boolean|null,
  *     probabilityLine: number|null, tradable: boolean, repriced: string|false },
  *   diagnostics: object|null }}
  */
@@ -227,7 +243,10 @@ export function selectRecommendation({
     }
   }
 
-  const ranked = [...eligible].sort(compareCandidates);
+  const covered = eligible.filter(coversChance);
+  const ranked = covered.length
+    ? covered.sort(compareCandidates)
+    : [...eligible].sort((a, b) => expectedReturnPct(b) - expectedReturnPct(a) || compareCandidates(a, b));
 
   let topSelection;
   let topPick;
@@ -235,6 +254,8 @@ export function selectRecommendation({
   let recommendedQuote;
   let fallbackTier = null;
   const winner = ranked[0] || null;
+
+  if (winner && !covered.length) fallbackTier = "closest_to_cover";
 
   if (!winner) {
     // Last resort: genuinely data-poor fixture with no tradable, eligible candidate.
@@ -290,6 +311,7 @@ export function selectRecommendation({
       lineExact: winner.lineExact ?? null,
       probabilityLine: winner.probabilityLine ?? null,
       tradable: true,
+      oddsCoverChance: covered.length > 0,
       repriced: winner.repriced ?? false,
       // Market Identity Contract — persisted so settlement and the UI can attest
       // WHAT the pick is (period/scope), not re-guess it from the label.

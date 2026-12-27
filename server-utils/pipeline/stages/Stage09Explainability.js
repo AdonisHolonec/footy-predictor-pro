@@ -267,6 +267,8 @@ export async function run(context) {
         lineExact: recommendedQuote.lineExact ?? null,
         probabilityLine: recommendedQuote.probabilityLine ?? null,
         tradable: recommendedQuote.tradable ?? false,
+        // False when no selection of this match pays for its risk and this one only comes closest.
+        oddsCoverChance: recommendedQuote.oddsCoverChance ?? null,
         repriced: recommendedQuote.repriced ?? false,
         // Market Identity Contract (additive): the period and scope this pick is a
         // bet on. The UI renders these; it must never re-guess them from the label.
