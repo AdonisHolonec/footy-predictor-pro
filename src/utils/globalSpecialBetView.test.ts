@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildFixtureLabelIndex,
   describeGlobalSpecialBetError,
+  describeTicketOdds,
   describeTicketOutcome,
   describeTicketShape,
   formatConfidencePercent,
@@ -418,21 +419,8 @@ describe("summary", () => {
     const summary = summarizeGlobalSpecialBet(bet());
     expect(summary.variant).toBe(3);
     expect(summary.selectionCount).toBe(3);
-    expect(summary.totalOdds).toBe("4.81");
     expect(summary.averageConfidence).toBe("79%");
     expect(summary.status).toBe("pending");
-    expect(summary.settledTotalOdds).toBeNull();
-  });
-
-  it("shows settled odds only once the server produced them", () => {
-    const won = summarizeGlobalSpecialBet(bet({ status: "won", settled_total_odds: 3.21 }));
-    expect(won.settledTotalOdds).toBe("3.21");
-    // total_odds is never rewritten by settlement.
-    expect(won.totalOdds).toBe("4.81");
-  });
-
-  it("keeps settled odds absent for a lost bet", () => {
-    expect(summarizeGlobalSpecialBet(bet({ status: "lost" })).settledTotalOdds).toBeNull();
   });
 
   it("surfaces the STORED ticket probability, formatted, and never recomputes it", () => {
@@ -671,5 +659,38 @@ describe("describeTicketShape", () => {
     expect(above4.warningKey).toBeNull();
     expect(above5.warningKey).toBeNull();
     expect(below.netFraction).toBeCloseTo(-0.2, 6);
+  });
+});
+
+describe("the odds a ticket shows", () => {
+  const legs = (...statuses: string[]) => statuses.map((status) => ({ status, odds: 2 })) as never;
+  const combo = (o: object) => describeTicketOdds({ bet_kind: "combo", system_k: null, total_odds: 8, settled_total_odds: null, ...o } as never);
+  const system = (o: object) => describeTicketOdds({ bet_kind: "system", system_k: 3, total_odds: 32, settled_total_odds: null, ...o } as never);
+
+  it("open and untouched: the odds it was built at", () => {
+    expect(combo({ status: "pending", selections: legs("won", "pending", "pending") })).toEqual({
+      value: "8.00", start: "8.00", changed: false, labelKey: "gsb.summaryTotalOdds"
+    });
+  });
+
+  it("open with a void leg: recalculated without it", () => {
+    expect(combo({ status: "pending", selections: legs("void", "pending", "pending") })).toMatchObject({ value: "4.00", start: "8.00", changed: true });
+  });
+
+  it("won: the settled figure, against the starting one", () => {
+    expect(combo({ status: "won", settled_total_odds: 4, selections: legs("void", "won", "won") })).toMatchObject({
+      value: "4.00", start: "8.00", changed: true, labelKey: "gsb.oddsFinal"
+    });
+    expect(combo({ status: "won", settled_total_odds: 8, selections: legs("won", "won", "won") }).changed).toBe(false);
+  });
+
+  it("lost: no figure at all, only what it started at", () => {
+    expect(combo({ status: "lost", selections: legs("lost", "won", "won") })).toMatchObject({ value: null, start: "8.00" });
+  });
+
+  it("a System falls as its matches are lost, on its own scale", () => {
+    expect(system({ status: "pending", selections: legs("pending", "pending", "pending", "pending", "pending") }).value).toBe("8.00");
+    expect(system({ status: "pending", selections: legs("lost", "pending", "pending", "pending", "pending") })).toMatchObject({ value: "3.20", start: "8.00" });
+    expect(system({ status: "won", settled_total_odds: 0.8, selections: legs("lost", "lost", "won", "won", "won") })).toMatchObject({ value: "0.80", start: "8.00" });
   });
 });

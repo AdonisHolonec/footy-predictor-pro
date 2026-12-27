@@ -254,9 +254,15 @@ function fakeSettlementClient({ bets, selections, fixtureRows }) {
   function table(name) {
     return {
       select: (cols) => ({
-        eq: () => ({
-          // Bets: status = pending, ordered, limited.
-          order: () => ({ limit: () => Promise.resolve({ data: betsTable.filter((b) => b.status === "pending"), error: null }) }),
+        eq: (col, value) => ({
+          // By status, ordered, limited: the pending tickets, or the void legs.
+          order: () => ({
+            limit: () =>
+              Promise.resolve({
+                data: (name === "special_bets" ? betsTable : selectionsTable).filter((r) => r[col] === value).map((r) => ({ ...r })),
+                error: null
+              })
+          }),
           // Legs on settled tickets: status = pending AND special_bets.status <> pending (the inner join).
           neq: () => ({
             limit: () =>
@@ -272,7 +278,7 @@ function fakeSettlementClient({ bets, selections, fixtureRows }) {
         in: (col, ids) =>
           name === "predictions_history"
             ? Promise.resolve({ data: fixtureRows.filter((r) => ids.includes(r.fixture_id)), error: null })
-            : Promise.resolve({ data: selectionsTable.filter((s) => ids.includes(s.special_bet_id)), error: null }),
+            : Promise.resolve({ data: (name === "special_bets" ? betsTable : selectionsTable).filter((r) => ids.includes(r[col])).map((r) => ({ ...r })), error: null }),
         _cols: cols
       }),
       update: (patch) => ({

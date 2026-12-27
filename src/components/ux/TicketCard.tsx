@@ -6,10 +6,10 @@ import OutcomeMarks from "../match/OutcomeMarks";
 import TicketLegs from "./TicketLegs";
 import type { GlobalSpecialBet } from "../../types/globalSpecialBet";
 import {
+  describeTicketOdds,
   describeTicketOutcome,
   describeTicketShape,
   formatConfidencePercent,
-  formatOdds,
   formatProbabilityPercent,
   isDecidingSelection,
   legOutcome,
@@ -39,13 +39,13 @@ const ticketNumber = (id: string) => String(id).split("-")[0].slice(0, 8).toUppe
  *
  * Closed, it answers three things: what it is and at what price, how each match
  * went (one mark per match) and how the ticket stands. Open, it holds the rest.
- * Every value is the stored snapshot; nothing is graded or priced here.
+ * Nothing is graded here; the odds follow the matches (describeTicketOdds).
  */
 export default function TicketCard({ bet, when, betDay, expanded, onToggle, fixtureIndex, noLegs, testId }: Props) {
   const { t } = useLocale();
   const shape = describeTicketShape(bet);
   const isSystem = bet.bet_kind === "system";
-  const totalOdds = formatOdds(bet.total_odds) ?? "—";
+  const odds = describeTicketOdds(bet);
   // One helper answers for both products what came back and whether it beat the
   // stake, so a System that won under its stake is not reported like a Combo win.
   const outcome = describeTicketOutcome(bet);
@@ -59,10 +59,11 @@ export default function TicketCard({ bet, when, betDay, expanded, onToggle, fixt
   const legsLabel = t("tickets.legs", { n: bet.selections.length });
   const numberLabel = t("tickets.ticketNumber", { id: ticketNumber(bet.id) });
   const name = isSystem ? `${t(shape.key, shape.vars)} · ${legsLabel}` : t(shape.key, shape.vars);
-  // A System's product of odds is the price of its all-legs combination, not what it pays.
-  const oddsLabel = isSystem ? t("gsb.summaryAllLegsOdds", { n: bet.variant }) : t("gsb.summaryTotalOdds");
+  const oddsLabel = t(odds.labelKey);
+  const startLabel = `${t("gsb.oddsStart")} ${odds.start ?? "—"}`;
+  const oddsSpoken = odds.value === null ? startLabel : [`${oddsLabel} ${odds.value}`, odds.changed && startLabel].filter(Boolean).join(", ");
   const chanceShort = chance ? t("tickets.chanceShort", { value: chance }) : null;
-  const accessibleName = [name, statusLabel, `${oddsLabel} ${totalOdds}`, chanceShort, when, numberLabel].filter(Boolean).join(", ");
+  const accessibleName = [name, statusLabel, oddsSpoken, chanceShort, when, numberLabel].filter(Boolean).join(", ");
 
   return (
     <li className="overflow-hidden rounded-[var(--fp-radius-lg)] bg-[var(--fp-bg-card)] shadow-fp-sm" data-ticket={bet.status}>
@@ -77,7 +78,10 @@ export default function TicketCard({ bet, when, betDay, expanded, onToggle, fixt
       >
         <span className="flex items-baseline justify-between gap-3" data-slot="ticket-line-1">
           <span className="font-display text-lg font-bold leading-tight text-[var(--fp-text)]" data-slot="ticket-name">{name}</span>
-          <span className="shrink-0 text-2xl font-extrabold leading-none tabular-nums text-[var(--fp-text)]" data-slot="ticket-odds">{totalOdds}</span>
+          <span className="flex shrink-0 items-baseline gap-2 tabular-nums" data-slot="ticket-odds">
+            {odds.changed && <s className="text-base text-[var(--fp-text-muted)]">{odds.start}</s>}
+            {odds.value !== null && <span className="text-2xl font-extrabold leading-none text-[var(--fp-text)]">{odds.value}</span>}
+          </span>
         </span>
         <span className="flex items-center justify-between gap-3" data-slot="ticket-line-2">
           <OutcomeMarks outcomes={bet.selections.map((leg) => legOutcome(leg.status))} />
@@ -116,8 +120,9 @@ export default function TicketCard({ bet, when, betDay, expanded, onToggle, fixt
                 {isSystem && shape.combinationCount ? `${name} · ${t("gsb.summaryCombinations")} ${shape.combinationCount}` : name}
               </span>
               <span data-slot="ticket-total-odds">
-                {oddsLabel} <strong className="font-bold text-[var(--fp-text)]">{totalOdds}</strong>
+                {oddsLabel} <strong className="font-bold text-[var(--fp-text)]">{odds.value ?? odds.start ?? "—"}</strong>
               </span>
+              {odds.changed && odds.value !== null && <span>{startLabel}</span>}
               {chance ? (
                 <span aria-label={t("gsb.ticketChanceAria", { value: chance.replace("%", "") })}>{`${t("gsb.ticketChance")}: ${chance}`}</span>
               ) : (

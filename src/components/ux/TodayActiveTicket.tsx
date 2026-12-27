@@ -4,7 +4,7 @@ import Button from "../../design-system/Button";
 import { useLocale } from "../../context/LocaleContext";
 import { useGlobalSpecialBetHistory } from "../../hooks/useGlobalSpecialBetHistory";
 import OutcomeMarks from "../match/OutcomeMarks";
-import { describeTicketShape, formatOdds, legOutcome, readBetProgress } from "../../utils/globalSpecialBetView";
+import { describeTicketOdds, describeTicketShape, legOutcome, readBetProgress } from "../../utils/globalSpecialBetView";
 import type { GlobalSpecialBet } from "../../types/globalSpecialBet";
 import { NavIcon } from "./navIcons";
 
@@ -22,7 +22,7 @@ export function ActiveTicketCard({ bet, nowMs, onOpen }: { bet: GlobalSpecialBet
   const { t } = useLocale();
   const shape = describeTicketShape(bet);
   const progress = readBetProgress(bet, nowMs);
-  const odds = formatOdds(bet.total_odds);
+  const odds = describeTicketOdds(bet).value;
 
   return (
     <Card padding="sm" data-testid="today-ticket" className="space-y-2">

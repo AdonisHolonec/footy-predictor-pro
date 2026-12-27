@@ -10,6 +10,7 @@ import StatTile from "../../design-system/StatTile";
 import TicketLegs from "./TicketLegs";
 import { useGlobalSpecialBet } from "../../hooks/useGlobalSpecialBet";
 import {
+  describeTicketOdds,
   describeTicketShape,
   formatDateTime,
   isUnderwaySelection,
@@ -95,7 +96,7 @@ export default function GlobalSpecialBetSection({
     () => (state.phase === "ready" ? describeTicketShape(state.bet) : null),
     [state]
   );
-  const isSystem = state.phase === "ready" && state.bet.bet_kind === "system";
+  const odds = useMemo(() => (state.phase === "ready" ? describeTicketOdds(state.bet) : null), [state]);
 
   const createdLabel = useMemo(
     () => (summary ? formatDateTime(summary.createdAt, locale) : null),
@@ -297,7 +298,7 @@ export default function GlobalSpecialBetSection({
         </div>
       )}
 
-      {state.phase === "ready" && summary && live && shape && (
+      {state.phase === "ready" && summary && live && shape && odds && (
         <div className="mt-4">
           {/* WHAT WAS JUST CREATED, named before it is measured. A Combo 5 and a
               Bilet Sistem both hold five legs, so without this line the two
@@ -355,20 +356,11 @@ export default function GlobalSpecialBetSection({
                 }
               />
             </div>
-            {/* For a System this number is the product of ALL FIVE odds — the
-                price of the one all-legs combination, not what the ticket pays.
-                Calling it "Cotă totală" here told the user their 3/5 returns
-                24.42×, when ten combinations share the stake and five winners
-                return 6.83×. The history has always labelled it correctly; this
-                is the same branch, on the same helper. */}
+            {/* The same figure, under the same name, as on the ticket card. */}
             <StatTile
-              label={
-                isSystem ? t("gsb.summaryAllLegsOdds", { n: summary.variant }) : t("gsb.summaryTotalOdds")
-              }
-              value={summary.totalOdds ?? "—"}
-              hint={
-                summary.settledTotalOdds ? `${t("gsb.summarySettledOdds")}: ${summary.settledTotalOdds}` : undefined
-              }
+              label={t(odds.labelKey)}
+              value={odds.value ?? odds.start ?? "—"}
+              hint={odds.changed && odds.value !== null ? `${t("gsb.oddsStart")}: ${odds.start ?? "—"}` : undefined}
             />
             <StatTile label={t("gsb.summarySelections")} value={String(summary.selectionCount)} />
             <StatTile

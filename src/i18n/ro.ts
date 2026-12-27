@@ -1288,16 +1288,15 @@ export const ro: Dict = {
       "Alege tipul biletului, iar serverul îl construiește din toate meciurile tale viitoare cu predicții, în ligile favorite.",
     summarySelections: "Selecții",
     summaryTotalOdds: "Cotă totală",
-    summarySettledOdds: "Cotă la decontare",
+    oddsFinal: "Cotă finală",
+    oddsMax: "Cotă maximă",
+    oddsNow: "Cotă recalculată",
+    oddsStart: "Cotă la generare",
     // Forma biletului. Varianta singură nu o poate numi: un Combo 5 și Sistemele
     // 3/5, 4/5 și 5/5 au toate variant 5.
     shapeCombo: "Combinat · {n} selecții",
     shapeSystem: "Sistem {k}/{n}",
     summaryCombinations: "Combinații",
-    // La un sistem, produsul cotelor este returnarea combinației cu TOATE
-    // picioarele — una dintre C(n,k) — nu prețul biletului. Numit ca atare, ca să
-    // nu poată fi citit drept câștig.
-    summaryAllLegsOdds: "Cota celor {n}",
     summaryAvgConfidence: "Încredere medie",
     summaryStatus: "Status",
     summaryCreated: "Generat",

@@ -54,6 +54,8 @@ export type GlobalTicket = {
   createdAt: string | null;
   settledAt: string | null;
   totalOdds: number | null;
+  /** What it settled at; null while open or when lost. */
+  settledTotalOdds?: number | null;
   averageConfidence: number | null;
   ticketProbability: number | null;
   modelVersion: string | null;
