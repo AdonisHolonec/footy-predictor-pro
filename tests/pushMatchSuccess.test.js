@@ -81,7 +81,7 @@ test("the message says what came out, at the odds of the recommendation alone", 
   assert.deepEqual(h.sent, [
     {
       to: "https://push/1",
-      title: "Am nimerit: Coventry – Chelsea 1–3",
+      title: "Am ales inspirat: Coventry – Chelsea 1–3",
       body: "A ieșit „Peste 2.5 goluri”, la cota 1.67, și toate cele 3 selecții din biletul meciului. Pronosticuri corecte: 5 din 5.",
       url: "/workspace/today?match=1557528",
       tag: "match-success"

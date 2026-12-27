@@ -166,7 +166,7 @@ export const ro: Dict = {
     sinceLost: "{n} pierdute",
     sinceViewResults: "Vezi rezultatele",
     sinceDismiss: "Ascunde rezumatul",
-    successTitle: "Am nimerit: {match}\u00a0{score}",
+    successTitle: "Am ales inspirat: {match}\u00a0{score}",
     successBody: "A ieșit „{pick}”, la cota {odd}, și toate cele {legs} selecții din biletul meciului.",
     successCount: "Pronosticuri corecte: {won} din {settled}",
     billingSuccess: "Plată reușită. Abonamentul se activează în câteva secunde.",
@@ -831,12 +831,12 @@ export const ro: Dict = {
     },
     push: {
       title: "Notificări push",
-      description: "Primești pe acest dispozitiv biletele noi, biletele câștigătoare, meciurile la care am nimerit, schimbările și expirarea planului tău și, de până la 3 ori pe zi, meciurile cu încredere ridicată din ligile tale favorite.",
+      description: "Primești pe acest dispozitiv biletele noi, biletele câștigătoare, meciurile la care am ales inspirat, schimbările și expirarea planului tău și, de până la 3 ori pe zi, meciurile cu încredere ridicată din ligile tale favorite.",
       prompt: {
         title: "Activează notificările",
         intro: "Fii primul care află, direct pe telefon, fără să deschizi aplicația:",
         benefitTickets: "Bilet nou publicat: afli imediat când apare un bilet.",
-        benefitWins: "Reușite: vezi când un bilet a ieșit sau când am nimerit un meci.",
+        benefitWins: "Reușite: vezi când un bilet a ieșit sau când am ales inspirat la un meci.",
         benefitDigest: "Meciuri cu încredere ridicată: un rezumat de până la 3 ori pe zi, din ligile tale favorite.",
         footnote: "Le poți opri oricând din Notificări, din meniul contului.",
         enable: "Activează notificările",
