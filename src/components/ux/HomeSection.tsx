@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from "react";
-import type { CardMarketValidations, HistoryStats, PredictionRow } from "../../types";
+import type { CardMarketValidations, HistoryStats, MatchSuccess, PredictionRow } from "../../types";
 import { useLocale } from "../../context/LocaleContext";
 import { predictSurfaceProps, type PredictAction } from "./predictState";
 import type { UpgradeTier } from "../../design-system/UpgradePrompt";
@@ -12,6 +12,7 @@ import PriceNewsStrip from "./PriceNewsStrip";
 import MatchList from "./MatchList";
 import MatchListSkeleton from "./MatchListSkeleton";
 import MatchListRow from "./MatchListRow";
+import MatchSuccessStrip from "./MatchSuccessStrip";
 import SinceLastVisitStrip from "./SinceLastVisitStrip";
 import type { SinceVisitSummary } from "../../utils/lastVisit";
 import TodayResultsSummary from "./TodayResultsSummary";
@@ -58,6 +59,8 @@ type Props = {
   dayStripOpen?: boolean;
   onToggleDayStrip?: () => void;
   sinceLastVisit?: { since: string; nowMs: number; summary: SinceVisitSummary; onDismiss: () => void } | null;
+  /** The latest match we got right, for a day; `onOpen` only when the user has the match. */
+  success?: { match: MatchSuccess; onOpen?: () => void } | null;
 };
 
 function CalendarIcon() {
@@ -72,7 +75,8 @@ function CalendarIcon() {
 /**
  * Today (direction D) answers "who has the better chance today?"
  *
- *   1. title: the day and how many matches, with the calendar beside it
+ *   1. title: the day and how many matches, with the calendar beside it; under it,
+ *      for a day, the latest match we got right
  *   2. cards to flick through: good odds first, then the clearest favourites
  *   3. what the day's prices say, in one strip
  *   4. live now, then the open ticket, only when there is one
@@ -101,7 +105,8 @@ export default function HomeSection({
   selectedDate,
   dayStripOpen = false,
   onToggleDayStrip,
-  sinceLastVisit = null
+  sinceLastVisit = null,
+  success = null
 }: Props) {
   const { t, locale } = useLocale();
 
@@ -167,6 +172,8 @@ export default function HomeSection({
           onDismiss={sinceLastVisit.onDismiss}
         />
       )}
+
+      {success && <MatchSuccessStrip success={success.match} onOpen={success.onOpen} />}
 
       {!matches.length && loading ? (
         <MatchListSkeleton />

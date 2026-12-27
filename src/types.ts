@@ -868,6 +868,21 @@ export type PredictionRow = {
   };
 };
 
+/** A finished match where the recommendation and the match ticket came out (server-utils/push/pushMatchSuccess.js). */
+export type MatchSuccess = {
+  fixtureId: number;
+  teams: { home: string; away: string };
+  score: { home: number; away: number };
+  recommended: { pick: string; family?: string | null; period?: string | null; scope?: string | null; bookLine?: number | null; line?: number | null };
+  /** Odds of the recommendation alone. */
+  odd: number;
+  /** Picks on the match ticket, all of them right. */
+  legs: number;
+  /** Right picks out of all the match's picks that could be checked. */
+  won: number;
+  settled: number;
+};
+
 export type HistoryEntry = PredictionRow & {
   savedAt: string;
   validation: SettlementOutcome;

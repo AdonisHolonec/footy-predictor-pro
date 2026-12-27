@@ -28,6 +28,7 @@ import { requiredTierForDay, firstUnforecastableDay, canShowSpecialBet as canSho
 import { REFERRAL_REWARD_DAYS } from "../../../utils/referralCopy";
 import { useDashboardHistory } from "../useDashboardHistory";
 import { usePredictionsCache } from "../usePredictionsCache";
+import { useMatchFromUrl } from "../useMatchFromUrl";
 import { useLeagueSelection } from "../useLeagueSelection";
 import { useLeagueCatalog } from "../../../hooks/useLeagueCatalog";
 import { useDerivedPredictions } from "../useDerivedPredictions";
@@ -162,6 +163,7 @@ export function useWorkspaceModel() {
   const {
     history,
     historyStats,
+    matchSuccess,
     loadHistory,
     isHistorySyncing,
     pendingHistoryCount,
@@ -554,6 +556,16 @@ export function useWorkspaceModel() {
     [updateFilters]
   );
 
+  /** Opens a match known only by id; undefined when it is in none of the loaded lists. */
+  const openMatchById = useCallback(
+    (fixtureId: number) => {
+      const row = preds.find((p) => Number(p.id) === fixtureId) ?? history.find((h) => Number(h.id) === fixtureId);
+      return row ? () => openMatch(row) : undefined;
+    },
+    [preds, history, openMatch]
+  );
+  useMatchFromUrl(openMatchById);
+
   // Navigation changes the destination and nothing else: the Matches segment
   // a user chose is still there when they come back (it used to reset to "all").
   const handleNav = useCallback((view: AppNavView) => setNavView(view), [setNavView]);
@@ -642,6 +654,8 @@ export function useWorkspaceModel() {
     userPerformanceByLeague,
     historySearchLabels,
     sinceLastVisit,
+    matchSuccess,
+    openMatchById,
     modalMatch,
     modalDetailError,
     awaitingDetail,
