@@ -1,5 +1,8 @@
 # CH-014 — "No edge" suppression of Corners, Shots and Double Chance (pre-registration)
 
+> **VOID for Corners and Shots, 2026-12-27.** The probabilities behind them were corrected before the
+> first look, by decision of the product owner. See SIDE-001-corners-and-shots-estimates.md.
+
 **Status:** PRE-REGISTERED, not yet evaluated. Registered 2026-12-25.
 **Production changes in this document:** none. Changing any number below after
 the first evaluation row is saved voids the test.

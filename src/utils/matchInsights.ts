@@ -36,11 +36,11 @@ function leaning(chance: number | undefined, yes: string, no: string, name: (pic
   return pick.pct >= LEANING ? [{ label: name(pick.pick), pct: Math.round(pick.pct) }] : [];
 }
 
-/** The market model never expects more than this from one team, so a team at the ceiling is underestimated. */
+/** Shots saved before their estimate had a competition average stopped at this many per team. */
 const TEAM_CEILING = 14;
 /** Without the teams' own numbers, or with a team at the ceiling, the estimate says nothing true about this match. */
 const reliable = (m: PoissonMarketProbs | undefined): m is PoissonMarketProbs =>
-  Boolean(m) && !m!.usedFallback && !(Math.max(m!.lambdaHome, m!.lambdaAway) >= TEAM_CEILING);
+  Boolean(m) && !m!.usedFallback && (known(m!.leagueBaseline) || Math.max(m!.lambdaHome, m!.lambdaAway) < TEAM_CEILING);
 
 /** The estimate is the competition's average, the same for every match in it: it says nothing about this one. */
 const isLeagueAverage = (m: PoissonMarketProbs) => known(m.leagueBaseline) && Math.abs(m.expectedTotal - m.leagueBaseline) < 0.05;

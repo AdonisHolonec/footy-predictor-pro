@@ -442,11 +442,27 @@ export function invalidateTeamMarketRollingCache() {
 // -------------------- λ derivation --------------------
 
 /**
+ * How much of the two teams' own numbers an estimate keeps, and the most it may give one team.
+ *
+ * Ten matches say less about a team than their average suggests: taken whole, the estimate
+ * claimed 82% where 67% happened. Only part of the distance from the competition's average
+ * is kept, as measured on public matches (docs/audits/SIDE-001-corners-and-shots-estimates.md).
+ * Cards have their own model (deriveCardsLambdaCandidate.js); the entry only keeps this function total.
+ */
+const MARKET_SHAPE = Object.freeze({
+  corners: Object.freeze({ teamWeight: 0.25, ceiling: 14 }),
+  sot: Object.freeze({ teamWeight: 0.25, ceiling: 14 }),
+  shots_total: Object.freeze({ teamWeight: 0.5, ceiling: 30 }),
+  cards: Object.freeze({ teamWeight: 1, ceiling: 14 })
+});
+
+/**
  * Dixon-Coles multiplicativ pentru cornere / şuturi la poartă.
  * baseAvgTotal = cornersAvgTotal sau sotAvgTotal (per MECI, nu per echipă).
  * Fiecare echipă are side-per-match: baseAvgTotal / 2 ≈ λ_side.
  *
- * λ_home = baseSide × (atk_H_market / baseSide) × (def_A_market / baseSide) × homeAdv^0.5
+ * teams_home = atk_H_market × def_A_market / baseSide
+ * λ_home = (baseSide + teamWeight × (teams_home − baseSide)) × homeAdv^0.5
  * (homeAdv redus la 0.5 pentru cornere — venue effect mai slab decât la goluri)
  *
  * Dacă echipele n-au rolling stats → fallback la baseSide (predicţie = media ligii).
@@ -518,20 +534,23 @@ export function deriveMarketLambdas({
   const aAtk = hasAway ? atkA : baseSide;
   const hDef = hasHome ? defH : baseSide;
 
-  const lambdaHome = clampNonNeg(
-    baseSide * (hAtk / baseSide) * (aDef / baseSide) * Math.pow(homeAdv, 0.5)
-  );
-  const lambdaAway = clampNonNeg(
-    baseSide * (aAtk / baseSide) * (hDef / baseSide) * Math.pow(awayAdv, 0.5)
-  );
+  // What the two teams' averages say on their own, before any of it is given back to the league.
+  const teamsHome = (hAtk * aDef) / baseSide;
+  const teamsAway = (aAtk * hDef) / baseSide;
 
-  // Safety net: fallback-ul complet produce λTotal ≈ baseAvgTotal, deci un λTotal sub
+  // Safety net: fallback-ul complet produce λTotal ≈ baseAvgTotal, deci un total sub
   // baseSide (= jumătate din baseline-ul propriu al ligii) nu poate proveni decât din
   // rolling degenerat (ex. medii otrăvite de meciuri null persistate înainte de fix).
   // Pragul scalează cu baseline-ul fiecărei ligi — nu e o constantă arbitrară.
-  if (lambdaHome + lambdaAway < baseSide) {
+  // Verificat pe cifrele echipelor: după amestecul cu media ligii, otrava nu s-ar mai vedea.
+  if (teamsHome * Math.pow(homeAdv, 0.5) + teamsAway * Math.pow(awayAdv, 0.5) < baseSide) {
     return fallbackResult("sanity_gate");
   }
+
+  const { teamWeight, ceiling } = MARKET_SHAPE[resolvedKey];
+  const lambda = (teams, venue) => clampNonNeg((baseSide + teamWeight * (teams - baseSide)) * Math.pow(venue, 0.5), ceiling);
+  const lambdaHome = lambda(teamsHome, homeAdv);
+  const lambdaAway = lambda(teamsAway, awayAdv);
 
   return {
     lambdaHome: Number(lambdaHome.toFixed(3)),
@@ -543,11 +562,10 @@ export function deriveMarketLambdas({
   };
 }
 
-function clampNonNeg(n) {
+function clampNonNeg(n, ceiling) {
   const v = Number(n);
   if (!Number.isFinite(v)) return 0.1;
-  // cap realist: un meci cu 15+ cornere la o singură echipă e extrem de rar; totuşi lăsăm până la ~14
-  return Math.max(0.1, Math.min(14, v));
+  return Math.max(0.1, Math.min(ceiling, v));
 }
 
 // re-export clampLambda pentru convenţie (nu e folosit aici dar util pentru testare)
