@@ -23,7 +23,6 @@ function dates(lang) {
 }
 
 /** Romanian puts „de” after numbers ending in 00 or 20–99. */
-/** "un gol", "19 goluri", "20 de goluri". */
 export const roCount = (n, one, many) => (n === 1 ? `un ${one}` : `${n} ${n % 100 === 0 || n % 100 > 19 ? "de " : ""}${many}`);
 const enCount = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
