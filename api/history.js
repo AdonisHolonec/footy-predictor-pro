@@ -6,7 +6,7 @@ import { loadEntitlement } from "../server-utils/entitlement.js";
 import { isWarmPredictQuotaExempt } from "../server-utils/userDailyWarmPredictUsage.js";
 import { calendarDateKeyEuropeBucharest } from "../server-utils/fixtureCalendarDateKey.js";
 import { isAuthorizedCronOrInternalRequest } from "../server-utils/cronRequestAuth.js";
-import { getWithCache } from "../server-utils/fetcher.js";
+import { getWithCache, kv } from "../server-utils/fetcher.js";
 import { isProviderRateLimited } from "../server-utils/upstreamGate.js";
 import {
   isUniversalStatsEligible,
@@ -17,6 +17,7 @@ import { resolveFixtureFirstHalfGoals } from "../server-utils/fixtureHalftimeGoa
 import { mapUserIdsToEmails } from "../server-utils/adminUserEmails.js";
 import { assertSupabaseConfigured, getSupabaseAdmin } from "../server-utils/supabaseAdmin.js";
 import { settlePendingGlobalSpecialBets } from "../server-utils/globalSpecialBets.js";
+import { readShownMatchSuccess } from "../server-utils/push/pushMatchSuccess.js";
 import { announceWonTickets } from "../server-utils/push/pushTicketEvents.js";
 import { getVapidConfig } from "../server-utils/push/vapidConfig.js";
 import { handleGlobalSpecialBets } from "../server-utils/globalSpecialBetsApi.js";
@@ -581,6 +582,7 @@ export async function handleHistoryRead(req, res, deps = {}) {
   const rateLimit = deps.checkAnonymousRateLimit || checkAnonymousRateLimit;
   const readGlobalList = deps.readPredictionsHistoryList || readPredictionsHistoryList;
   const readGlobal = deps.readPredictionsHistory || readPredictionsHistory;
+  const readSuccess = deps.readShownMatchSuccess || (() => readShownMatchSuccess(kv));
   const readAggregate = deps.readPredictionsHistoryAggregateStats || readPredictionsHistoryAggregateStats;
 
   if (req.method && req.method !== "GET") {
@@ -634,13 +636,17 @@ export async function handleHistoryRead(req, res, deps = {}) {
         phase. `dbReadMs` vs `responseMs` is already the split that separates
         "the database was slow" from "the payload was large".
       */
-      const { items, stats } = await timeStage(timing, "dbReadMs", () =>
-        listView
-          ? readList(requester.user.id, days, limit)
-          : predictionListView
-            ? readPredictions(requester.user.id, days, limit)
-            : readFull(requester.user.id, days, limit)
-      );
+      const [{ items, stats }, matchSuccess] = await Promise.all([
+        timeStage(timing, "dbReadMs", () =>
+          listView
+            ? readList(requester.user.id, days, limit)
+            : predictionListView
+              ? readPredictions(requester.user.id, days, limit)
+              : readFull(requester.user.id, days, limit)
+        ),
+        // Only the list Today loads carries it; it is a finished match, so nothing is tier-gated.
+        listView ? readSuccess() : null
+      ]);
       /*
         Every projection that carries the stored document is masked: the
         prediction board (rows piped into `preds` beside what /api/predict
@@ -661,7 +667,8 @@ export async function handleHistoryRead(req, res, deps = {}) {
         mine: true,
         days: Math.max(1, Math.min(days || 30, 120)),
         stats,
-        items: visibleItems
+        items: visibleItems,
+        ...(matchSuccess ? { matchSuccess } : {})
       });
     } catch (error) {
       recordError(deps.timing, error, failedStage);

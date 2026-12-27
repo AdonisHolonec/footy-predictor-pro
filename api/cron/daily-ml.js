@@ -1,6 +1,7 @@
 import { isAuthorizedCronOrInternalRequest } from "../../server-utils/cronRequestAuth.js";
 import { getSupabaseAdmin, assertSupabaseConfigured } from "../../server-utils/supabaseAdmin.js";
 import { getApiUsage, getWithCache, kv } from "../../server-utils/fetcher.js";
+import { runMatchSuccessSafely } from "../../server-utils/push/pushMatchSuccess.js";
 import { runPlanEndedSafely } from "../../server-utils/push/pushPlanEvents.js";
 import { getVapidConfig } from "../../server-utils/push/vapidConfig.js";
 import { runLineupShadow } from "../../server-utils/lineupShadow/runLineupShadow.js";
@@ -489,12 +490,14 @@ async function handlerImpl(req, res) {
     }
   }
 
-  // Tells users whose plan or free days just ran out. Hourly, in the daytime only; folded
-  // here for the Hobby serverless function limit.
+  // The hourly daytime messages: users whose plan or free days just ran out, then a match
+  // we got right. Folded here for the Hobby serverless function limit.
   if (mode === "plan-ended") {
     const result = await runPlanEndedSafely({ kv, getVapidConfig, getSupabaseAdmin });
     if (result.due || result.ok === false) logInfo("cron.plan_ended", result);
-    return res.status(200).json({ mode, ...result });
+    const matchSuccess = await runMatchSuccessSafely({ kv, getVapidConfig, getSupabaseAdmin });
+    if (matchSuccess.fixtureId || matchSuccess.ok === false) logInfo("cron.match_success", matchSuccess);
+    return res.status(200).json({ mode, ...result, matchSuccess });
   }
 
   // CH-015 lineup-time shadow refresh — off unless LINEUP_SHADOW_ENABLED=1. Writes only

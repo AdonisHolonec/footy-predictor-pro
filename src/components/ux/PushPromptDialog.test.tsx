@@ -22,7 +22,7 @@ describe("PushPromptDialog", () => {
     const props = renderDialog();
     expect(await screen.findByText("Activează notificările", { selector: "h2, [role=heading], [id]" })).toBeTruthy();
     expect(screen.getByText(/Bilet nou publicat/)).toBeTruthy();
-    expect(screen.getByText(/Bilet câștigător/)).toBeTruthy();
+    expect(screen.getByText(/Reușite/)).toBeTruthy();
     expect(screen.getByText(/Meciuri cu încredere ridicată/)).toBeTruthy();
     fireEvent.click(screen.getByTestId("push-prompt-enable"));
     expect(props.onEnable).toHaveBeenCalledTimes(1);

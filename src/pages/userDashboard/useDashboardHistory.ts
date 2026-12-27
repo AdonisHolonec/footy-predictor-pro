@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isClosedWithoutResult } from "../../../server-utils/unsettledVerdict.js";
 import { useHistorySync } from "../../hooks/useHistorySync";
-import type { HistoryEntry, HistoryStats, PerformanceLeagueBreakdown } from "../../types";
+import type { HistoryEntry, HistoryStats, MatchSuccess, PerformanceLeagueBreakdown } from "../../types";
 import { isFinalMatchStatus } from "../../utils/cardMarketOutcome";
 import { historyStatsFromRows, tallyEntryCardMarkets } from "../../utils/historyStats";
 import { demoteStaleLiveStatuses } from "../../utils/liveState";
@@ -21,11 +21,13 @@ export function useDashboardHistory({
 }) {
   const [historyStats, setHistoryStats] = useState<HistoryStats>({ wins: 0, losses: 0, settled: 0, winRate: 0, pushes: 0, halfWins: 0, halfLosses: 0 });
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [matchSuccess, setMatchSuccess] = useState<MatchSuccess | null>(null);
 
   const loadHistory = useCallback(async () => {
     try {
       if (!userId) {
         setHistory([]);
+        setMatchSuccess(null);
         setHistoryStats({ wins: 0, losses: 0, settled: 0, winRate: 0, pushes: 0, halfWins: 0, halfLosses: 0 });
         return;
       }
@@ -40,6 +42,7 @@ export function useDashboardHistory({
       // for a match the cron last saw at 35'). Stats keep the server's numbers.
       const items = demoteStaleLiveStatuses((Array.isArray(json.items) ? json.items : []) as HistoryEntry[]);
       setHistory(items);
+      setMatchSuccess(json.matchSuccess ?? null);
       setHistoryStats(json.stats || historyStatsFromRows(items));
     } catch {
       // keep existing data on failure
@@ -151,6 +154,7 @@ export function useDashboardHistory({
   return {
     history,
     historyStats,
+    matchSuccess,
     loadHistory,
     syncHistory,
     isHistorySyncing,
