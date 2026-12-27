@@ -264,7 +264,7 @@ export default function MatchModal({
           className={`sticky top-0 z-20 flex shrink-0 items-center gap-2 px-3 sm:px-4 ${
             chances
               ? "pointer-events-none -mb-14 h-14 justify-end sm:-mb-16 sm:h-16 [&>*]:pointer-events-auto"
-              : "min-h-14 border-b border-[var(--fp-border)] bg-fp-bg-card/95 py-1.5 backdrop-blur-md sm:min-h-16"
+              : "h-16 border-b border-[var(--fp-border)] bg-fp-bg-card/95 backdrop-blur-md"
           }`}
         >
           <h2 id="match-modal-title" className="sr-only">
