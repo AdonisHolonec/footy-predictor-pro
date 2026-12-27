@@ -518,6 +518,8 @@ export type MatchLiveEvent = {
 };
 
 export type PredictionRow = {
+  /** When the server calculated this prediction; a later one replaces it. */
+  savedAt?: string;
   id: number;
   leagueId: number;
   league: string;

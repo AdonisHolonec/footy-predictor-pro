@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import type { AuthStatus, useAuth } from "../../hooks/useAuth";
 import type { HistoryEntry, PredictionRow } from "../../types";
@@ -13,6 +13,7 @@ import {
 } from "../../utils/appUtils";
 import { applyLiveStateCarryForward, demoteStaleLiveStatus } from "../../utils/liveState";
 import { projectPredictionsByUserForStorage } from "../../utils/predictionListProjection";
+import { outdatedPredictionsKey } from "../../utils/stalePredictions";
 import { hasLegacyPredictionShape } from "./helpers";
 
 type AuthUser = ReturnType<typeof useAuth>["user"];
@@ -315,6 +316,19 @@ export function usePredictionsCache({
     void rehydratePredictionsFromHistory({ silent: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- verbatim din UserDashboard
   }, [user?.id, accessToken, preds, userTier, selectedLeagueIds.join("|"), selectedDates.join("|"), date]);
+
+  // A match recalculated since this device kept it is read again, once per recalculation:
+  // the detail always comes from the server, and the list must show the same pick.
+  const outdated = useMemo(() => outdatedPredictionsKey(preds, history), [preds, history]);
+  const refreshedRef = useRef("");
+  useEffect(() => {
+    if (!outdated || !accessToken || !selectedLeagueIds.length) return;
+    const key = `${user?.id}|${outdated}`;
+    if (refreshedRef.current === key) return;
+    refreshedRef.current = key;
+    void rehydratePredictionsFromHistory({ silent: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the hydration reads the current selection itself
+  }, [outdated, accessToken, user?.id, selectedLeagueIds.length]);
 
   // Drop free-masked localStorage rows when the user is promoted (tierStatus / admin grant).
   const prevEffectiveTierRef = useRef<string | undefined>(undefined);

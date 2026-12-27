@@ -99,25 +99,32 @@ function row(overrides: Record<string, unknown> = {}) {
 function Probe({
   expose,
   tier = "ultra",
-  leagues = [283]
+  leagues = [283],
+  history = [],
+  token = "token-1",
+  onPreds
 }: {
   expose: (fn: Hydrate) => void;
   tier?: string;
   leagues?: number[];
+  history?: unknown[];
+  token?: string;
+  onPreds?: (rows: PredictionRow[]) => void;
 }) {
   const cache = usePredictionsCache({
     user: { id: "user-1", tier } as never,
     userTier: tier,
-    accessToken: "token-1",
+    accessToken: token,
     date: "2026-08-18",
     selectedDates: ["2026-08-18"],
     setSelectedDates: () => {},
     selectedLeagueIds: leagues,
-    history: [],
+    history,
     setStatus: () => {}
   } as never);
   useEffect(() => {
     expose(cache.rehydratePredictionsFromHistory as Hydrate);
+    onPreds?.(cache.preds);
   });
   return null;
 }
@@ -285,5 +292,56 @@ describe("hydration freshness boundary (live-state freshness fix)", () => {
     const restored = await h.call();
     expect(restored[0].status).toBe("FT");
     expect(restored[0].rawStatus).toBeUndefined();
+  });
+});
+
+describe("a match recalculated since this device kept it", () => {
+  const OLD = "2026-08-18T08:00:00.000Z";
+  const NEW = "2026-08-18T11:58:21.139+00:00";
+  const corners = { pick: "Under 11.5", family: "Corners", confidence: 77, odd: 1.38, bookLine: 11.5 };
+  const goals = { pick: "Peste 2.5", family: "Over/Under", confidence: 66, odd: 1.67 };
+
+  /** The device kept `kept`; the server's history says the match was last calculated at `savedAt`. */
+  function openWith(kept: Record<string, unknown>, savedAt: string) {
+    localStorage.setItem("footy.user.predictionsByUser", JSON.stringify({ "user-1": [row(kept)] }));
+    let shown: PredictionRow[] = [];
+    const history = [row({ probs: undefined, recommended: goals, savedAt })];
+    // As in the app: the kept list is on screen before the session is ready. With both at
+    // once the empty-list hydration would run and hide what is tested here.
+    const ui = (token?: string) => (
+      <LocaleProvider>
+        <Probe expose={() => {}} token={token ?? ""} history={[...history]} onPreds={(rows) => (shown = rows)} />
+      </LocaleProvider>
+    );
+    const view = render(ui());
+    view.rerender(ui("token-1"));
+    return { shown: () => shown, again: () => view.rerender(ui("token-1")) };
+  }
+  afterEach(() => localStorage.clear());
+
+  it("is read again once, and the list then shows the new pick with nothing of the old one", async () => {
+    const h = openWith({ recommended: corners, savedAt: OLD }, NEW);
+    await waitFor(() => expect(hydrationCalls().length).toBe(1));
+    settleLatest([row({ recommended: goals, savedAt: NEW })]);
+    await waitFor(() => expect(h.shown()[0]?.recommended).toEqual(goals));
+    h.again();
+    expect(hydrationCalls().length).toBe(1);
+  });
+
+  it("asks only once even when the answer does not come", async () => {
+    const h = openWith({ recommended: corners, savedAt: OLD }, NEW);
+    await waitFor(() => expect(hydrationCalls().length).toBe(1));
+    settleLatest([]);
+    await Promise.resolve();
+    h.again();
+    h.again();
+    expect(hydrationCalls().length).toBe(1);
+  });
+
+  it("asks for nothing while the list is up to date", async () => {
+    const h = openWith({ recommended: goals, savedAt: "2026-08-18T11:58:21.139Z" }, NEW);
+    await waitFor(() => expect(h.shown()).toHaveLength(1));
+    h.again();
+    expect(hydrationCalls().length).toBe(0);
   });
 });
