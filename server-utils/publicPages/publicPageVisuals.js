@@ -41,7 +41,8 @@ export const MOTION_CSS = `.fp-zone {
 
 export const VISUALS_CSS = `${MOTION_CSS}
 @media(prefers-reduced-motion:reduce){:root{--fp-dur-slow:0ms;--fp-dur-scene:0ms}}
-.shirt{display:block;aspect-ratio:46/43}
+/* The width is not optional: without it Safari draws the shirt as wide as the page. */
+.shirt{display:block;width:100%;height:auto;aspect-ratio:46/43}
 .pitch{display:flex;height:21rem;margin:0 -16px;overflow:hidden}
 .pitch .fp-zone{display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-width:4rem;overflow:hidden;padding:20px 4px 12px}
 .pitch .fp-zone-number{font-size:3rem;font-weight:800;font-stretch:75%;line-height:.85;letter-spacing:-.02em}
@@ -55,15 +56,15 @@ export const VISUALS_CSS = `${MOTION_CSS}
 .list{list-style:none;margin:0 -8px;padding:0}
 .list a{display:grid;grid-template-columns:2.125rem minmax(0,1fr) 2.125rem;align-items:center;gap:10px;min-height:3.75rem;padding:10px 8px;border-radius:12px;color:inherit;text-decoration:none}
 .list a:hover{background:var(--fp-bg-muted)}
-.teams{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;overflow:hidden;font-size:.9375rem;font-weight:600;line-height:1.2}
+.teams{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;font-size:.9375rem;font-weight:600;line-height:1.2}
+.teams span{min-width:0;overflow-wrap:break-word}
 .teams :last-child{text-align:right}
 @media(min-width:40rem){.teams{font-size:1rem}}
-.split{display:flex;gap:2px;height:1.5rem;margin-top:4px;border-radius:8px;overflow:hidden;font-size:.875rem;font-weight:700;line-height:1.5rem}
-.split .fp-zone{min-width:2.5rem;padding-left:6px}
-.under{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:4px;font-size:.875rem;line-height:1.3;color:var(--fp-text-muted)}
+.split{display:flex;gap:2px;margin-top:4px;border-radius:8px;overflow:hidden;font-size:.875rem;font-weight:700;line-height:1.7}
+.split .fp-zone{min-width:2.8em;padding-left:.4em;white-space:nowrap}
+.under{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 8px;margin-top:4px;font-size:.875rem;line-height:1.3;color:var(--fp-text-muted)}
 .goals{margin-right:8px;color:var(--fp-text);font-size:1.125rem;font-weight:800;white-space:nowrap}
-@media(max-width:24rem){.list a{grid-template-columns:1.5rem minmax(0,1fr) 1.5rem;gap:8px}.teams{font-size:.875rem}}
-@media(max-width:22rem){.teams{font-size:.8125rem}}
+@media(max-width:24rem){.list a{grid-template-columns:1.75rem minmax(0,1fr) 1.75rem;gap:8px}.teams{gap:6px;font-size:.875rem;font-stretch:80%}}
 `;
 
 function shirt(team, clip, { sticker = false, className = "" } = {}) {
