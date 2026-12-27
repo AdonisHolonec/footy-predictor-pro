@@ -889,6 +889,7 @@ export const ro: Dict = {
     less: "Arată mai puțin",
     title: {
       goals: "Goluri",
+      opponent: "Atuul echipei {team}",
       firstHalf: "Prima repriză",
       corners: "Cornere",
       shots: "Șuturi",
@@ -900,6 +901,7 @@ export const ro: Dict = {
       home: "Acasă, în acest sezon: {wins}, {draws}, {losses}.",
       away: "În deplasare, în acest sezon: {wins}, {draws}, {losses}."
     },
+    form: "Ultimele {matches}: {wins}, {draws}, {losses}.",
     run: {
       wins: "A câștigat ultimele {matches}.",
       losses: "A pierdut ultimele {matches}.",
@@ -917,9 +919,7 @@ export const ro: Dict = {
       conceded: "{team} a primit {n} din {of} înainte de pauză."
     },
     amount: { corners: "{n} cornere", shots: "{n} șuturi", cards: "{n} cartonașe" },
-    leagueOnly: "Estimarea pornește de la media competiției: {n} cartonașe pe meci.",
     expected: "Ne așteptăm la circa {amount}.",
-    expectedVsLeague: "Ne așteptăm la circa {amount}; media competiției este {average}.",
     corners: "{team} are în medie {for} cornere pe meci, iar adversarii {against}.",
     shots: "{team} șutează în medie de {for} ori pe meci, iar adversarii de {against} ori.",
     shotsOnTarget: "{team} șutează în medie de {for} ori pe meci, de {on} ori pe poartă. Adversarii șutează de {against} ori.",
@@ -937,8 +937,8 @@ export const ro: Dict = {
     headFavourite: "{team}, favorită",
     headSlight: "{team}, ușor favorită",
     factGoals: "Estimăm {n} goluri în total.",
-    factScored: "{team} e pe locul {rank} și a marcat {goals}.",
-    factConceded: "{team} e pe locul {rank} și a primit {goals}.",
+    factScored: "{team} e pe locul {rank} și marchează în medie {avg} goluri pe meci.",
+    factConceded: "{team} e pe locul {rank} și primește în medie {avg} goluri pe meci.",
     marketSame: "Piața vede meciul aproape la fel.",
     marketMore: "Piața îi dă echipei {team} șanse mai mari decât noi.",
     marketLess: "Piața îi dă echipei {team} șanse mai mici decât noi.",

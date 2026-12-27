@@ -157,7 +157,7 @@ describe("UX-C · order and defaults", () => {
 
   it("[6][7] Facts are written from data in the reader's language, never the engine's English labels", () => {
     renderDetail(FUTURE);
-    expect(layer("facts")!.textContent).toBe("Estimăm 2,7 goluri în total.");
+    expect(layer("facts")!.textContent).toMatch(/: ultimele 5 meciuri: .*Estimăm 2,7 goluri în total\.$/);
     expect(document.body.textContent).not.toMatch(/Both attacks average/);
     openDetails();
     expect(disclosure("detail", "whyTitle").getAttribute("aria-expanded")).toBe("false");

@@ -17,3 +17,7 @@ export function chancesSpoken(teams: PredictionRow["teams"], chances: MatchChanc
   const shown = wholePercents(chances);
   return `${teams.home} ${shown.home}%, ${t("match.liveWinDraw")} ${shown.draw}%, ${teams.away} ${shown.away}%`;
 }
+
+/** The side with the better chance; the hosts when nothing separates them. */
+export const favouriteSide = (chances: MatchChances | null): "home" | "away" =>
+  chances && chances.away > chances.home ? "away" : "home";
