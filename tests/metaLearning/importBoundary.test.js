@@ -44,7 +44,9 @@ const ALLOWED_REPO_IMPORTS = new Set([
   "isotonicCalibration.js",
   // Egress PR: pure select/rehydrate helper (no prediction-stack imports) so the
   // ETL transports raw_payload subpaths instead of the full document.
-  "payloadProjection.js"
+  "payloadProjection.js",
+  // Pure paging helper: bounded reads, no table or prediction-stack knowledge.
+  "readAllRows.js"
 ]);
 
 function walk(dir) {

@@ -152,6 +152,8 @@ export const DOMINANCE_WEIGHTS = Object.freeze({
 export const ETL = Object.freeze({
   windowDays: envNum("META_ETL_WINDOW_DAYS", 365, 7, 1460),
   rowLimit: envNum("META_ETL_ROW_LIMIT", 20000, 500, 100000),
+  /** Each history row costs ~6 ms to unpack; 200 keeps a page near 1.3 s of the 8 s limit. */
+  historyPageSize: envNum("META_ETL_HISTORY_PAGE_SIZE", 200, 25, 1000),
   upsertChunkSize: envNum("META_ETL_CHUNK_SIZE", 500, 50, 2000)
 });
 
