@@ -593,15 +593,20 @@ test("deriveMarketLambdas: echipa cu atac superior produce λ home mai mare", ()
   assert.equal(r.usedFallback, false);
 });
 
-test("deriveMarketLambdas: total shots keep half the team effect and are not cut at 14", () => {
-  const team = (f, a) => ({ shots_total_for_avg: f, shots_total_against_avg: a, corners_for_avg: 12, corners_against_avg: 12, samples_by_market: { shots_total: 10, corners: 10 } });
-  const run = (home, away, marketKey = "shots_total", baseAvgTotal = 28) => {
+test("deriveMarketLambdas: only part of the teams' own numbers is kept, per market", () => {
+  const team = (f, a) => ({
+    corners_for_avg: f, corners_against_avg: a, sot_for_avg: f, sot_against_avg: a, shots_total_for_avg: f, shots_total_against_avg: a,
+    samples_by_market: { corners: 10, sot: 10, shots_total: 10 }
+  });
+  const run = (home, away, marketKey, baseAvgTotal) => {
     const r = deriveMarketLambdas({ rollingHome: home, rollingAway: away, baseAvgTotal, marketKey, homeAdv: 1, awayAdv: 1 });
     return [r.lambdaHome, r.lambdaAway];
   };
-  assert.deepEqual(run(team(14, 14), team(14, 14)), [14, 14], "two average teams give the league average");
-  assert.deepEqual(run(team(21, 14), team(14, 14)), [17.5, 14], "half of a 50% stronger attack");
-  assert.deepEqual(run(team(14, 14), team(14, 14), "corners", 10), [14, 14], "corners keep their ceiling");
+  for (const market of ["corners", "sot"]) {
+    assert.deepEqual(run(team(5, 5), team(5, 5), market, 10), [5, 5], "two average teams give the league average");
+    assert.deepEqual(run(team(8, 5), team(5, 5), market, 10), [5.75, 5], "a quarter of a 60% stronger attack");
+  }
+  assert.deepEqual(run(team(21, 14), team(14, 14), "shots_total", 28), [17.5, 14], "half, and not cut at 14");
 });
 
 test("deriveMarketLambdas fallback când lipseşte rolling", () => {
@@ -1009,7 +1014,8 @@ test("deriveMarketLambdas: sanity gate — rând persistat otrăvit (medii minus
 });
 
 test("deriveMarketLambdas: λ legitim mic (peste baseline/2) NU este respins de sanity gate", () => {
-  // Două echipe defensive reale: λTotal ≈ 6.4 la baseline 10 — sub medie, dar legitim.
+  // Două echipe defensive reale: cifrele lor dau ≈ 6.4 la baseline 10 — sub medie, dar legitim.
+  // Din diferenţă se păstrează un sfert: ≈ 9.1.
   const home = { corners_for_avg: 4, corners_against_avg: 4, matches_sampled: 8 };
   const away = { corners_for_avg: 4, corners_against_avg: 4, matches_sampled: 8 };
   const r = deriveMarketLambdas({
@@ -1019,7 +1025,7 @@ test("deriveMarketLambdas: λ legitim mic (peste baseline/2) NU este respins de 
   assert.equal(r.usedFallback, false);
   assert.equal(r.fallbackReason, null);
   const total = r.lambdaHome + r.lambdaAway;
-  assert.ok(total > 5 && total < 8, `total=${total}`);
+  assert.ok(total > 9 && total < 9.3, `total=${total}`);
 });
 
 test("estimateMatchXg: statistici integral null → null, nu floor artificial 0.05", () => {

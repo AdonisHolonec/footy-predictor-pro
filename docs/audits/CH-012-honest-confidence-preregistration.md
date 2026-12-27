@@ -1,5 +1,8 @@
 # CH-012 — Honest confidence for side families (pre-registration)
 
+> **VOID for Corners, Shots and Shots on Target, 2026-12-27.** The probabilities behind them were corrected before the
+> first look, by decision of the product owner. See SIDE-001-corners-and-shots-estimates.md.
+
 **Status:** PRE-REGISTERED, not yet evaluated. Registered 2026-12-20.
 **Production changes in this document:** none. It fixes the question, the
 data, the arms and the decision rule *before* the evaluation data exists.

@@ -285,7 +285,8 @@ test("12. non-Cards market λ derivation is untouched by the Cards inputs", () =
   // Cards on the same row: counter is 0 → explicit fallback, and it does not touch corners.
   const cards = deriveMarketLambdas({ rollingHome: row, rollingAway: row, baseAvgTotal: 4.2, marketKey: "cards" });
   assert.equal(cards.fallbackReason, "insufficient_data");
-  const expectedCorners = 5 * (5.5 / 5) * (4.5 / 5) * Math.sqrt(1.06) + 5 * (5.5 / 5) * (4.5 / 5) * Math.sqrt(0.96);
+  const perTeam = 5 + 0.25 * ((5.5 * 4.5) / 5 - 5);
+  const expectedCorners = perTeam * (Math.sqrt(1.06) + Math.sqrt(0.96));
   assert.ok(Math.abs(corners.lambdaHome + corners.lambdaAway - expectedCorners) < 0.01);
 });
 

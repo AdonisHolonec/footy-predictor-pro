@@ -15,8 +15,8 @@
     "blendWeight": 0.60,
     "confidenceMultiplier": 0.88,
     "stakeCap": 1.9,
-    "sotAvgTotal": 8.6,
-    "shotsAvgTotal": 28.0
+    "sotAvgTotal": 9.8,
+    "shotsAvgTotal": 28.5
   },
   "leagues": {
     "39": {
@@ -25,7 +25,7 @@
       "goalFrequency": 2.84,
       "drawFrequency": 0.23,
       "cards": 3.6,
-      "corners": 10.7,
+      "corners": 10.0,
       "homeAdvantage": 1.08,
       "bttsRate": 0.53,
       "overFrequency": 0.55,
@@ -42,7 +42,7 @@
       "goalFrequency": 2.64,
       "drawFrequency": 0.28,
       "cards": 4.6,
-      "corners": 9.8,
+      "corners": 10.1,
       "homeAdvantage": 1.09,
       "bttsRate": 0.48,
       "overFrequency": 0.48,
@@ -50,7 +50,7 @@
       "blendWeight": 0.65,
       "confidenceMultiplier": 0.98,
       "stakeCap": 2.8,
-      "sotAvgTotal": 8.3,
+      "sotAvgTotal": 9.5,
       "shotsAvgTotal": 27.9
     },
     "135": {
@@ -59,7 +59,7 @@
       "goalFrequency": 2.76,
       "drawFrequency": 0.30,
       "cards": 4.8,
-      "corners": 10.2,
+      "corners": 10.1,
       "homeAdvantage": 1.07,
       "bttsRate": 0.51,
       "overFrequency": 0.51,
@@ -67,7 +67,7 @@
       "blendWeight": 0.63,
       "confidenceMultiplier": 0.97,
       "stakeCap": 2.7,
-      "sotAvgTotal": 8.6,
+      "sotAvgTotal": 10.1,
       "shotsAvgTotal": 29.1
     },
     "78": {
@@ -76,7 +76,7 @@
       "goalFrequency": 3.08,
       "drawFrequency": 0.22,
       "cards": 3.5,
-      "corners": 10.5,
+      "corners": 10.3,
       "homeAdvantage": 1.05,
       "bttsRate": 0.58,
       "overFrequency": 0.60,
@@ -84,7 +84,7 @@
       "blendWeight": 0.62,
       "confidenceMultiplier": 0.95,
       "stakeCap": 2.5,
-      "sotAvgTotal": 9.2,
+      "sotAvgTotal": 10.7,
       "shotsAvgTotal": 30.8
     },
     "61": {
@@ -101,7 +101,7 @@
       "blendWeight": 0.63,
       "confidenceMultiplier": 0.95,
       "stakeCap": 2.5,
-      "sotAvgTotal": 8.6,
+      "sotAvgTotal": 9.4,
       "shotsAvgTotal": 27.2
     },
     "283": {
@@ -118,7 +118,7 @@
       "blendWeight": 0.55,
       "confidenceMultiplier": 0.90,
       "stakeCap": 2.0,
-      "sotAvgTotal": 8.0,
+      "sotAvgTotal": 9.4,
       "shotsAvgTotal": 29.0
     },
     "253": {
@@ -127,7 +127,7 @@
       "goalFrequency": 2.90,
       "drawFrequency": 0.24,
       "cards": 3.8,
-      "corners": 10.1,
+      "corners": 10.2,
       "homeAdvantage": 1.06,
       "bttsRate": 0.55,
       "overFrequency": 0.56,
@@ -135,7 +135,7 @@
       "blendWeight": 0.58,
       "confidenceMultiplier": 0.92,
       "stakeCap": 2.2,
-      "sotAvgTotal": 8.7,
+      "sotAvgTotal": 10.2,
       "shotsAvgTotal": 27.5
     },
     "2": {
@@ -144,7 +144,7 @@
       "goalFrequency": 2.80,
       "drawFrequency": 0.24,
       "cards": 3.7,
-      "corners": 10.3,
+      "corners": 10.1,
       "homeAdvantage": 1.04,
       "bttsRate": 0.52,
       "overFrequency": 0.53,
@@ -152,8 +152,8 @@
       "blendWeight": 0.50,
       "confidenceMultiplier": 0.93,
       "stakeCap": 2.2,
-      "sotAvgTotal": 8.8,
-      "shotsAvgTotal": 28.8
+      "sotAvgTotal": 10.9,
+      "shotsAvgTotal": 29.2
     },
     "848": {
       "key": "conference_league",
@@ -161,7 +161,7 @@
       "goalFrequency": 2.96,
       "drawFrequency": 0.24,
       "cards": 4.0,
-      "corners": 10.7,
+      "corners": 9.4,
       "homeAdvantage": 1.06,
       "bttsRate": 0.54,
       "overFrequency": 0.55,
@@ -169,7 +169,7 @@
       "blendWeight": 0.55,
       "confidenceMultiplier": 0.91,
       "stakeCap": 2.1,
-      "sotAvgTotal": 8.9,
+      "sotAvgTotal": 9.7,
       "shotsAvgTotal": 28.2
     },
     "3": {
@@ -178,7 +178,7 @@
       "goalFrequency": 2.84,
       "drawFrequency": 0.25,
       "cards": 3.9,
-      "corners": 10.5,
+      "corners": 9.5,
       "homeAdvantage": 1.05,
       "bttsRate": 0.53,
       "overFrequency": 0.54,
@@ -186,7 +186,8 @@
       "blendWeight": 0.52,
       "confidenceMultiplier": 0.93,
       "stakeCap": 2.2,
-      "sotAvgTotal": 8.7
+      "sotAvgTotal": 9.8,
+      "shotsAvgTotal": 28.7
     },
     "88": {
       "key": "eredivisie",
@@ -194,7 +195,7 @@
       "goalFrequency": 3.20,
       "drawFrequency": 0.20,
       "cards": 3.2,
-      "corners": 10.8,
+      "corners": 10.2,
       "homeAdvantage": 1.08,
       "bttsRate": 0.60,
       "overFrequency": 0.62,
@@ -202,7 +203,7 @@
       "blendWeight": 0.60,
       "confidenceMultiplier": 0.92,
       "stakeCap": 2.3,
-      "sotAvgTotal": 9.4,
+      "sotAvgTotal": 10.4,
       "shotsAvgTotal": 29.4
     }
   }
