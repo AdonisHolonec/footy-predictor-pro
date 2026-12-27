@@ -18,6 +18,7 @@ import { MODEL_VERSION } from "../modelConstants.js";
 import { CONTEXT_VERSION, ETL, PROVIDER_KEYS } from "./metaLearningConfig.js";
 import { projectMetaRows } from "./MetaSelectionProjector.js";
 import { computeDataHealth } from "./MetaDataHealth.js";
+import { readAllRows } from "../readAllRows.js";
 import { selectWithPayloadPaths, rehydratePayloadPathRows } from "../history/payloadProjection.js";
 
 const HISTORY_TABLE = "predictions_history";
@@ -72,6 +73,7 @@ const HISTORY_COLUMNS = selectWithPayloadPaths(
 );
 
 const BENCHMARK_COLUMNS = [
+  "id",
   "fixture_id",
   "league_id",
   "kickoff_at",
@@ -112,6 +114,15 @@ async function loadProviderRegistry(supabase) {
   return { providerIdByKey, providerKeyById };
 }
 
+/** Every row in the window, up to the ETL cap; a failure names the table it came from. */
+async function readTable(table, buildQuery, options) {
+  try {
+    return await readAllRows(buildQuery, { maxRows: ETL.rowLimit, ...options });
+  } catch (error) {
+    throw new Error(`${table} read failed: ${error.message}`);
+  }
+}
+
 async function replaceRows(supabase, table, rows, { cutoffIso, modelVersion }) {
   const del = await supabase
     .from(table)
@@ -147,25 +158,25 @@ export async function runMetaLearningRefresh(options = {}) {
   try {
     const { providerIdByKey, providerKeyById } = await loadProviderRegistry(supabase);
 
-    const historyReq = await supabase
-      .from(HISTORY_TABLE)
-      .select(HISTORY_COLUMNS)
-      .gte("kickoff_at", cutoffIso)
-      .not("recommended_pick", "is", null)
-      .order("kickoff_at", { ascending: false })
-      .limit(ETL.rowLimit);
-    if (historyReq.error) throw new Error(`${HISTORY_TABLE} read failed: ${historyReq.error.message}`);
-
-    const benchmarkReq = await supabase
-      .from(BENCHMARK_TABLE)
-      .select(BENCHMARK_COLUMNS)
-      .gte("kickoff_at", cutoffIso)
-      .order("kickoff_at", { ascending: false })
-      .limit(ETL.rowLimit);
-    if (benchmarkReq.error) throw new Error(`${BENCHMARK_TABLE} read failed: ${benchmarkReq.error.message}`);
-
-    const historyRows = rehydratePayloadPathRows(historyReq.data, META_HISTORY_PAYLOAD_PATHS);
-    const benchmarkRows = benchmarkReq.data || [];
+    const historyData = await readTable(
+      HISTORY_TABLE,
+      () =>
+        supabase
+          .from(HISTORY_TABLE)
+          .select(HISTORY_COLUMNS)
+          // The projector stamps `modelVersion` on every row it writes, so a match
+          // predicted by another version would be recorded as this one's.
+          .eq("model_version", modelVersion)
+          .gte("kickoff_at", cutoffIso)
+          .not("recommended_pick", "is", null),
+      { key: "fixture_id", pageSize: ETL.historyPageSize }
+    );
+    const benchmarkRows = await readTable(
+      BENCHMARK_TABLE,
+      () => supabase.from(BENCHMARK_TABLE).select(BENCHMARK_COLUMNS).gte("kickoff_at", cutoffIso),
+      { key: "id" }
+    );
+    const historyRows = rehydratePayloadPathRows(historyData, META_HISTORY_PAYLOAD_PATHS);
 
     const { contexts, selections, diagnostics } = projectMetaRows({
       historyRows,
@@ -260,15 +271,18 @@ export async function loadMetaDataHealth({ days = 90, modelVersion } = {}) {
   try {
     const { providerKeyById } = await loadProviderRegistry(supabase);
 
-    const selectionsReq = await supabase
-      .from(SELECTIONS_TABLE)
-      .select(
-        "fixture_id, provider_id, market_family, selection, is_primary, signal_quality, priced_from, result, kickoff_at"
-      )
-      .eq("model_version", version)
-      .gte("kickoff_at", cutoffIso)
-      .limit(ETL.rowLimit);
-    if (selectionsReq.error) throw new Error(selectionsReq.error.message);
+    const selections = await readTable(
+      SELECTIONS_TABLE,
+      () =>
+        supabase
+          .from(SELECTIONS_TABLE)
+          .select(
+            "id, fixture_id, provider_id, market_family, selection, is_primary, signal_quality, priced_from, result, kickoff_at"
+          )
+          .eq("model_version", version)
+          .gte("kickoff_at", cutoffIso),
+      { key: "id" }
+    );
 
     const contextsReq = await supabase
       .from(CONTEXT_TABLE)
@@ -276,11 +290,11 @@ export async function loadMetaDataHealth({ days = 90, modelVersion } = {}) {
       .eq("model_version", version)
       .gte("kickoff_at", cutoffIso);
 
-    const benchmarkReq = await supabase
-      .from(BENCHMARK_TABLE)
-      .select("agree")
-      .gte("kickoff_at", cutoffIso)
-      .limit(ETL.rowLimit);
+    const benchmarkRows = await readTable(
+      BENCHMARK_TABLE,
+      () => supabase.from(BENCHMARK_TABLE).select("id, agree").gte("kickoff_at", cutoffIso),
+      { key: "id" }
+    );
 
     const lastRunReq = await supabase
       .from(RUNS_TABLE)
@@ -288,11 +302,10 @@ export async function loadMetaDataHealth({ days = 90, modelVersion } = {}) {
       .order("started_at", { ascending: false })
       .limit(1);
 
-    const benchmarkRows = benchmarkReq.data || [];
     const lastRun = lastRunReq.data?.[0] || null;
 
     const health = computeDataHealth({
-      selections: selectionsReq.data || [],
+      selections,
       contexts: new Array(contextsReq.count || 0),
       windowDays,
       providerKeyById,
