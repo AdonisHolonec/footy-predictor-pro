@@ -38,6 +38,7 @@ import { wholePercents } from "../../server-utils/publicPages/publicPageFormat.j
 import { readChances } from "../utils/matchChances";
 import { matchHeadline, matchStory } from "../utils/matchFacts";
 import MatchInsights from "./matchModal/MatchInsights";
+import WhereToWatch from "./matchModal/WhereToWatch";
 import { useLocale } from "../context/LocaleContext";
 import Button from "../design-system/Button";
 import { isFixtureInPlay } from "../utils/appUtils";
@@ -351,6 +352,9 @@ export default function MatchModal({
               started={started}
             />
           </div>
+
+          {/* WATCH: until the final whistle. */}
+          {!hasFinalScore && <WhereToWatch match={match} />}
 
           {/* 5 · FACTS: a few plain sentences, written from data in the reader's language. */}
           {story.length > 0 && (
