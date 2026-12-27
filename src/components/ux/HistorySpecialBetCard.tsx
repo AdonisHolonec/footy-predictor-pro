@@ -103,7 +103,8 @@ export default function HistorySpecialBetCard({ row, onOpenDetails, canShowSpeci
       shots: t("match.featShots"),
       ht: t("match.featHt"),
       gg: t("match.marketGgNgg"),
-      cards: t("match.cards")
+      cards: t("match.cards"),
+      result: t("match.market1x2")
     },
     enrichedRow.cardMarketValidations,
     enrichedRow.marketResults
@@ -153,7 +154,7 @@ export default function HistorySpecialBetCard({ row, onOpenDetails, canShowSpeci
         <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--fp-success)] sm:text-xs">
           {t("card.specialBet")}
         </p>
-        {showLegs && pool.length >= 3 ? (
+        {showLegs && pickSpecialBetLegs(pool, 3).length >= 3 ? (
           <div
             className="inline-flex rounded-md border border-[var(--fp-border)] bg-[var(--fp-bg-muted)] p-0.5"
             role="group"

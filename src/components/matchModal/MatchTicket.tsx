@@ -22,13 +22,15 @@ type Props = {
 };
 
 /** The market each leg is about, in the names the pick words understand. */
-const LEG_MARKET: Record<Exclude<SpecialBetLegId, "recommended">, { family: string; period?: string }> = {
+const LEG_MARKET: Record<Exclude<SpecialBetLegId, "recommended">, { family?: string; period?: string }> = {
   goals: { family: "Over/Under" },
   gg: { family: "BTTS" },
   corners: { family: "Corners" },
   shots: { family: "Shots on Target" },
   cards: { family: "Cards" },
-  ht: { family: "Over/Under", period: "first_half" }
+  ht: { family: "Over/Under", period: "first_half" },
+  // "1X" and "1" say their own market.
+  result: {}
 };
 
 /** The ticket of one match: two or three picks, worded and marked like every other ticket. */

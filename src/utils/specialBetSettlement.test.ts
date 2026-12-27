@@ -23,7 +23,8 @@ const LABELS = {
   shots: "Shots",
   ht: "HT",
   gg: "GG",
-  cards: "Cards"
+  cards: "Cards",
+  result: "Result"
 };
 
 /** 2-2 final: 4 goals, 18 corners, 7 shots on target — the reported fixture's shape. */

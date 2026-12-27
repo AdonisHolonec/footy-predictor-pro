@@ -39,7 +39,7 @@ const SHOWN_KEY = "footy_match_success:shown";
 const GAP_KEY = "footy_match_success:gap";
 const claimKey = (id) => `footy_match_success:told:${id}`;
 
-const NO_LABELS = { main: "", goals: "", corners: "", shots: "", ht: "", gg: "", cards: "" };
+const NO_LABELS = { main: "", goals: "", corners: "", shots: "", ht: "", gg: "", cards: "", result: "" };
 
 /**
  * What came out at a match worth telling, or null.

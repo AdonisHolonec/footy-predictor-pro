@@ -38,6 +38,12 @@ describe("the ticket of one match", () => {
     expect(text).not.toMatch(/\b(GG|WIN|LOSE|Over)\b/);
   });
 
+  it("names a pick on the result by the team it is about", () => {
+    show({ legs: [leg("result", "1X"), leg("goals", "Over 1.5")] });
+    const text = screen.getByTestId("match-ticket").textContent!;
+    expect(text).toContain(t("recommendation.teamNoLoss", { team: "Fulham" }));
+  });
+
   it("marks a settled ticket in words a screen reader can say, and an open one not at all", () => {
     show();
     expect(screen.queryByText(t("history.win"))).toBeNull();

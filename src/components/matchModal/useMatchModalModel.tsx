@@ -176,7 +176,8 @@ export function useMatchModalModel(args: UseMatchModalModelArgs) {
     shots: tr("match.featShots"),
     ht: tr("match.featHt"),
     gg: tr("match.marketGgNgg"),
-    cards: tr("match.cards")
+    cards: tr("match.cards"),
+    result: tr("match.market1x2")
   };
   const specialBetPool = listSpecialBetCandidates(
     match,
@@ -187,7 +188,8 @@ export function useMatchModalModel(args: UseMatchModalModelArgs) {
   const specialBetLegs = pickSpecialBetLegs(specialBetPool, specialLegCount);
   const specialBetCombinedOdd = specialBetCombinedOddValue(specialBetLegs);
   const specialCombinedOutcome = specialBetCombinedOutcome(specialBetLegs);
-  const specialBetCandidatesLen = specialBetPool.length;
+  // Dependent picks share one place, so three picks may not make a ticket of three.
+  const specialBetCandidatesLen = pickSpecialBetLegs(specialBetPool, 3).length;
 
   const isFocus = presentation === "focus";
 

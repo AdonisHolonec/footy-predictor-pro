@@ -18,7 +18,8 @@ const labels = {
   shots: "Shots",
   ht: "HT",
   gg: "GG/NGG",
-  cards: "Cards"
+  cards: "Cards",
+  result: "Result"
 };
 
 function baseRow(over: Partial<PredictionRow> = {}): PredictionRow {
@@ -321,6 +322,52 @@ describe("specialBet edge cases + determinism", () => {
       );
       expect(pool.find((l) => l.id === "recommended")?.family).toBe(expected);
     }
+  });
+});
+
+describe("picks that depend on each other", () => {
+  const NEW = { kickoff: "2026-12-29T18:00:00Z" };
+  const LIKELY_GOALS = { pO15: 85, pGG: 60, pDC1X: 78, pDC12: 75, pDCX2: 45, p1: 55, p2: 20, corners: { total: { o8_5: 80 } } };
+  const row = (over: Record<string, unknown> = {}) => {
+    const base = baseRow();
+    return {
+      ...base,
+      recommended: { pick: "GG", family: "BTTS", confidence: 60, odd: 1.72 },
+      probs: { ...base.probs, ...LIKELY_GOALS },
+      marketOdds: { ...base.marketOdds, goals15: { over: 1.2, under: 4.3 }, doubleChance: { homeDraw: 1.3, homeAway: 1.28, drawAway: 1.9 } },
+      ...over
+    } as unknown as PredictionRow;
+  };
+  const picks = (r: PredictionRow, n: 2 | 3 = 3) => pickSpecialBetLegs(listSpecialBetCandidates(r, labels), n).map((l) => l.pick);
+
+  it("never puts both teams scoring beside over 1.5 goals, and takes the result instead", () => {
+    expect(picks(row(NEW))).toEqual(["Over 1.5", "Over 8.5", "1X"]);
+    expect(picks(row(NEW), 2)).toEqual(["Over 1.5", "Over 8.5"]);
+  });
+
+  it("keeps the ticket people saw at a match that started before the rule", () => {
+    expect(picks(row())).toContain("GG");
+    expect(picks(row())).not.toContain("1X");
+  });
+
+  it("takes one pick on the result: a win already means no defeat", () => {
+    const legs = picks(row({ ...NEW, recommended: { pick: "1", family: "1X2", confidence: 58, odd: 1.8 } }));
+    expect(legs).toContain("1X");
+    expect(legs).not.toContain("1");
+  });
+
+  it("offers a result only at odds worth showing", () => {
+    const r = row(NEW);
+    r.marketOdds = { ...r.marketOdds, doubleChance: { homeDraw: 1.1, homeAway: 1.1, drawAway: 1.1 } };
+    expect(listSpecialBetCandidates(r, labels).find((l) => l.id === "result")?.pick).toBe("1");
+  });
+
+  it("settles the result and the cards from the final figures", () => {
+    const outcome = (score: { home: number; away: number }, id: string) =>
+      listSpecialBetCandidates(row({ ...NEW, status: "FT", score, marketResults: { cardsTotal: 5 } }), labels).find((l) => l.id === id)?.outcome;
+    expect(outcome({ home: 1, away: 1 }, "result")).toBe("win");
+    expect(outcome({ home: 0, away: 1 }, "result")).toBe("loss");
+    expect(outcome({ home: 1, away: 1 }, "cards")).toBe("win");
   });
 });
 
