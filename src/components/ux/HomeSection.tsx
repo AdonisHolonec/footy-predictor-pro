@@ -60,7 +60,7 @@ type Props = {
   onToggleDayStrip?: () => void;
   sinceLastVisit?: { since: string; nowMs: number; summary: SinceVisitSummary; onDismiss: () => void } | null;
   /** The latest match we got right, for a day; `onOpen` only when the user has the match. */
-  success?: { match: MatchSuccess; onOpen?: () => void } | null;
+  success?: { match: MatchSuccess; ticket: boolean; onOpen?: () => void } | null;
 };
 
 function CalendarIcon() {
@@ -173,7 +173,7 @@ export default function HomeSection({
         />
       )}
 
-      {success && <MatchSuccessStrip success={success.match} onOpen={success.onOpen} />}
+      {success && <MatchSuccessStrip success={success.match} ticket={success.ticket} onOpen={success.onOpen} />}
 
       {!matches.length && loading ? (
         <MatchListSkeleton />

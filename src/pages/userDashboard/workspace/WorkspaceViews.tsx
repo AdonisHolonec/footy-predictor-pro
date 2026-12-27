@@ -54,6 +54,7 @@ export default function WorkspaceViews() {
     sinceLastVisit,
     matchSuccess,
     openMatchById,
+    canShowSpecialBet,
     trackerStats,
     preds,
     visiblePreds,
@@ -153,7 +154,13 @@ export default function WorkspaceViews() {
         trackerStats={trackerStats}
         selectedDate={activePredictDates[0] ?? date}
         sinceLastVisit={sinceLastVisit}
-        success={matchSuccess && { match: matchSuccess, onOpen: openMatchById(matchSuccess.fixtureId) }}
+        success={
+          matchSuccess && {
+            match: matchSuccess,
+            ticket: canShowSpecialBet,
+            onOpen: openMatchById(matchSuccess.fixtureId, { ticket: canShowSpecialBet })
+          }
+        }
       />
     )}
     {/* At the foot of Today, not hidden: this component also sends the visit heartbeat. */}

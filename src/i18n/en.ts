@@ -168,6 +168,8 @@ export const en: Dict = {
     sinceDismiss: "Hide summary",
     successTitle: "An inspired pick: {match}\u00a0{score}",
     successBody: "“{pick}” came in at odds of {odd}, and so did all {legs} picks on the match ticket.",
+    successSeePicks: "See all the picks",
+    successSeeMatch: "See the match",
     successCount: "Correct picks: {won} of {settled}",
     billingSuccess: "Payment successful. Your subscription activates in a few seconds.",
     billingCancelled: "Checkout cancelled.",

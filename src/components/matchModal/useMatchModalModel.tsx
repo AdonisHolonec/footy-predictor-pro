@@ -25,12 +25,13 @@ type UseMatchModalModelArgs = {
   presentation: MatchModalProps["presentation"];
   hashColor: MatchModalProps["hashColor"];
   logoColors: MatchModalProps["logoColors"];
+  openTicket?: MatchModalProps["openTicket"];
 };
 
 export function useMatchModalModel(args: UseMatchModalModelArgs) {
-  const { match, accessTier, presentation, hashColor, logoColors } = args;
+  const { match, accessTier, presentation, hashColor, logoColors, openTicket = false } = args;
   const { t: tr } = useLocale();
-  const [specialLegCount, setSpecialLegCount] = useState<2 | 3>(2);
+  const [specialLegCount, setSpecialLegCount] = useState<2 | 3>(openTicket ? 3 : 2);
   // Legacy tab state; MatchModal composes layers with its own part gates (UX-C).
   const [detailTab, setDetailTab] = useState<DetailPart>("live");
   const tab = (ids: DetailPart[]) => (ids.includes(detailTab) ? "" : "hidden");

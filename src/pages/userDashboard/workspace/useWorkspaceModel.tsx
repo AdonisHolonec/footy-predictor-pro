@@ -74,6 +74,7 @@ export function useWorkspaceModel() {
   const [dayStripOpen, setDayStripOpen] = useState(false);
   const [status, setStatus] = useState("");
   const [selectedMatch, setSelectedMatch] = useState<PredictionRow | null>(null);
+  const [openOnTicket, setOpenOnTicket] = useState(false);
   // Full league catalog: one cached load per session, only once a user is signed in
   // (the selector is auth-gated). null until loaded → elite-only fallback, no pruning.
   const { catalog: leagueCatalog, status: leagueCatalogStatus } = useLeagueCatalog(Boolean(user));
@@ -549,7 +550,8 @@ export function useWorkspaceModel() {
   }
 
   const openMatch = useCallback(
-    (match: PredictionRow) => {
+    (match: PredictionRow, { ticket = false }: { ticket?: boolean } = {}) => {
+      setOpenOnTicket(ticket);
       setSelectedMatch(match);
       updateFilters({ openedMatch: true });
     },
@@ -558,9 +560,9 @@ export function useWorkspaceModel() {
 
   /** Opens a match known only by id; undefined when it is in none of the loaded lists. */
   const openMatchById = useCallback(
-    (fixtureId: number) => {
+    (fixtureId: number, options?: { ticket?: boolean }) => {
       const row = preds.find((p) => Number(p.id) === fixtureId) ?? history.find((h) => Number(h.id) === fixtureId);
-      return row ? () => openMatch(row) : undefined;
+      return row ? () => openMatch(row, options) : undefined;
     },
     [preds, history, openMatch]
   );
@@ -656,6 +658,7 @@ export function useWorkspaceModel() {
     sinceLastVisit,
     matchSuccess,
     openMatchById,
+    openOnTicket,
     modalMatch,
     modalDetailError,
     awaitingDetail,
