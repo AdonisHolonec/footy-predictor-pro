@@ -64,6 +64,8 @@ export type MatchModalProps = {
    */
   watched?: boolean;
   onToggleWatch?: () => void;
+  /** Opens with the three-pick ticket already in view. */
+  openTicket?: boolean;
   /** Account › Model internals. When false the Advanced tab (λ, ρ, Shin z, pipeline, version) is not offered. */
   showModelInternals?: boolean;
 };
@@ -100,9 +102,10 @@ export default function MatchModal({
   onReport,
   watched = false,
   onToggleWatch,
-  showModelInternals = false
+  showModelInternals = false,
+  openTicket = false
 }: MatchModalProps) {
-  const model = useMatchModalModel({ match, accessTier, presentation, hashColor, logoColors });
+  const model = useMatchModalModel({ match, accessTier, presentation, hashColor, logoColors, openTicket });
   const openedFixtureId = Number(match?.id);
   useEffect(() => {
     if (Number.isSafeInteger(openedFixtureId) && openedFixtureId > 0) {
@@ -125,12 +128,15 @@ export default function MatchModal({
     Everything past the verdict is one tap away and mounts only then. Declared above
     the insufficientData early return so hook order never depends on the data.
   */
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(openTicket);
   const detailsRef = useRef<HTMLDivElement>(null);
+  const ticketRef = useRef<HTMLDivElement>(null);
+  /** Only the first opening goes to the ticket; the button always goes to the details. */
+  const toTicket = useRef(openTicket);
   useEffect(() => {
     if (!detailsOpen) return;
     const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    detailsRef.current?.scrollIntoView?.({ block: "start", behavior: still ? "auto" : "smooth" });
+    (toTicket.current ? ticketRef : detailsRef).current?.scrollIntoView?.({ block: "start", behavior: still ? "auto" : "smooth" });
   }, [detailsOpen]);
 
   if (match.insufficientData) {
@@ -455,8 +461,8 @@ export default function MatchModal({
           </div>
 
           {/* SPECIAL BET — a secondary product: one collapsed row with a preview. */}
-          <div data-layer="specialBet">
-            <CollapsiblePanel compact title={tr(started ? "detail.ticketTitleStarted" : "detail.ticketTitle")} subtitle={specialBetPreview}>
+          <div data-layer="specialBet" ref={ticketRef} className="scroll-mt-20">
+            <CollapsiblePanel compact defaultOpen={openTicket} title={tr(started ? "detail.ticketTitleStarted" : "detail.ticketTitle")} subtitle={specialBetPreview}>
               <MatchTicket
                 match={match}
                 unlocked={canShowSpecialBet}
@@ -829,7 +835,10 @@ export default function MatchModal({
           <Button
             variant="secondary"
             className={`min-h-[3.25rem] rounded-full text-base ${onToggleWatch && !hasFinalScore ? "" : "flex-1"}`}
-            onClick={() => setDetailsOpen((open) => !open)}
+            onClick={() => {
+              toTicket.current = false;
+              setDetailsOpen((open) => !open);
+            }}
             aria-expanded={detailsOpen}
             aria-controls={DETAILS_ID}
             data-slot="details-toggle"

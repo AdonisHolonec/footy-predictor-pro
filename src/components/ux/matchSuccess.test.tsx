@@ -34,9 +34,20 @@ describe("a match we got right, on Today", () => {
     expect(onOpen).toHaveBeenCalledOnce();
   });
 
+  it("promises the picks only to a plan that shows them", () => {
+    const text = (ticket: boolean) => {
+      cleanup();
+      render(<LocaleProvider><MatchSuccessStrip success={success} ticket={ticket} onOpen={() => {}} /></LocaleProvider>);
+      return screen.getByRole("button").textContent;
+    };
+    expect(text(true)).toMatch(/Vezi toate selecțiile|See all the picks/);
+    expect(text(false)).toMatch(/Vezi meciul|See the match/);
+  });
+
   it("is plain text when the match is outside the user's leagues", () => {
     render(<LocaleProvider><MatchSuccessStrip success={success} /></LocaleProvider>);
     expect(screen.queryByRole("button")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Vezi|See/);
   });
 });
 

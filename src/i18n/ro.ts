@@ -168,6 +168,8 @@ export const ro: Dict = {
     sinceDismiss: "Ascunde rezumatul",
     successTitle: "Am ales inspirat: {match}\u00a0{score}",
     successBody: "A ieșit „{pick}”, la cota {odd}, și toate cele {legs} selecții din biletul meciului.",
+    successSeePicks: "Vezi toate selecțiile",
+    successSeeMatch: "Vezi meciul",
     successCount: "Pronosticuri corecte: {won} din {settled}",
     billingSuccess: "Plată reușită. Abonamentul se activează în câteva secunde.",
     billingCancelled: "Checkout anulat.",

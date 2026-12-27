@@ -105,6 +105,29 @@ const visibleDisclosures = () =>
   [...document.querySelectorAll("button[aria-expanded='false']")].filter((b) => !b.closest(".hidden")) as HTMLButtonElement[];
 const LIVE = { status: "2H", score: { home: 1, away: 0, minute: 67 } };
 
+describe("opened on the ticket", () => {
+  it("shows the three picks at once; the button then works as always", () => {
+    const seen: (string | null)[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () { seen.push(this.getAttribute("data-layer")); };
+    renderDetail(FUTURE, { openTicket: true });
+    expect(seen).toEqual(["specialBet"]);
+    expect(layer("specialBet")!.querySelector("button")!.getAttribute("aria-expanded")).toBe("true");
+    const three = layer("specialBet")!.querySelector("[aria-pressed='true']");
+    if (three) expect(three.textContent).toMatch(/3/);
+    openDetails();
+    expect(layer("details")).toBeNull();
+    openDetails();
+    expect(seen).toEqual(["specialBet", "details"]);
+    Element.prototype.scrollIntoView = original;
+  });
+
+  it("stays closed otherwise", () => {
+    renderDetail(FUTURE);
+    expect(layer("details")).toBeNull();
+  });
+});
+
 describe("UX-C · order and defaults", () => {
   it("[2] opens on the answer: chances, pick, facts, actions; the rest is one tap away", () => {
     renderDetail(FUTURE);

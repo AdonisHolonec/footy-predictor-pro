@@ -60,6 +60,7 @@ export default function WorkspaceOverlays() {
     toggleWatchlist,
     isWatched,
     canShowSpecialBet,
+    openOnTicket,
     userPerformanceByLeague,
     historySearchLabels,
     modalMatch,
@@ -98,6 +99,7 @@ export default function WorkspaceOverlays() {
           logoColors={{}}
           hashColor={hashColor}
           canShowSpecialBet={canShowSpecialBet}
+          openTicket={openOnTicket}
           accessTier={userTier}
           presentation="focus"
           onClose={() => setSelectedMatch(null)}
