@@ -66,8 +66,7 @@ export function matchSuccess(entry) {
     recommended: { pick, family, period, scope, bookLine, line },
     odd,
     legs: legs.length,
-    won,
-    settled: settled.length
+    won
   };
 }
 
@@ -75,7 +74,7 @@ export function buildMatchSuccessPayload(s) {
   const pick = pickWords(s.recommended, s.teams, pickSayer("ro"));
   return {
     title: `Am ales inspirat: ${s.teams.home} – ${s.teams.away} ${s.score.home}–${s.score.away}`,
-    body: `A ieșit „${pick}”, la cota ${s.odd.toFixed(2)}, și toate cele ${s.legs} selecții din biletul meciului. Pronosticuri corecte: ${s.won} din ${s.settled}.`,
+    body: `A ieșit „${pick}”, la cota ${s.odd.toFixed(2)}, și toate cele ${s.legs} selecții din biletul meciului. Pronosticuri corecte: ${s.won}.`,
     url: `/workspace/today?match=${s.fixtureId}`,
     tag: "match-success"
   };

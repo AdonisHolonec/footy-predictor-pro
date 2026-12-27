@@ -878,9 +878,8 @@ export type MatchSuccess = {
   odd: number;
   /** Picks on the match ticket, all of them right. */
   legs: number;
-  /** Right picks out of all the match's picks that could be checked. */
+  /** Right picks at this match. */
   won: number;
-  settled: number;
 };
 
 export type HistoryEntry = PredictionRow & {

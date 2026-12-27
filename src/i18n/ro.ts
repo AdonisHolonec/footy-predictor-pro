@@ -170,7 +170,7 @@ export const ro: Dict = {
     successBody: "A ieșit „{pick}”, la cota {odd}, și toate cele {legs} selecții din biletul meciului.",
     successSeePicks: "Vezi toate selecțiile",
     successSeeMatch: "Vezi meciul",
-    successCount: "Pronosticuri corecte: {won} din {settled}",
+    successCount: "Pronosticuri corecte: {won}",
     billingSuccess: "Plată reușită. Abonamentul se activează în câteva secunde.",
     billingCancelled: "Checkout anulat.",
     rehydratedLabel: "Predicțiile salvate au fost actualizate.",

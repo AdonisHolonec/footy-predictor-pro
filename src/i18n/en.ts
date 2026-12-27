@@ -170,7 +170,7 @@ export const en: Dict = {
     successBody: "“{pick}” came in at odds of {odd}, and so did all {legs} picks on the match ticket.",
     successSeePicks: "See all the picks",
     successSeeMatch: "See the match",
-    successCount: "Correct picks: {won} of {settled}",
+    successCount: "Correct picks: {won}",
     billingSuccess: "Payment successful. Your subscription activates in a few seconds.",
     billingCancelled: "Checkout cancelled.",
     rehydratedLabel: "Saved picks updated.",
