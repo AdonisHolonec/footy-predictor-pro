@@ -12,10 +12,10 @@ type Props = {
   onOpen?: () => void;
 };
 
-/** A match we got right, as announced by push: what came out, out of how many. */
+/** A match we got right, as announced by push: what came out. The full picture is in the match. */
 export default function MatchSuccessStrip({ success, ticket = false, onOpen }: Props) {
   const { t } = useLocale();
-  const { teams, score, odd, legs, won, settled } = success;
+  const { teams, score, odd, legs, won } = success;
   const pick = formatRecommendedPick(success.recommended, teams, t);
   const content = (
     <>
@@ -28,7 +28,7 @@ export default function MatchSuccessStrip({ success, ticket = false, onOpen }: P
           {t("dash.successTitle", { match: `${teams.home} – ${teams.away}`, score: `${score.home}–${score.away}` })}
         </span>
         <span className="mt-1 block text-sm leading-snug">{t("dash.successBody", { pick: pick.label, odd: odd.toFixed(2), legs })}</span>
-        <span className="mt-0.5 block text-sm font-semibold leading-snug tabular-nums">{t("dash.successCount", { won, settled })}</span>
+        <span className="mt-0.5 block text-sm font-semibold leading-snug tabular-nums">{t("dash.successCount", { won })}</span>
         {onOpen && (
           <span className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--fp-on-accent)] px-4 text-sm font-bold text-[var(--fp-success)]">
             {t(ticket ? "dash.successSeePicks" : "dash.successSeeMatch")}

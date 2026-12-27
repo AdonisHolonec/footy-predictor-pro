@@ -82,7 +82,7 @@ test("the message says what came out, at the odds of the recommendation alone", 
     {
       to: "https://push/1",
       title: "Am ales inspirat: Coventry – Chelsea 1–3",
-      body: "A ieșit „Peste 2.5 goluri”, la cota 1.67, și toate cele 3 selecții din biletul meciului. Pronosticuri corecte: 5 din 5.",
+      body: "A ieșit „Peste 2.5 goluri”, la cota 1.67, și toate cele 3 selecții din biletul meciului. Pronosticuri corecte: 5.",
       url: "/workspace/today?match=1557528",
       tag: "match-success"
     }
@@ -108,10 +108,10 @@ test("a match that did not earn it says nothing", async () => {
   }
 });
 
-test("one pick off the ticket may miss, and the count says so", async () => {
+test("one pick off the ticket may miss, and only the right ones are counted", async () => {
   const h = harness([dbRow({ first_half_goals: 3 })]);
   await runMatchSuccessSafely(h.deps);
-  assert.match(h.sent[0].body, /Pronosticuri corecte: 4 din 5\.$/);
+  assert.match(h.sent[0].body, /Pronosticuri corecte: 4\.$/);
 });
 
 test("the best match goes first, the next one waits for the gap, none is told twice", async () => {
@@ -132,7 +132,7 @@ test("the app shows it even without push, and no failure reaches the cron or the
   const h = harness([dbRow()], { vapid: false });
   await runMatchSuccessSafely(h.deps);
   const shown = await readShownMatchSuccess(h.deps.kv);
-  assert.deepEqual([shown.fixtureId, shown.legs, shown.won, shown.settled], [1557528, 3, 5, 5]);
+  assert.deepEqual([shown.fixtureId, shown.legs, shown.won], [1557528, 3, 5]);
   assert.equal((await runMatchSuccessSafely(harness([], { fail: true }).deps)).ok, false);
   assert.equal(await readShownMatchSuccess({ get: async () => { throw new Error("kv"); } }), null);
 });
@@ -159,5 +159,5 @@ test("only the list Today loads carries it", async () => {
 test("a match without a recommendation or a ticket is not a success", () => {
   assert.equal(matchSuccess(null), null);
   assert.equal(matchSuccess({ validation: "win", recommended: { pick: "1", odd: 2 }, teams: {}, score: {} }), null);
-  assert.ok(buildMatchSuccessPayload({ fixtureId: 1, teams: { home: "A", away: "B" }, score: { home: 2, away: 0 }, recommended: { pick: "1", family: "1X2" }, odd: 2, legs: 3, won: 4, settled: 4 }).body.includes("„Câștigă A”"));
+  assert.ok(buildMatchSuccessPayload({ fixtureId: 1, teams: { home: "A", away: "B" }, score: { home: 2, away: 0 }, recommended: { pick: "1", family: "1X2" }, odd: 2, legs: 3, won: 4 }).body.includes("„Câștigă A”"));
 });

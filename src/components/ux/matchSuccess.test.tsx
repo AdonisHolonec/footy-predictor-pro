@@ -18,18 +18,17 @@ const success: MatchSuccess = {
   recommended: { pick: "Peste 2.5", family: "Over/Under", bookLine: 2.5 },
   odd: 1.67,
   legs: 3,
-  won: 4,
-  settled: 5
+  won: 4
 };
 
 describe("a match we got right, on Today", () => {
-  it("says what came out and how many missed, and opens the match", () => {
+  it("says what came out and how many picks were right, and opens the match", () => {
     const onOpen = vi.fn();
     render(<LocaleProvider><MatchSuccessStrip success={success} onOpen={onOpen} /></LocaleProvider>);
     const strip = screen.getByRole("button");
     expect(strip.textContent).toMatch(/Coventry – Chelsea\s1–3/);
     expect(strip.textContent).toContain("1.67");
-    expect(strip.textContent).toMatch(/4 (din|of) 5/);
+    expect(strip.textContent).toMatch(/(corecte|picks): 4(?! (din|of))/);
     fireEvent.click(strip);
     expect(onOpen).toHaveBeenCalledOnce();
   });
