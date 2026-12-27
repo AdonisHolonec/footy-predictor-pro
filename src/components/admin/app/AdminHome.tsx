@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Button, Card, SectionHeader, Skeleton } from "../../../design-system";
 import type { ManagedProfile } from "../../../hooks/useAuth";
 import { useAdminPresence } from "../../../hooks/useAdminPresence";
+import { isTestAccount } from "../../../../server-utils/testAccounts.js";
 import type { UsageSnapshot } from "../../../types/index";
 import { bucharestDateKey } from "../../../utils/adminGlobalBetsView";
 import { formatApiUsage, resolveApiUsage } from "../../../utils/apiUsage";
@@ -97,11 +98,12 @@ export function buildTasks(
   return tasks;
 }
 
-function Figure({ value, label }: { value: ReactNode; label: string }) {
+function Figure({ value, label, note }: { value: ReactNode; label: string; note?: string }) {
   return (
     <div>
       <dt className="text-sm text-[var(--fp-text-muted)]">{label}</dt>
       <dd className="font-display text-2xl font-bold tabular-nums">{value}</dd>
+      {note && <dd className="text-sm text-[var(--fp-text-muted)]">{note}</dd>}
     </div>
   );
 }
@@ -156,7 +158,8 @@ type Props = {
   onGo: (path: string) => void;
 };
 
-export default function AdminHome({ overview, profiles, profilesFailed, usageSnapshot, now, onGo }: Props) {
+export default function AdminHome({ overview, profiles: allProfiles, profilesFailed, usageSnapshot, now, onGo }: Props) {
+  const profiles = allProfiles.filter((p) => !isTestAccount(p.email));
   const { data: presence } = useAdminPresence(true);
   const tasks = buildTasks(overview, profiles, now);
   const unread = [
@@ -165,6 +168,7 @@ export default function AdminHome({ overview, profiles, profilesFailed, usageSna
     overview.health === null && "starea serviciului",
     profilesFailed && "utilizatorii"
   ].filter(Boolean);
+  const guests = presence ? presence.accessesToday - presence.accountsToday : 0;
   const paying = profiles.filter((p) => matchesFilter(planState(p, now), "paid")).length;
 
   const headline = overview.loading
@@ -223,7 +227,11 @@ export default function AdminHome({ overview, profiles, profilesFailed, usageSna
           <SectionHeader title="Oameni" />
           <dl className="mt-3 grid grid-cols-2 gap-4">
             <Figure value={presence?.onlineCount ?? "—"} label="Online acum" />
-            <Figure value={presence?.accessesToday ?? "—"} label="Au intrat azi" />
+            <Figure
+              value={presence?.accountsToday ?? "—"}
+              label="Conturi care au intrat azi"
+              note={guests > 0 ? `și ${counted(guests, "un vizitator", "vizitatori")} fără cont` : undefined}
+            />
             <Figure value={profiles.length || "—"} label="Conturi" />
             <Figure value={profiles.length ? paying : "—"} label="Abonamente active" />
           </dl>

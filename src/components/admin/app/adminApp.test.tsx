@@ -8,7 +8,8 @@ import AdminUsers from "./AdminUsers";
 import { alertSentence } from "./adminView";
 import { ALERT_RULES } from "../../../../server-utils/observability/alertRules.js";
 
-vi.mock("../../../hooks/useAdminPresence", () => ({ useAdminPresence: () => ({ data: null, failed: false }) }));
+const presence = vi.hoisted(() => ({ data: null as unknown }));
+vi.mock("../../../hooks/useAdminPresence", () => ({ useAdminPresence: () => ({ data: presence.data, failed: false }) }));
 
 const NOW = Date.parse("2026-12-26T09:00:00Z");
 const at = (days: number) => new Date(NOW + days * 86_400_000).toISOString();
@@ -26,7 +27,10 @@ const person = (o: Partial<ManagedProfile> = {}): ManagedProfile => ({
 const ticket = (o: Record<string, unknown> = {}) =>
   ({ id: "t", betDate: "2026-12-26", variant: 3, publishedAt: at(0), selections: [], ...o }) as never;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  presence.data = null;
+});
 
 describe("what is left to do", () => {
   const quiet = { messages: "none" as const, tickets: [ticket()], health: null };
@@ -63,17 +67,31 @@ describe("what is left to do", () => {
     for (const rule of ALERT_RULES) expect(alertSentence({ id: rule.id, message: "RAW" }), rule.id).not.toBe("RAW");
   });
 
-  const home = (overview: object) =>
+  const home = (overview: object, people = [person({ subscriptionExpiresAt: at(90) })]) =>
     render(
       <AdminHome
         overview={{ loading: false, messages: "none", tickets: [ticket()], health: { alerts: [] } as never, refresh: vi.fn(), ...overview }}
-        profiles={[person({ subscriptionExpiresAt: at(90) })]}
+        profiles={people}
         profilesFailed={false}
         usageSnapshot={null}
         now={NOW}
         onGo={vi.fn()}
       />
     );
+
+  it("counts people: test accounts are left out, visitors without an account are told apart", () => {
+    const people = [person({ subscriptionExpiresAt: at(90) }), person({ userId: "u-2", email: "e2e-bot@footy-predictor.test" })];
+    const figure = (label: string) => screen.getByText(label).parentElement!.textContent;
+    presence.data = { onlineCount: 1, accessesToday: 5, accountsToday: 3, users: [] };
+    home({}, people);
+    expect(figure("Conturi")).toBe("Conturi1");
+    expect(figure("Abonamente active")).toBe("Abonamente active1");
+    expect(figure("Conturi care au intrat azi")).toBe("Conturi care au intrat azi3și 2 vizitatori fără cont");
+    cleanup();
+    presence.data = { onlineCount: 1, accessesToday: 3, accountsToday: 3, users: [] };
+    home({}, people);
+    expect(figure("Conturi care au intrat azi")).toBe("Conturi care au intrat azi3");
+  });
 
   it("says all is well only when everything was read", () => {
     home({});
@@ -82,6 +100,22 @@ describe("what is left to do", () => {
     home({ health: null });
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nu am putut verifica tot");
     expect(screen.getByRole("status").textContent).toContain("starea serviciului");
+  });
+});
+
+describe("the list of accounts", () => {
+  it("hides test accounts until they are looked for, and marks them", () => {
+    render(
+      <AdminUsers
+        profiles={[person(), person({ userId: "u-2", email: "e2e-bot@footy-predictor.test" })]}
+        loading={false} failed={false} onReload={vi.fn()} filter="all" onFilter={vi.fn()}
+        openId={null} onOpen={vi.fn()} selfId="me" now={NOW} onChange={vi.fn()}
+      />
+    );
+    expect(screen.getByRole("button", { name: "Toți (1)" })).toBeTruthy();
+    expect(screen.queryByText("e2e-bot@footy-predictor.test")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Caută după email"), { target: { value: "e2e" } });
+    expect(screen.getByText("Cont de test")).toBeTruthy();
   });
 });
 

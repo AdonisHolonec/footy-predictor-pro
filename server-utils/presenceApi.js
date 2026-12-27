@@ -8,6 +8,7 @@
  *    authenticated identity to deduplicate by.
  *  - Any authenticated user additionally beats presence, and receives the same
  *    two integers. No identifiers of any kind, so there is nothing to leak.
+ *  - The automatic checks' own accounts record nothing: they are not visitors.
  *  - An admin receives `users[]` with a display name, an email and an
  *    online-since time, and ONLY after `assertAdmin` has passed on the server.
  *
@@ -31,6 +32,7 @@ import { assertAdmin, getRequester } from "./authAdmin.js";
 import { checkAnonymousRateLimit } from "./anonymousRateLimit.js";
 import { getSupabaseAdmin } from "./supabaseAdmin.js";
 import { mapUserIdsToEmails } from "./adminUserEmails.js";
+import { isTestAccount } from "./testAccounts.js";
 import { todayCalendarEuropeBucharest } from "./fixtureCalendarDateKey.js";
 
 const PRESENCE_TABLE = "user_presence";
@@ -153,6 +155,17 @@ async function readCounts(supabase, { cutoffIso, today }) {
   };
 }
 
+/** How many of today's visits were accounts; the rest came without one. Admin-only, still no identifiers. */
+async function readAccountsToday(supabase, today) {
+  const { count, error } = await supabase
+    .from(ACCESS_TABLE)
+    .select("visitor_key", { count: "exact", head: true })
+    .eq("access_day", today)
+    .like("visitor_key", "u:%");
+  if (error) throw error;
+  return Math.max(0, Number(count) || 0);
+}
+
 /**
  * The nominal list. Admin-only by construction — the caller must have proved
  * admin BEFORE this runs, because it is the only place identity is assembled.
@@ -230,12 +243,19 @@ export async function handlePresenceApi(req, res, deps = defaultDeps) {
   // counts. A present-but-invalid token is treated as anonymous rather than
   // rejected, so an expired session never blocks the page's activity badge.
   let requesterId = null;
+  let isTest = false;
   if (!wantsAdmin) {
     const requester = await deps.getRequester(req);
-    if (requester.ok) requesterId = String(requester.user.id);
+    if (requester.ok) {
+      requesterId = String(requester.user.id);
+      isTest = isTestAccount(requester.user.email);
+    }
   } else {
     const admin = await deps.getRequester(req);
-    if (admin.ok) requesterId = String(admin.user.id);
+    if (admin.ok) {
+      requesterId = String(admin.user.id);
+      isTest = isTestAccount(admin.user.email);
+    }
   }
 
   const supabase = deps.getSupabaseAdmin();
@@ -280,7 +300,7 @@ export async function handlePresenceApi(req, res, deps = defaultDeps) {
 
       // No identity and no token: nothing can be deduplicated, so nothing is
       // written. Counting it would mean every such request is a new "visitor".
-      if (mayRecord && (requesterId || visitorKey)) {
+      if (mayRecord && !isTest && (requesterId || visitorKey)) {
         const { error } = await supabase.rpc("record_user_presence", {
           p_user_id: requesterId,
           p_access_day: today,
@@ -326,11 +346,15 @@ export async function handlePresenceApi(req, res, deps = defaultDeps) {
       });
     }
 
-    const users = await readOnlineUsers(supabase, deps, cutoffIso);
+    const [users, accountsToday] = await Promise.all([
+      readOnlineUsers(supabase, deps, cutoffIso),
+      readAccountsToday(supabase, today)
+    ]);
     return res.status(200).json({
       ok: true,
       onlineCount: counts.onlineCount,
       accessesToday: counts.accessesToday,
+      accountsToday,
       users
     });
   } catch (error) {

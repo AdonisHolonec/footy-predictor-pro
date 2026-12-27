@@ -59,7 +59,7 @@ function makeRes() {
   };
 }
 
-function makeSupabase({ rpcCalls = [], onlineCount = 2, accessesToday = 74 } = {}) {
+function makeSupabase({ rpcCalls = [], onlineCount = 2, accessesToday = 74, accountsToday = 70 } = {}) {
   return {
     rpc: async (name, args) => {
       rpcCalls.push({ name, args });
@@ -78,6 +78,10 @@ function makeSupabase({ rpcCalls = [], onlineCount = 2, accessesToday = 74 } = {
           return this;
         },
         eq() {
+          return this;
+        },
+        like(_column, pattern) {
+          if (table === "daily_access" && pattern === "u:%") this._count = accountsToday;
           return this;
         },
         in() {
@@ -203,6 +207,7 @@ test("[P5] an admin receives both metrics and the nominal list", async () => {
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.onlineCount, 2);
   assert.equal(res.body.accessesToday, 74);
+  assert.equal(res.body.accountsToday, 70, "accounts are told apart from visitors without one");
   assert.equal(res.body.users.length, 2);
   for (const field of ["displayName", "email", "onlineSince"]) {
     assert.ok(field in res.body.users[0], `admin rows must carry ${field}`);
@@ -515,4 +520,18 @@ test("[P20] presence expires by staleness, so no logout request is needed", () =
   const fresh = Date.parse("2026-01-01T11:59:30.000Z"); // 30s old
   assert.ok(stale < cutoff, "a stale heartbeat falls outside the window");
   assert.ok(fresh >= cutoff, "a recent heartbeat stays inside it");
+});
+
+test("the automatic checks' accounts are never counted, a real one always is", async () => {
+  const beat = async (email) => {
+    const rpcCalls = [];
+    const deps = { ...makeDeps({ rpcCalls }), getRequester: async () => ({ ok: true, user: { id: "u-1", email } }) };
+    const res = makeRes();
+    await handlePresenceApi(req({ method: "POST", headers: { [VISITOR_HEADER]: TOKEN_A } }), res, deps);
+    assert.equal(res.statusCode, 200);
+    return rpcCalls.length;
+  };
+  assert.equal(await beat("e2e-bot@footy-predictor.test"), 0);
+  assert.equal(await beat("ion.test@example.com"), 1);
+  assert.equal(await beat(null), 1);
 });
