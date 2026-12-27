@@ -8,7 +8,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCronHealth, buildNotificationHealth } from "../server-utils/observability/opsSnapshot.js";
+import { buildCronHealth, buildNotificationHealth, currentCronHealth } from "../server-utils/observability/opsSnapshot.js";
 import { buildOpsAlerts } from "../server-utils/observability/healthBundle.js";
 
 const HOUR = 60 * 60 * 1000;
@@ -78,6 +78,19 @@ test("cron health degrades to an empty job set rather than throwing", async () =
   const health = await buildCronHealth(fakeSupabase({}));
   assert.equal(health.ok, true);
   assert.deepEqual(health.jobs, {});
+});
+
+test("a job that has run again since the snapshot no longer reads as failed", async () => {
+  const at = (hoursAgo) => new Date(Date.now() - hoursAgo * HOUR).toISOString();
+  const recorded = {
+    jobs: { historySync: { ok: false, ageMinutes: 60 }, metaLearningRefresh: { ok: false, ageMinutes: 5 } },
+    failingJobs: ["historySync", "metaLearningRefresh"],
+    staleJobs: []
+  };
+  const now = await currentCronHealth(fakeSupabase({ metaRuns: [{ started_at: at(1), ok: true }] }), recorded);
+  // The sync's status could not be read, so its recorded failure stands.
+  assert.deepEqual(now.failingJobs, ["historySync"]);
+  assert.deepEqual(await currentCronHealth({ from: () => { throw new Error("down"); } }, recorded), recorded);
 });
 
 test("notification health summarises dispatch outcomes", async () => {

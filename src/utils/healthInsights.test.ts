@@ -58,11 +58,11 @@ describe("buildEdgeInsight", () => {
     expect(buildEdgeInsight(withEv(-6)).tone).toBe("good");
   });
 
-  it("flags a deeply negative median as confidence outrunning the odds", () => {
+  it("reads a deeply negative median as picks whose odds do not pay for their chance", () => {
     const insight = buildEdgeInsight(withEv(-9));
 
     expect(insight.tone).toBe("watch");
-    expect(insight.verdict).toContain("prea încrezător");
+    expect(insight.verdict).toContain("cotă prea mică");
   });
 
   it("escalates to bad once the median falls past twice the healthy floor", () => {
@@ -338,18 +338,26 @@ describe("buildFreshnessInsight", () => {
     });
   }
 
+  it("says in words what failed, and does not cry wolf over study data", () => {
+    const insight = buildFreshnessInsight(snapshotWith({ failingJobs: ["metaLearningRefresh"], staleJobs: [] }));
+
+    expect(insight.tone).toBe("watch");
+    expect(insight.verdict).toBe("Ultima rulare a dat eroare: datele de studiu ale modelului. Pronosticurile și rezultatele nu sunt afectate.");
+    expect(buildFreshnessInsight(snapshotWith({ failingJobs: ["metaLearningRefresh", "historySync"] })).tone).toBe("bad");
+  });
+
   it("names the failing jobs and warns the other cards are stale", () => {
     const insight = buildFreshnessInsight(snapshotWith({ failingJobs: ["historySync"], staleJobs: [] }));
 
     expect(insight.tone).toBe("bad");
-    expect(insight.verdict).toContain("historySync");
+    expect(insight.verdict).toBe("Ultima rulare a dat eroare: verificarea rezultatelor. Până se rezolvă, celelalte cifre pot fi vechi.");
   });
 
   it("treats jobs that stopped being invoked as bad, not merely stale data", () => {
-    const insight = buildFreshnessInsight(snapshotWith({ failingJobs: [], staleJobs: ["metaLearningRefresh"] }));
+    const insight = buildFreshnessInsight(snapshotWith({ failingJobs: [], staleJobs: ["historySync"] }));
 
     expect(insight.tone).toBe("bad");
-    expect(insight.verdict).toContain("Nu au mai rulat de peste o zi");
+    expect(insight.verdict).toContain("Fără nicio rulare de peste o zi: verificarea rezultatelor");
   });
 
   it("downgrades to watch when only the snapshot itself is old", () => {
