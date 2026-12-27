@@ -147,5 +147,5 @@ test("the schedule points at the mode the cron handles, and stays in the daytime
   const job = JSON.parse(fs.readFileSync("vercel.json", "utf8")).schedules["plan-ended"];
   assert.equal(job.path, "/api/cron/daily-ml?mode=plan-ended");
   assert.match(fs.readFileSync("api/cron/daily-ml.js", "utf8"), /mode === "plan-ended"/);
-  assert.equal(job.schedule, "5 7-18 * * *");
+  assert.equal(job.schedule, "0 7-18 * * *");
 });
