@@ -261,10 +261,10 @@ export default function MatchModal({
             says who plays, so only Close floats over it. */}
         <header
           data-layer="header"
-          className={`sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 px-3 sm:h-16 sm:px-4 ${
+          className={`sticky top-0 z-20 flex shrink-0 items-center gap-2 px-3 sm:px-4 ${
             chances
-              ? "pointer-events-none -mb-14 justify-end sm:-mb-16 [&>*]:pointer-events-auto"
-              : "border-b border-[var(--fp-border)] bg-fp-bg-card/95 backdrop-blur-md"
+              ? "pointer-events-none -mb-14 h-14 justify-end sm:-mb-16 sm:h-16 [&>*]:pointer-events-auto"
+              : "h-16 border-b border-[var(--fp-border)] bg-fp-bg-card/95 backdrop-blur-md"
           }`}
         >
           <h2 id="match-modal-title" className="sr-only">
@@ -274,34 +274,33 @@ export default function MatchModal({
             {statusLabel} · {centreLabel}
           </p>
           {!chances && (
-            <div className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-x-1.5">
-              <span className="w-8 shrink-0"><TeamMark team={match.teams.home} logo={match.logos?.home} /></span>
-              <span className="line-clamp-2 text-sm font-semibold leading-tight text-[var(--fp-text)] sm:text-base" data-slot="home">
+            /* The state has a line of its own: beside the score it left no room for the names. */
+            <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-1 gap-y-1 min-[360px]:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto]">
+              <span className="w-6 shrink-0 max-[359px]:hidden min-[400px]:w-8"><TeamMark team={match.teams.home} logo={match.logos?.home} /></span>
+              <span className="line-clamp-2 break-words text-sm font-semibold leading-tight text-[var(--fp-text)] sm:text-base" data-slot="home">
                 {match.teams.home}
               </span>
-              <span className="flex flex-col items-center px-1 leading-none">
-                <span
-                  data-slot="centre"
-                  className={`font-display text-xl font-extrabold tabular-nums ${
-                    isInPlay ? "text-[var(--fp-live)]" : "text-[var(--fp-text)]"
-                  }`}
-                >
-                  <ChangeBump value={centreLabel}>{centreLabel}</ChangeBump>
-                </span>
-                <span
-                  data-slot="status"
-                  className={`mt-1 flex items-center gap-1 whitespace-nowrap text-sm font-semibold tabular-nums ${
-                    isInPlay ? "text-[var(--fp-live)]" : "text-[var(--fp-text-muted)]"
-                  }`}
-                >
-                  {isInPlay && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--fp-live)] motion-safe:animate-pulse" />}
-                  {statusLabel}
-                </span>
+              <span
+                data-slot="centre"
+                className={`px-1 font-display text-xl font-extrabold leading-none tabular-nums ${
+                  isInPlay ? "text-[var(--fp-live)]" : "text-[var(--fp-text)]"
+                }`}
+              >
+                <ChangeBump value={centreLabel}>{centreLabel}</ChangeBump>
               </span>
-              <span className="line-clamp-2 text-right text-sm font-semibold leading-tight text-[var(--fp-text)] sm:text-base" data-slot="away">
+              <span className="line-clamp-2 break-words text-right text-sm font-semibold leading-tight text-[var(--fp-text)] sm:text-base" data-slot="away">
                 {match.teams.away}
               </span>
-              <span className="w-8 shrink-0"><TeamMark team={match.teams.away} logo={match.logos?.away} /></span>
+              <span className="w-6 shrink-0 max-[359px]:hidden min-[400px]:w-8"><TeamMark team={match.teams.away} logo={match.logos?.away} /></span>
+              <span
+                data-slot="status"
+                className={`col-span-full flex items-center justify-center gap-1 whitespace-nowrap text-sm font-semibold leading-none tabular-nums ${
+                  isInPlay ? "text-[var(--fp-live)]" : "text-[var(--fp-text-muted)]"
+                }`}
+              >
+                {isInPlay && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--fp-live)] motion-safe:animate-pulse" />}
+                {statusLabel}
+              </span>
             </div>
           )}
           <IconButton

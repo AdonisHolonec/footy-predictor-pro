@@ -160,7 +160,7 @@ describe("UX-C · order and defaults", () => {
     renderDetail();
     const h = layer("header")!;
     const tokens = h.className.split(/\s+/);
-    expect(tokens).toContain("h-14"); // fixed 56 px on mobile (sm: 64) — never a min-height that can wrap taller
+    expect(tokens).toContain("h-16"); // fixed 64 px: two-line names and the state under them — never a min-height that can wrap taller
     expect(tokens).not.toContain("flex-wrap");
     expect(tokens.some((c) => /^min-h-/.test(c))).toBe(false);
     expect([...h.querySelectorAll("[data-shirt]")].map((e) => e.getAttribute("data-shirt"))).toEqual(["Arsenal", "Chelsea"]);
