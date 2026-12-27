@@ -6,7 +6,7 @@ import { IMAGE_SIZE, TOKENS, wholePercents } from "../server-utils/publicPages/p
 import { TEAM_KITS } from "../server-utils/teamKits.js";
 import { renderMatch } from "../server-utils/publicPages/publicPageHtml.js";
 import { IMAGE_FONTS } from "../server-utils/publicPages/publicPageImage.js";
-import { MOTION_CSS } from "../server-utils/publicPages/publicPageVisuals.js";
+import { MOTION_CSS, VISUALS_CSS } from "../server-utils/publicPages/publicPageVisuals.js";
 import {
   CANONICAL_ORIGIN, LANGS, PUBLIC_LEAGUES, ROUTES, fixtureIdFromSlug, leaguePath, matchImagePath, matchPath, slugify
 } from "../server-utils/publicPages/publicPagePaths.js";
@@ -346,4 +346,14 @@ test("the sentence about the market agrees with the rounded numbers in the table
   );
   assert.match(body, /Cea mai mare diferență: dăm [^<]* 3 puncte/);
   assert.ok(!body.includes("sub 3 puncte"));
+});
+
+test("a shirt states its width: Safari draws an unsized one as wide as the page", () => {
+  const rule = VISUALS_CSS.match(/^\.shirt\{([^}]*)\}/m)[1];
+  assert.match(rule, /(^|;)width:100%/);
+});
+
+test("team names wrap inside the line instead of being cut at its edge", () => {
+  assert.doesNotMatch(VISUALS_CSS.match(/^\.teams\{([^}]*)\}/m)[1], /overflow:hidden/);
+  assert.match(VISUALS_CSS, /\.teams span\{min-width:0;overflow-wrap:break-word\}/);
 });

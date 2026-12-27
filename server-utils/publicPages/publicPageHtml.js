@@ -27,7 +27,7 @@ const CSS = `
 @font-face{font-family:"Bricolage Grotesque";font-display:swap;font-weight:200 800;font-stretch:75% 100%;src:url(/fonts/bricolage-grotesque-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
 :root{${Object.entries(TOKENS).map(([k, v]) => `${k}:${v}`).join(";")}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--fp-bg);color:var(--fp-text);font:400 1rem/1.55 ${FONT};-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--fp-bg);color:var(--fp-text);font:400 1rem/1.55 ${FONT};-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-wrap:break-word}
 .wrap{max-width:44rem;margin:0 auto;padding:0 16px}
 a{color:var(--fp-accent-text);text-underline-offset:3px}
 :focus-visible{outline:2px solid var(--fp-accent);outline-offset:3px;border-radius:4px}
@@ -39,8 +39,8 @@ a{color:var(--fp-accent-text);text-underline-offset:3px}
 .top a,.foot nav a,.crumb a{display:inline-flex;align-items:center;min-height:44px}
 .brand{font-weight:800;text-decoration:none;letter-spacing:-.01em}
 .top nav{display:flex;flex-wrap:wrap;gap:0 16px;font-size:.9375rem}
-.days{display:flex;justify-content:space-between;gap:16px}
-.days a{display:inline-flex;align-items:center;min-height:44px}
+.days{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin:16px 0}
+.days a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--fp-border);border-radius:999px;background:var(--fp-bg-card);font-weight:600;font-size:.9375rem;text-decoration:none}
 .crumb{color:var(--fp-text-muted);font-size:.875rem;margin-top:8px}
 h1{font-size:clamp(1.75rem,6vw,2.5rem);line-height:1.1;letter-spacing:-.015em;margin:4px 0 8px;text-wrap:balance}
 .pair{margin-top:16px}
@@ -58,7 +58,7 @@ section{background:var(--fp-bg-card);border:1px solid var(--fp-border);border-ra
 section>:last-child{margin-bottom:0!important}
 table{width:100%;border-collapse:collapse}
 th{font-weight:500;text-align:left}
-thead th{font-size:.8125rem;color:var(--fp-text-muted);padding:0 0 4px}
+thead th{font-size:.875rem;color:var(--fp-text-muted);padding:0 0 4px}
 .r{text-align:right;white-space:nowrap}
 .odds tbody th,.odds tbody td{padding:12px 0 0;font-size:1.0625rem}
 .odds .ours{font-weight:600}
@@ -68,7 +68,7 @@ thead th{font-size:.8125rem;color:var(--fp-text-muted);padding:0 0 4px}
 .track{position:relative;height:10px;border-radius:5px;background:var(--fp-bg-muted)}
 .fill{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--fp-accent)}
 .mark{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--fp-text);border-radius:2px;box-shadow:0 0 0 1.5px var(--fp-bg-card)}
-.key{display:flex;flex-wrap:wrap;gap:4px 20px;margin:16px 0 12px;font-size:.8125rem;color:var(--fp-text-muted)}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;margin:16px 0 12px;font-size:.875rem;color:var(--fp-text-muted)}
 .key span::before{content:"";display:inline-block;margin-right:8px;vertical-align:-1px}
 .key .k1::before{width:18px;height:10px;border-radius:5px;background:var(--fp-accent)}
 .key .k2::before{width:3px;height:16px;border-radius:2px;background:var(--fp-text);vertical-align:-3px}
@@ -76,7 +76,7 @@ thead th{font-size:.8125rem;color:var(--fp-text-muted);padding:0 0 4px}
 .loss{color:var(--fp-danger);font-weight:700}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--fp-accent-text);color:#fff;font-weight:700;text-decoration:none}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:16px;margin:0 0 16px}
-.facts dt{font-size:.8125rem;color:var(--fp-text-muted)}
+.facts dt{font-size:.875rem;color:var(--fp-text-muted)}
 .facts dd{margin:0;font-size:1.5rem;font-weight:600}
 .form{display:grid;grid-template-columns:1fr auto;gap:12px 16px;margin:0}
 .form dt{font-weight:500}
