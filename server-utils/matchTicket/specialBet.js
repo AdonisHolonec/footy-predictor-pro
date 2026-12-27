@@ -22,6 +22,7 @@ import {
 } from "./marketPicks.js";
 import { formatLineLabel } from "../marketIdentity.js";
 import { pickFamily } from "../pickWords.js";
+import { MIN_DISPLAY_ODDS } from "../predictionDisplayGate.js";
 
 /**
  * Prefer the highest-probability goals O/U that also has a real book quote.
@@ -136,6 +137,44 @@ function gradeGgOutcome(row, pick) {
 }
 
 /**
+ * Matches from this kickoff on never combine picks that depend on each other. Earlier ones
+ * keep the ticket people saw: a rule must not rewrite a ticket after its match was played.
+ */
+export const INDEPENDENT_LEGS_FROM = Date.parse("2026-12-29T00:00:00+02:00");
+
+/** Picks settled by the same thing. Both teams scoring already means over 1.5 goals; a win already means no defeat. */
+const GROUP = { GOALS: "GOALS", BTTS: "GOALS", "1X2": "RESULT", DOUBLE_CHANCE: "RESULT", CORRECT_SCORE: "RESULT" };
+
+function groupOf(family, independent) {
+  return independent ? (GROUP[family] ?? family) : family;
+}
+
+/** The likeliest pick on the result at odds we would show, from the book's own prices; null when there is none. */
+function deriveResultPick(row) {
+  const { probs, odds } = row;
+  const dc = row.marketOdds?.doubleChance;
+  return (
+    [
+      { pick: "1X", probability: Number(probs?.pDC1X), odd: Number(dc?.homeDraw) },
+      { pick: "12", probability: Number(probs?.pDC12), odd: Number(dc?.homeAway) },
+      { pick: "X2", probability: Number(probs?.pDCX2), odd: Number(dc?.drawAway) },
+      { pick: "1", probability: Number(probs?.p1), odd: Number(odds?.home) },
+      { pick: "2", probability: Number(probs?.p2), odd: Number(odds?.away) }
+    ]
+      .filter((c) => c.probability >= 50 && c.odd >= MIN_DISPLAY_ODDS)
+      .sort((a, b) => b.probability - a.probability)[0] ?? null
+  );
+}
+
+function gradeResult(row, pick) {
+  if (!isFinalMatchStatus(row.status)) return null;
+  if (row.score?.home == null || row.score?.away == null) return "pending";
+  const diff = Number(row.score.home) - Number(row.score.away);
+  if (!Number.isFinite(diff)) return "pending";
+  return pick.includes(diff > 0 ? "1" : diff < 0 ? "2" : "X") ? "win" : "loss";
+}
+
+/**
  * All special-bet candidates with bookmaker odds, sorted by probability (desc).
  */
 export function listSpecialBetCandidates(row, labels, stored, marketResults) {
@@ -163,6 +202,9 @@ export function listSpecialBetCandidates(row, labels, stored, marketResults) {
   const ggPick = Number.isFinite(pGG) ? (pGG >= 50 ? "GG" : "NGG") : null;
   const ggProbability = ggPick === "GG" ? pGG : ggPick === "NGG" ? 100 - pGG : 0;
   const cardsPick = deriveCardsPick(row);
+  const kickoff = Date.parse(row.kickoff);
+  const independent = !Number.isFinite(kickoff) || kickoff >= INDEPENDENT_LEGS_FROM;
+  const resultPick = independent ? deriveResultPick(row) : null;
 
   const enrichedRow = {
     ...row,
@@ -275,13 +317,23 @@ export function listSpecialBetCandidates(row, labels, stored, marketResults) {
       odd: cardsPick
         ? Number(matchingMarketOdd(row.marketOdds?.cards, cardsPick.side, cardsPick.line) ?? NaN)
         : NaN,
-      outcome: null,
+      outcome: gradeLeg("cards", cardsPick),
       family: "CARDS"
+    },
+    {
+      id: "result",
+      label: labels.result,
+      pick: resultPick?.pick || "",
+      probability: resultPick?.probability || 0,
+      odd: resultPick?.odd ?? NaN,
+      outcome: resultPick ? gradeResult(enrichedRow, resultPick.pick) : null,
+      family: pickFamily(resultPick?.pick)
     }
   ];
 
   return pool
     .filter((x) => x.pick && Number.isFinite(x.probability) && x.probability > 0 && hasValidOdd(x.odd))
+    .map((x) => ({ ...x, group: groupOf(x.family, independent) }))
     .sort(compareSpecialBetCandidates);
 }
 
@@ -296,7 +348,8 @@ const LEG_ID_TIEBREAK = {
   corners: 3,
   shots: 4,
   ht: 5,
-  cards: 6
+  cards: 6,
+  result: 7
 };
 
 function compareSpecialBetCandidates(a, b) {
@@ -307,61 +360,33 @@ function compareSpecialBetCandidates(a, b) {
 
 /**
  * Selects `legCount` base legs plus up to `MAX_EXTRA_STRONG_LEGS` extra legs with
- * probability ≥ SPECIAL_BET_STRONG_SIGNAL — greedily, by market family diversity.
+ * probability ≥ SPECIAL_BET_STRONG_SIGNAL: the likeliest first, one per `group`.
  *
- * Pipeline (Phase 1):
- *   1. Re-sort by Recommendation Score desc (defensive — listSpecialBetCandidates
- *      already sorts; this guarantees callers cannot bypass determinism).
- *   2. Take the highest-scoring remaining candidate.
- *   3. Mark its MarketFamilyKey as used and skip every other same-family candidate.
- *   4. Repeat until `legCount`, then optionally append premium extras (≥85%).
- *
- * Same-family pairs that are impossible after this pass include two Corners
- * lines, Goals + HT Goals, duplicated BTTS/Cards/1X2/Double Chance, etc.
- * 1X2 and Double Chance remain DISTINCT families in Phase 1 (Home Win + 1X is
- * Phase 2 correlation, not same-family diversity).
+ * The total odds multiply the legs, which is only a fair figure when they do not depend
+ * on each other; `group` (see groupOf) is what keeps dependent ones apart.
  *
  * Deterministic — no randomness; score ties break via LEG_ID_TIEBREAK.
- *
- * ---------------------------------------------------------------------------
- * Phase 2 — Correlation Matrix (DO NOT IMPLEMENT HERE)
- * ---------------------------------------------------------------------------
- * After family diversity, optionally reject cross-family pairs that are still
- * strongly dependent, e.g.:
- *   - 1X2 Home Win + Double Chance 1X
- *   - Over 2.5 Goals + BTTS Yes
- *   - Under 2.5 Goals + BTTS No
- *   - Goals total + Team Goals (when that slot exists)
- *
- * Integration without touching PredictorV3 / recommendation engine / odds:
- *   - Keep listSpecialBetCandidates() and MarketFamilyKey as-is.
- *   - Add a pure `areStronglyCorrelated(a, b): boolean` table in this module
- *     (or a sibling `specialBetCorrelation.ts`) keyed by family + pick shape.
- *   - Inside pickSpecialBetLegs, after the family check, also skip a candidate
- *     when it correlates with any already-selected leg.
- *   - UI continues to only render pickSpecialBetLegs output — no component
- *     filtering. Probabilities / confidence / odds stay read-only inputs.
  */
 export function pickSpecialBetLegs(candidates, legCount) {
   const ranked = [...candidates].sort(compareSpecialBetCandidates);
-  const usedFamilies = new Set();
+  const usedGroups = new Set();
 
   const base = [];
   for (const candidate of ranked) {
     if (base.length >= legCount) break;
-    if (usedFamilies.has(candidate.family)) continue;
+    if (usedGroups.has(candidate.group ?? candidate.family)) continue;
     base.push(candidate);
-    usedFamilies.add(candidate.family);
+    usedGroups.add(candidate.group ?? candidate.family);
   }
 
   const usedIds = new Set(base.map((l) => l.id));
   const extras = [];
   for (const candidate of ranked) {
     if (extras.length >= MAX_EXTRA_STRONG_LEGS) break;
-    if (usedIds.has(candidate.id) || usedFamilies.has(candidate.family)) continue;
+    if (usedIds.has(candidate.id) || usedGroups.has(candidate.group ?? candidate.family)) continue;
     if (candidate.probability < SPECIAL_BET_STRONG_SIGNAL) continue;
     extras.push(candidate);
-    usedFamilies.add(candidate.family);
+    usedGroups.add(candidate.group ?? candidate.family);
   }
 
   return [...base, ...extras];
