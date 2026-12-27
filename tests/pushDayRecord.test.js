@@ -55,7 +55,7 @@ function harness(rows, { fail = false } = {}) {
   };
 }
 
-test("a day above the bar is told at 10:00, once, with its share and its counts", async () => {
+test("a day above the bar is told at 10:00, once, with its share and what was won", async () => {
   const h = harness(day(10, 5)); // 35 of 40
   assert.equal((await runDayRecordSafely(h.deps)).told, true);
   assert.equal((await runDayRecordSafely({ ...h.deps, now: TEN + 3_600_000 })).told, false);
@@ -63,7 +63,7 @@ test("a day above the bar is told at 10:00, once, with its share and its counts"
     {
       to: "https://push/1",
       title: "Ieri: 87.5% predicții câștigate",
-      body: "Am ales inspirat duminică, 27 decembrie. Predicții câștigate: 35 din 40, în toate ligile.",
+      body: "Am ales inspirat duminică, 27 decembrie: 35 de predicții câștigate în toate ligile. Vezi detaliile în Statistici.",
       url: "/workspace/performance",
       tag: "day-record"
     }

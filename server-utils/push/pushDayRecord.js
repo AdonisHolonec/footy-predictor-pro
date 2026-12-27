@@ -13,6 +13,7 @@ import { aggregateCardMarketStats } from "../cardMarketSettlement.js";
 import { calendarDateKeyEuropeBucharest } from "../fixtureCalendarDateKey.js";
 import { passesMinDisplayOdds } from "../predictionDisplayGate.js";
 import { AGGREGATE_STATS_SELECT, rehydrateAggregateRow } from "../predictionsHistory.js";
+import { roCount } from "../publicPages/publicPageText.js";
 import { TERMINAL_NON_FINAL_STATUSES } from "../unsettledVerdict.js";
 import { read } from "./pushRecipients.js";
 import { broadcastPush } from "./pushTicketEvents.js";
@@ -46,14 +47,15 @@ export function dayRecord(rows, day) {
   return { day, wins, settled, winRate };
 }
 
-export function buildDayRecordPayload({ day, wins, settled, winRate }) {
+/** The won predictions only; the full count is one tap away, in Statistics. */
+export function buildDayRecordPayload({ day, wins, winRate }) {
   const date = new Intl.DateTimeFormat("ro-RO", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(
     new Date(`${day}T12:00:00Z`)
   );
   return {
     // Rounded down: 82.96 must not read as a rounder number than the day earned.
     title: `Ieri: ${(Math.floor(winRate * 10) / 10).toFixed(1)}% predicții câștigate`,
-    body: `Am ales inspirat ${date}. Predicții câștigate: ${wins} din ${settled}, în toate ligile.`,
+    body: `Am ales inspirat ${date}: ${roCount(wins, "predicție câștigată", "predicții câștigate")} în toate ligile. Vezi detaliile în Statistici.`,
     url: "/workspace/performance",
     tag: "day-record"
   };
