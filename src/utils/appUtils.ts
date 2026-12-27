@@ -1,5 +1,6 @@
 import { TERMINAL_NON_FINAL_STATUSES } from "../../server-utils/unsettledVerdict.js";
 import { useEffect, useRef, useState } from "react";
+import { isNewerPrediction } from "./stalePredictions";
 import type { HistoryEntry, PredictionRow } from "../types";
 
 export function normalizeSelectedDates(dates: string[]): string[] {
@@ -39,6 +40,13 @@ export function kickoffLocalDateKey(kickoff?: string | null): string {
   }).format(d);
 }
 
+function mergeRecommended(prev: PredictionRow, row: PredictionRow): PredictionRow["recommended"] {
+  // A recalculated prediction brings its own pick, whole: no field of the old one may stay beside it.
+  if (row.recommended?.pick && isNewerPrediction(row, prev)) return row.recommended;
+  if (!prev.recommended && !row.recommended) return row.recommended;
+  return { pick: "", confidence: 0, ...prev.recommended, ...row.recommended } as PredictionRow["recommended"];
+}
+
 /** Merge prediction rows by fixture id — never drop prior dates when a new batch arrives. */
 export function mergePredictionRows(existing: PredictionRow[], incoming: PredictionRow[]): PredictionRow[] {
   const map = new Map<number, PredictionRow>();
@@ -62,15 +70,7 @@ export function mergePredictionRows(existing: PredictionRow[], incoming: Predict
         prev.probs || row.probs
           ? ({ ...(prev.probs || {}), ...(row.probs || {}) } as PredictionRow["probs"])
           : row.probs,
-      recommended:
-        prev.recommended || row.recommended
-          ? ({
-              pick: "",
-              confidence: 0,
-              ...(prev.recommended || {}),
-              ...(row.recommended || {})
-            } as PredictionRow["recommended"])
-          : row.recommended,
+      recommended: mergeRecommended(prev, row),
       marketOdds:
         prev.marketOdds || row.marketOdds
           ? ({ ...(prev.marketOdds || {}), ...(row.marketOdds || {}) } as PredictionRow["marketOdds"])
