@@ -74,7 +74,7 @@ export function matchSuccess(entry) {
 export function buildMatchSuccessPayload(s) {
   const pick = pickWords(s.recommended, s.teams, pickSayer("ro"));
   return {
-    title: `Am nimerit: ${s.teams.home} – ${s.teams.away} ${s.score.home}–${s.score.away}`,
+    title: `Am ales inspirat: ${s.teams.home} – ${s.teams.away} ${s.score.home}–${s.score.away}`,
     body: `A ieșit „${pick}”, la cota ${s.odd.toFixed(2)}, și toate cele ${s.legs} selecții din biletul meciului. Pronosticuri corecte: ${s.won} din ${s.settled}.`,
     url: `/workspace/today?match=${s.fixtureId}`,
     tag: "match-success"

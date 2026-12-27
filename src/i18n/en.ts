@@ -166,7 +166,7 @@ export const en: Dict = {
     sinceLost: "{n} lost",
     sinceViewResults: "View results",
     sinceDismiss: "Hide summary",
-    successTitle: "We got it right: {match}\u00a0{score}",
+    successTitle: "An inspired pick: {match}\u00a0{score}",
     successBody: "“{pick}” came in at odds of {odd}, and so did all {legs} picks on the match ticket.",
     successCount: "Correct picks: {won} of {settled}",
     billingSuccess: "Payment successful. Your subscription activates in a few seconds.",
@@ -835,12 +835,12 @@ export const en: Dict = {
     },
     push: {
       title: "Push notifications",
-      description: "Get new tickets, winning tickets, matches we got right, changes to your plan and when it ends and, up to 3 times a day, the high-confidence matches from your favourite leagues on this device.",
+      description: "Get new tickets, winning tickets, matches where we picked well, changes to your plan and when it ends and, up to 3 times a day, the high-confidence matches from your favourite leagues on this device.",
       prompt: {
         title: "Turn on notifications",
         intro: "Be the first to know, straight on your phone, without opening the app:",
         benefitTickets: "New ticket published: know the moment a ticket goes live.",
-        benefitWins: "Wins: see when a ticket lands or when we got a match right.",
+        benefitWins: "Wins: see when a ticket lands or when we picked a match well.",
         benefitDigest: "High-confidence matches: a digest up to 3 times a day from your favourite leagues.",
         footnote: "You can turn them off any time in Notifications, in the account menu.",
         enable: "Turn on notifications",
