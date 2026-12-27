@@ -66,6 +66,11 @@ describe("match insights", () => {
     expect(i).toEqual({});
   });
 
+  it("trusts 14 shots for one team once the estimate has a competition average", () => {
+    const shotsTotal = market(29.5, { o18_5: 98, o24_5: 82 }, { lambdaHome: 15.5, lambdaAway: 14, leagueBaseline: 27.9 });
+    expect(byKey(row({ probs: { shotsTotal } })).shots.estimates[0].pct).toBe(82);
+  });
+
   it("still speaks for a match saved before the season facts existed", () => {
     expect(Object.keys(byKey(row({ matchStats: undefined })))).toEqual(["goals", "corners", "firstHalf", "shots"]);
   });

@@ -213,7 +213,8 @@ export async function run(context) {
       sampleAway: shotsLambdas.sampleAway,
       usedFallback: shotsLambdas.usedFallback,
       fallbackReason: shotsLambdas.fallbackReason ?? null,
-      liveRollingApplied
+      liveRollingApplied,
+      leagueBaseline: leagueParams.shotsAvgTotal
     };
 
     // === PIAŢĂ CARTONAŞE (Poisson pe λ C1b, unitate cardsTotal = galbene + roşii) ===

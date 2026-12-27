@@ -16,7 +16,7 @@
     "confidenceMultiplier": 0.88,
     "stakeCap": 1.9,
     "sotAvgTotal": 8.6,
-    "shotsAvgTotal": 23.0
+    "shotsAvgTotal": 28.0
   },
   "leagues": {
     "39": {
@@ -33,7 +33,8 @@
       "blendWeight": 0.65,
       "confidenceMultiplier": 1.0,
       "stakeCap": 3.0,
-      "sotAvgTotal": 8.9
+      "sotAvgTotal": 8.9,
+      "shotsAvgTotal": 27.9
     },
     "140": {
       "key": "la_liga",
@@ -49,7 +50,8 @@
       "blendWeight": 0.65,
       "confidenceMultiplier": 0.98,
       "stakeCap": 2.8,
-      "sotAvgTotal": 8.3
+      "sotAvgTotal": 8.3,
+      "shotsAvgTotal": 27.9
     },
     "135": {
       "key": "serie_a",
@@ -65,7 +67,8 @@
       "blendWeight": 0.63,
       "confidenceMultiplier": 0.97,
       "stakeCap": 2.7,
-      "sotAvgTotal": 8.6
+      "sotAvgTotal": 8.6,
+      "shotsAvgTotal": 29.1
     },
     "78": {
       "key": "bundesliga",
@@ -81,7 +84,8 @@
       "blendWeight": 0.62,
       "confidenceMultiplier": 0.95,
       "stakeCap": 2.5,
-      "sotAvgTotal": 9.2
+      "sotAvgTotal": 9.2,
+      "shotsAvgTotal": 30.8
     },
     "61": {
       "key": "ligue_1",
@@ -97,7 +101,8 @@
       "blendWeight": 0.63,
       "confidenceMultiplier": 0.95,
       "stakeCap": 2.5,
-      "sotAvgTotal": 8.6
+      "sotAvgTotal": 8.6,
+      "shotsAvgTotal": 27.2
     },
     "283": {
       "key": "romania_superliga",
@@ -113,7 +118,8 @@
       "blendWeight": 0.55,
       "confidenceMultiplier": 0.90,
       "stakeCap": 2.0,
-      "sotAvgTotal": 8.0
+      "sotAvgTotal": 8.0,
+      "shotsAvgTotal": 29.0
     },
     "253": {
       "key": "mls",
@@ -129,7 +135,8 @@
       "blendWeight": 0.58,
       "confidenceMultiplier": 0.92,
       "stakeCap": 2.2,
-      "sotAvgTotal": 8.7
+      "sotAvgTotal": 8.7,
+      "shotsAvgTotal": 27.5
     },
     "2": {
       "key": "champions_league",
@@ -145,7 +152,8 @@
       "blendWeight": 0.50,
       "confidenceMultiplier": 0.93,
       "stakeCap": 2.2,
-      "sotAvgTotal": 8.8
+      "sotAvgTotal": 8.8,
+      "shotsAvgTotal": 28.8
     },
     "848": {
       "key": "conference_league",
@@ -161,7 +169,8 @@
       "blendWeight": 0.55,
       "confidenceMultiplier": 0.91,
       "stakeCap": 2.1,
-      "sotAvgTotal": 8.9
+      "sotAvgTotal": 8.9,
+      "shotsAvgTotal": 28.2
     },
     "3": {
       "key": "europa_league",
@@ -193,7 +202,8 @@
       "blendWeight": 0.60,
       "confidenceMultiplier": 0.92,
       "stakeCap": 2.3,
-      "sotAvgTotal": 9.4
+      "sotAvgTotal": 9.4,
+      "shotsAvgTotal": 29.4
     }
   }
 }

@@ -593,6 +593,17 @@ test("deriveMarketLambdas: echipa cu atac superior produce λ home mai mare", ()
   assert.equal(r.usedFallback, false);
 });
 
+test("deriveMarketLambdas: total shots keep half the team effect and are not cut at 14", () => {
+  const team = (f, a) => ({ shots_total_for_avg: f, shots_total_against_avg: a, corners_for_avg: 12, corners_against_avg: 12, samples_by_market: { shots_total: 10, corners: 10 } });
+  const run = (home, away, marketKey = "shots_total", baseAvgTotal = 28) => {
+    const r = deriveMarketLambdas({ rollingHome: home, rollingAway: away, baseAvgTotal, marketKey, homeAdv: 1, awayAdv: 1 });
+    return [r.lambdaHome, r.lambdaAway];
+  };
+  assert.deepEqual(run(team(14, 14), team(14, 14)), [14, 14], "two average teams give the league average");
+  assert.deepEqual(run(team(21, 14), team(14, 14)), [17.5, 14], "half of a 50% stronger attack");
+  assert.deepEqual(run(team(14, 14), team(14, 14), "corners", 10), [14, 14], "corners keep their ceiling");
+});
+
 test("deriveMarketLambdas fallback când lipseşte rolling", () => {
   const r = deriveMarketLambdas({
     rollingHome: null,

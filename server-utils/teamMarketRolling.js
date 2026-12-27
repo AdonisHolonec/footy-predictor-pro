@@ -441,6 +441,16 @@ export function invalidateTeamMarketRollingCache() {
 
 // -------------------- λ derivation --------------------
 
+/** The product of the two teams' rates, whole, up to 14 per team: 15+ corners for one side is a freak match. */
+const DEFAULT_SHAPE = Object.freeze({ teamWeight: 1, ceiling: 14 });
+/**
+ * Total shots: ten matches say less about a team than their average suggests, so half of
+ * the distance from the competition's average is kept. 14 is an ordinary number of shots
+ * for one team, so the corners' ceiling cannot apply. Measured on 17,894 public matches:
+ * docs/audits/SHOTS-001-total-shots-estimate.md
+ */
+const MARKET_SHAPE = Object.freeze({ shots_total: Object.freeze({ teamWeight: 0.5, ceiling: 30 }) });
+
 /**
  * Dixon-Coles multiplicativ pentru cornere / şuturi la poartă.
  * baseAvgTotal = cornersAvgTotal sau sotAvgTotal (per MECI, nu per echipă).
@@ -518,12 +528,11 @@ export function deriveMarketLambdas({
   const aAtk = hasAway ? atkA : baseSide;
   const hDef = hasHome ? defH : baseSide;
 
-  const lambdaHome = clampNonNeg(
-    baseSide * (hAtk / baseSide) * (aDef / baseSide) * Math.pow(homeAdv, 0.5)
-  );
-  const lambdaAway = clampNonNeg(
-    baseSide * (aAtk / baseSide) * (hDef / baseSide) * Math.pow(awayAdv, 0.5)
-  );
+  const { teamWeight, ceiling } = MARKET_SHAPE[resolvedKey] ?? DEFAULT_SHAPE;
+  const side = (atk, def, venue) =>
+    clampNonNeg(baseSide * (1 + teamWeight * ((atk / baseSide) * (def / baseSide) - 1)) * Math.pow(venue, 0.5), ceiling);
+  const lambdaHome = side(hAtk, aDef, homeAdv);
+  const lambdaAway = side(aAtk, hDef, awayAdv);
 
   // Safety net: fallback-ul complet produce λTotal ≈ baseAvgTotal, deci un λTotal sub
   // baseSide (= jumătate din baseline-ul propriu al ligii) nu poate proveni decât din
@@ -543,11 +552,10 @@ export function deriveMarketLambdas({
   };
 }
 
-function clampNonNeg(n) {
+function clampNonNeg(n, ceiling) {
   const v = Number(n);
   if (!Number.isFinite(v)) return 0.1;
-  // cap realist: un meci cu 15+ cornere la o singură echipă e extrem de rar; totuşi lăsăm până la ~14
-  return Math.max(0.1, Math.min(14, v));
+  return Math.max(0.1, Math.min(ceiling, v));
 }
 
 // re-export clampLambda pentru convenţie (nu e folosit aici dar util pentru testare)
