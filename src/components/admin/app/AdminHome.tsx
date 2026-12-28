@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Button, Card, SectionHeader, Skeleton } from "../../../design-system";
 import type { ManagedProfile } from "../../../hooks/useAuth";
+import { useSignupOffer } from "../../../hooks/useSignupOffer";
 import { useAdminPresence } from "../../../hooks/useAdminPresence";
 import { isTestAccount } from "../../../../server-utils/testAccounts.js";
 import type { UsageSnapshot } from "../../../types/index";
@@ -161,6 +162,7 @@ type Props = {
 export default function AdminHome({ overview, profiles: allProfiles, profilesFailed, usageSnapshot, now, onGo }: Props) {
   const profiles = allProfiles.filter((p) => !isTestAccount(p.email));
   const { data: presence } = useAdminPresence(true);
+  const offer = useSignupOffer();
   const tasks = buildTasks(overview, profiles, now);
   const unread = [
     overview.messages === null && "mesajele",
@@ -234,6 +236,13 @@ export default function AdminHome({ overview, profiles: allProfiles, profilesFai
             />
             <Figure value={profiles.length || "—"} label="Conturi" />
             <Figure value={profiles.length ? paying : "—"} label="Abonamente active" />
+            {offer && (
+              <Figure
+                value={`${offer.places - offer.left} din ${offer.places}`}
+                label={`Conturi noi cu ${offer.days} zile Ultra`}
+                note={offer.open ? undefined : "Oferta s-a încheiat"}
+              />
+            )}
           </dl>
           {presence?.users.length ? (
             <p className="mt-4 break-words text-sm text-[var(--fp-text-muted)]">

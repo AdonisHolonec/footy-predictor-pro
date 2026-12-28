@@ -69,7 +69,10 @@ export default function MatchPitch({ match, size = "card" }: Props) {
                 />
               )}
               {(size !== "card" || side === "draw") && (
-                <span className="line-clamp-2 max-w-full text-center text-sm font-bold leading-tight [overflow-wrap:anywhere]">{name[side]}</span>
+                /* Condensed in the narrow zones, so "Brentford" stays in one piece. */
+                <span className={`line-clamp-2 max-w-full text-center text-sm font-bold leading-tight [overflow-wrap:anywhere] ${side === top ? "" : "font-display [font-stretch:75%]"}`}>
+                  {name[side]}
+                </span>
               )}
             </span>
           </div>

@@ -13,6 +13,8 @@ import {
   readPendingReferral
 } from "../utils/referralLink";
 import { usePublicRecommendedRecord } from "../hooks/usePublicRecommendedRecord";
+import { useSignupOffer } from "../hooks/useSignupOffer";
+import { countOf } from "../utils/countWords";
 import { fmtPct } from "../utils/trackRecordFormat";
 
 export default function Login() {
@@ -36,6 +38,7 @@ export default function Login() {
   const [message, setMessage] = useState("");
   const [localError, setLocalError] = useState("");
   const record = usePublicRecommendedRecord();
+  const offer = useSignupOffer();
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   /*
     THE OPTIONAL REFERRAL CODE, for a friend who sent the code rather than the
@@ -247,6 +250,20 @@ export default function Login() {
                   {mode === "reset" && t("auth.reset")}
                 </h1>
                 <p className="mt-1 text-sm text-[var(--fp-text-muted)]">{t("auth.continue")}</p>
+
+                {/* Said here even when it is over: a printed flyer keeps promising it. */}
+                {mode === "signup" && offer && (offer.open || offer.left === 0) && (
+                  <div data-testid="signup-offer" className="mt-4 rounded-[var(--fp-radius-sm)] bg-[var(--fp-accent-muted)] px-4 py-3 text-base leading-snug text-[var(--fp-text)]">
+                    {offer.open ? (
+                      <>
+                        <p className="font-bold">{t("landing.offerSignup", { days: offer.days })}</p>
+                        <p className="mt-0.5">{t("landing.offerSignupBody", { left: countOf(offer.left, "places", t) })}</p>
+                      </>
+                    ) : (
+                      <p>{t("landing.offerFull", { places: offer.places })}</p>
+                    )}
+                  </div>
+                )}
 
                 <form onSubmit={(event) => void onSubmit(event)} className="mt-5 space-y-3">
                   <label className="block text-sm font-semibold text-[var(--fp-text)]">

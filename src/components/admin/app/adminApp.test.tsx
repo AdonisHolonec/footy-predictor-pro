@@ -93,6 +93,19 @@ describe("what is left to do", () => {
     expect(figure("Conturi care au intrat azi")).toBe("Conturi care au intrat azi3");
   });
 
+  it("shows how many places of the sign-up offer are taken, and when it is over", async () => {
+    const offer = (left: number) =>
+      vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ ok: true, offer: { days: 14, places: 50, left, open: left > 0 } }) })));
+    offer(47);
+    home({});
+    expect((await screen.findByText("Conturi noi cu 14 zile Ultra")).parentElement!.textContent).toBe("Conturi noi cu 14 zile Ultra3 din 50");
+    cleanup();
+    offer(0);
+    home({});
+    expect((await screen.findByText("Oferta s-a încheiat")).parentElement!.textContent).toContain("50 din 50");
+    vi.unstubAllGlobals();
+  });
+
   it("says all is well only when everything was read", () => {
     home({});
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Totul merge bine");
