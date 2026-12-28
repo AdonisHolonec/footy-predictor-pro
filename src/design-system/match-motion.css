@@ -31,6 +31,29 @@
   animation: fp-bump var(--fp-dur-scene) var(--fp-ease-out);
 }
 
+/* A card whose time is up closes the gap it leaves instead of vanishing under a finger. */
+.fp-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--fp-dur-scene) var(--fp-ease-emphasized),
+    margin var(--fp-dur-scene) var(--fp-ease-emphasized),
+    opacity var(--fp-dur-scene) var(--fp-ease-out);
+}
+
+.fp-fold[data-folding] {
+  grid-template-rows: 0fr;
+  /* The gap above it goes too, so nothing jumps when it is removed. */
+  margin-top: 0 !important;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The time a card has left. Under reduced motion the ring is simply empty. */
+.fp-time-left {
+  animation: fp-time-left var(--fp-dur-dwell) linear forwards;
+}
+
 /* A scene further down or to the side waits until it is on screen (useSeen). */
 .fp-scene[data-seen="false"] * {
   animation-play-state: paused;
@@ -38,6 +61,10 @@
 
 @keyframes fp-zone-open {
   from { flex-grow: 33.3; }
+}
+
+@keyframes fp-time-left {
+  to { stroke-dashoffset: 100; }
 }
 
 @keyframes fp-rise {
