@@ -169,6 +169,23 @@
     --tw-gradient-to: var(--fp-bg-muted) !important;
   }
 
+  /*
+    A finger moves the page up and down, never sideways. Nothing is wider than the
+    screen (mobileShellAnchor.spec.ts), yet a phone may still let the whole page be
+    pulled left and right and spring back. Rows that do scroll sideways are scrollers
+    of their own, which starts the rule afresh inside them. It is lifted while the
+    user is zoomed in (pageZoom.ts): then sideways is how the rest is read.
+    `overflow-x: hidden` is not used on purpose: it would hide a real overflow.
+  */
+  html {
+    overscroll-behavior-x: none;
+  }
+
+  html:not([data-zoomed]),
+  html:not([data-zoomed]) .overflow-y-auto {
+    touch-action: pan-y pinch-zoom;
+  }
+
   button {
     transition: transform var(--lab-transition), box-shadow var(--lab-transition),
       filter var(--lab-transition), background-color var(--lab-transition),

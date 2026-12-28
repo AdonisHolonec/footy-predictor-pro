@@ -3,6 +3,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { LocaleProvider } from "./context/LocaleContext";
 import RootRouter from "./RootRouter";
+import { watchPageZoom } from "./utils/pageZoom";
 import { capturePendingReferral } from "./utils/referralLink";
 import { installStaleBuildReload } from "./utils/staleBuildReload";
 import "./index.css";
@@ -17,6 +18,7 @@ import "./index.css";
 */
 capturePendingReferral();
 installStaleBuildReload();
+watchPageZoom();
 
 const container = document.getElementById("root");
 if (!container) {
