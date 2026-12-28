@@ -1,6 +1,6 @@
 import type { TranslateFn } from "../i18n/types";
 
-export type CountNoun = "goals" | "matches" | "wins" | "draws" | "losses";
+export type CountNoun = "goals" | "matches" | "finished" | "wins" | "draws" | "losses";
 
 /**
  * A number with its noun, in the reader's grammar: "a goal", "7 goals". Romanian puts
