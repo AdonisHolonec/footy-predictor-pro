@@ -13,6 +13,8 @@ import { useAuth } from "../hooks/useAuth";
 import { usePublicRecommendedRecord } from "../hooks/usePublicRecommendedRecord";
 import { fmtPct } from "../utils/trackRecordFormat";
 import { relativeDayLabel, relativeDayOffset } from "../utils/relativeDay";
+import { useSignupOffer } from "../hooks/useSignupOffer";
+import { countOf } from "../utils/countWords";
 import { useFeaturedMatch } from "../hooks/useFeaturedMatch";
 import MatchPitch from "../components/match/MatchPitch";
 import type { PredictionRow } from "../types";
@@ -21,6 +23,7 @@ export default function LandingAccess() {
   const { t, locale } = useLocale();
   const { user, loading } = useAuth();
   const record = usePublicRecommendedRecord();
+  const offer = useSignupOffer();
   const featured = useFeaturedMatch(locale);
   const kickoff = featured ? new Date(featured.kickoffAt) : null;
   /** Server-rendered pages outside the router, so these are real navigations. */
@@ -76,6 +79,23 @@ export default function LandingAccess() {
                   })
                 : t("landing.sub")}
             </p>
+            {!user && offer?.open && (
+              <Link
+                to={signup}
+                data-testid="landing-offer"
+                className="flex items-center gap-3 rounded-[var(--fp-radius-lg)] bg-white px-4 py-3 text-[var(--fp-navy)] transition-opacity duration-fp ease-fp hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-2xl font-extrabold leading-tight">{t("landing.offerTitle", { days: offer.days })}</span>{" "}
+                  <span className="mt-0.5 block text-base leading-snug">
+                    {t("landing.offerBody", { places: offer.places, left: countOf(offer.left, "places", t) })}
+                  </span>
+                </span>
+                <svg className="h-6 w-6 shrink-0" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M3.5 10h13m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </Link>
+            )}
             <a
               href={featured && !isToday ? featured.dayPath : dayPage}
               className="flex min-h-14 items-center justify-center rounded-full bg-[var(--fp-highlight)] px-6 text-lg font-bold text-[var(--fp-on-highlight)] transition-opacity duration-fp ease-fp hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"

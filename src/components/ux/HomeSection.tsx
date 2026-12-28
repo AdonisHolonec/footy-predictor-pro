@@ -59,6 +59,8 @@ type Props = {
   dayStripOpen?: boolean;
   onToggleDayStrip?: () => void;
   sinceLastVisit?: { since: string; nowMs: number; summary: SinceVisitSummary; onDismiss: () => void } | null;
+  /** News about the account itself, first under the title. */
+  accountNews?: ReactNode;
   /** The latest match we got right, for a day; `onOpen` only when the user has the match. */
   success?: { match: MatchSuccess; ticket: boolean; onOpen?: () => void } | null;
 };
@@ -106,6 +108,7 @@ export default function HomeSection({
   dayStripOpen = false,
   onToggleDayStrip,
   sinceLastVisit = null,
+  accountNews = null,
   success = null
 }: Props) {
   const { t, locale } = useLocale();
@@ -162,6 +165,8 @@ export default function HomeSection({
           </IconButton>
         )}
       </header>
+
+      {accountNews}
 
       {sinceLastVisit && (
         <SinceLastVisitStrip

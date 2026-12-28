@@ -31,6 +31,7 @@ import { handleServiceHealth } from "../server-utils/observability/serviceHealth
 import { parseCronLeagueIds } from "../server-utils/cronLeagueIds.js";
 import { getWithCache } from "../server-utils/fetcher.js";
 import { handlePublicPage } from "../server-utils/publicPages/publicPages.js";
+import { handleSignupOffer } from "../server-utils/signupOffer.js";
 import { readPickLedger, readRecommendedRecord } from "../server-utils/publicRecommendedRecord.js";
 import { handleLiveCaptureCoverage } from "../server-utils/liveCapture/liveCaptureCoverage.js";
 import { runModelLab } from "../server-utils/modelLab/ModelLab.js";
@@ -949,6 +950,12 @@ export default async function handler(req, res) {
       return res.status(429).send("Prea multe cereri.");
     }
     return handlePublicPage(req, res, { supabase: getSupabaseAdmin() });
+  }
+  // Free Ultra days for new accounts: how many places are left. The CDN answers most reads.
+  if (view === "signup-offer") {
+    const rl = await checkAnonymousRateLimit(req, { namespace: "signup-offer", maxPerHour: 300 });
+    if (!rl.ok) return res.status(429).json({ ok: false, error: "Prea multe cereri." });
+    return handleSignupOffer(res, { supabase: getSupabaseAdmin() });
   }
   // P0: previously open read views — cron or admin JWT only.
   const gatedViews = new Set([

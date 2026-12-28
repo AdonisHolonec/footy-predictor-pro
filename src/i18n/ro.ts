@@ -167,6 +167,9 @@ export const ro: Dict = {
     sinceLost: "pierdute",
     sinceViewResults: "Vezi rezultatele",
     sinceDismiss: "Ascunde rezumatul",
+    bonusTitle: "Ai Ultra gratuit până pe {date}",
+    bonusBody: "Ai toate tipurile de pick, meciurile de azi și din următoarele 2 zile și biletele.",
+    bonusClose: "Ascunde mesajul",
     successTitle: "Am ales inspirat: {match}\u00a0{score}",
     successBody: "A ieșit „{pick}”, la cota {odd}, și toate cele {legs} selecții din biletul meciului.",
     successSeePicks: "Vezi toate selecțiile",
@@ -592,6 +595,11 @@ export const ro: Dict = {
     subscribeUltra: "Abonează-te Ultra · −50%"
   },
   landing: {
+    offerTitle: "{days} zile Ultra, gratuit",
+    offerBody: "Pentru primii {places} de utilizatori noi. Fără card. {left}.",
+    offerSignup: "Primești {days} zile Ultra, gratuit",
+    offerSignupBody: "Se activează singure când confirmi emailul, cât mai sunt locuri. {left}.",
+    offerFull: "Toate cele {places} de locuri cu Ultra gratuit s-au ocupat. Contul nou începe cu planul Free, valabil 10 zile.",
     contactSubject: "Abonament {plan}",
     contactCta: "Scrie-ne",
     responsible: "Probabilitățile sunt estimări, nu garanții.",
@@ -882,6 +890,7 @@ export const ro: Dict = {
     modelSub: "Cifrele publice, din toate conturile.",
   },
   count: {
+    places: { none: "Niciun loc rămas", one: "A mai rămas un loc", many: "Au mai rămas {n} locuri", of: "Au mai rămas {n} de locuri" },
     goals: { none: "niciun gol", one: "un gol", many: "{n} goluri", of: "{n} de goluri" },
     matches: { none: "niciun meci", one: "un meci", many: "{n} meciuri", of: "{n} de meciuri" },
     finished: { none: "niciun meci încheiat", one: "un meci încheiat", many: "{n} meciuri încheiate", of: "{n} de meciuri încheiate" },

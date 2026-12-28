@@ -3,6 +3,7 @@ import TicketsSection from "../../../components/ux/TicketsSection";
 import ActivityIndicator from "../../../components/presence/ActivityIndicator";
 import TodayActiveTicket from "../../../components/ux/TodayActiveTicket";
 import HomeSection from "../../../components/ux/HomeSection";
+import BonusWelcome from "../../../components/ux/BonusWelcome";
 import MatchesSection from "../../../components/ux/MatchesSection";
 import HistorySection from "../../../components/ux/HistorySection";
 import StatisticsSection from "../../../components/ux/StatisticsSection";
@@ -153,6 +154,11 @@ export default function WorkspaceViews() {
         predictAction={predictAction}
         trackerStats={trackerStats}
         selectedDate={activePredictDates[0] ?? date}
+        accountNews={
+          user && entitlement?.hasActiveBonus && entitlement.bonusUntil && entitlement.requestedTier !== "ultra" ? (
+            <BonusWelcome key={user.id} userId={user.id} until={entitlement.bonusUntil} />
+          ) : null
+        }
         sinceLastVisit={sinceLastVisit}
         success={
           matchSuccess && {

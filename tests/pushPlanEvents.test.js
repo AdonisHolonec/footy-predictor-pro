@@ -52,21 +52,24 @@ test("only an end inside the lookback counts, for paid plans and for the free da
   assert.equal(recentlyEnded({ tier: "free", created_at: at(-10 * DAY - HOUR) }, now).paid, null);
   assert.equal(recentlyEnded({ tier: "free", created_at: at(-9 * DAY) }, now), null);
   assert.equal(recentlyEnded({ tier: "free", role: "admin", created_at: at(-10 * DAY - HOUR) }, now), null);
-  assert.equal(buildPlanEndedPayload("Ultra").title, "Planul Ultra a expirat");
-  assert.equal(buildPlanEndedPayload(null).title, "Perioada gratuită s-a încheiat");
+  assert.equal(buildPlanEndedPayload({ paid: "Ultra" }).title, "Planul Ultra a expirat");
+  assert.equal(buildPlanEndedPayload({ paid: null }).title, "Perioada gratuită s-a încheiat");
 });
 
 // ---- delivery ----
 
-function fakeSupabase({ subs = [], profiles = [] }) {
+function fakeSupabase({ subs = [], profiles = [], grants = [] }) {
   const query = (table) => {
-    let rows = table === "push_subscriptions" ? subs : profiles;
+    let rows = { push_subscriptions: subs, profiles, time_grants: grants }[table];
     const q = {
       select: () => q,
       order: () => q,
       update: () => q,
       delete: () => q,
       eq: (col, val) => ((rows = rows.filter((r) => r[col] === val)), q),
+      is: (col, val) => ((rows = rows.filter((r) => (r[col] ?? null) === val)), q),
+      gt: (col, val) => ((rows = rows.filter((r) => r[col] > val)), q),
+      lte: (col, val) => ((rows = rows.filter((r) => r[col] <= val)), q),
       in: (col, vals) => ((rows = rows.filter((r) => vals.includes(r[col]))), q),
       range: (from, to) => ((rows = rows.slice(from, to + 1)), q),
       then: (resolve) => resolve({ data: rows, error: null })
@@ -80,14 +83,14 @@ const fakeKv = () => {
   const keys = new Set();
   return { keys, set: async (k) => (keys.has(k) ? null : (keys.add(k), "OK")), del: async (k) => keys.delete(k) };
 };
-function harness({ subs, profiles, fail = false, bonus = null }) {
+function harness({ subs, profiles, grants, fail = false, bonus = null }) {
   const sent = [];
   return {
     sent,
     deps: {
       kv: fakeKv(),
       getVapidConfig: () => ({ subject: "s", publicKey: "p", privateKey: "q" }),
-      getSupabaseAdmin: () => fakeSupabase({ subs, profiles }),
+      getSupabaseAdmin: () => fakeSupabase({ subs, profiles, grants }),
       loadBonusUntil: async () => bonus,
       sendNotification: async (to, body, options) => {
         if (fail) throw Object.assign(new Error("down"), { statusCode: 500 });
@@ -141,6 +144,33 @@ test("nothing has ended while a bonus still gives access", async () => {
   const h = harness({ subs: [sub(1, "u1")], profiles: [{ user_id: "u1", ...row("premium", -HOUR) }], bonus: at(DAY) });
   assert.equal((await runPlanEndedSafely(h.deps)).due, 0);
   assert.equal(h.sent.length, 0);
+});
+
+test("bonus Ultra days that ran out are announced, though the free days ended earlier", async () => {
+  const until = at(-HOUR);
+  const h = harness({
+    subs: [sub(1, "u1"), sub(2, "u2"), sub(3, "u3"), sub(4, "u4")],
+    profiles: [
+      { user_id: "u1", tier: "free", created_at: at(-14 * DAY - HOUR) },
+      { user_id: "u2", tier: "free", created_at: at(-5 * DAY - HOUR) },
+      { user_id: "u3", ...row("premium", 5 * DAY) },
+      { user_id: "u4", tier: "free", created_at: at(-14 * DAY) }
+    ],
+    grants: [
+      ...["u1", "u2", "u3"].map((user_id) => ({ user_id, effective_until: until })),
+      { user_id: "u4", effective_until: until, revoked_at: at(-DAY) }
+    ]
+  });
+  await runPlanEndedSafely(h.deps);
+  await runPlanEndedSafely(h.deps);
+  assert.deepEqual(
+    h.sent.map((s) => [s.to, s.title, s.body]),
+    [
+      ["https://push/1", "Zilele Ultra gratuite s-au încheiat", "Pentru un abonament, contactează administratorul."],
+      ["https://push/2", "Zilele Ultra gratuite s-au încheiat", "Rămâi cu planul Free."]
+    ],
+    "a paid plan goes on; a revoked grant gave nothing"
+  );
 });
 
 test("the schedule points at the mode the cron handles, and stays in the daytime", () => {

@@ -2,7 +2,7 @@
  * Plan push events, for the one user they concern:
  *
  *   changed  the admin gave, extended, shortened or ended a plan (PATCH /api/admin)
- *   ended    a paid plan ran out, or the free days did (hourly cron, daytime only)
+ *   ended    a paid plan, the free days or bonus Ultra days ran out (hourly cron, daytime only)
  *
  * Service messages about the account, so no notification preference mutes them: a user who
  * wants none turns push off on the device. Blocked accounts get nothing.
@@ -51,18 +51,34 @@ export function buildPlanChangedPayload(before, after) {
   return payload(end(now) > end(was) ? `Planul ${now.name} a fost prelungit` : `Planul ${now.name} are o dată nouă`, validity);
 }
 
-/** When the user's own access ran out, if that was within the lookback; null otherwise. */
-export function recentlyEnded(profile, now) {
+/**
+ * What ran out last for this user, if that was within the lookback; null otherwise.
+ * @param {string|null} bonusEnd end of their last bonus Ultra days
+ */
+export function recentlyEnded(profile, now, bonusEnd = null) {
+  const own = ownAccessEnded(profile, now);
+  const endedAt = Date.parse(bonusEnd ?? "");
+  const bonus = isRecent(endedAt, now) ? { endedAt, paid: null, bonus: true } : null;
+  return !own || (bonus && bonus.endedAt > own.endedAt) ? bonus : own;
+}
+
+const isRecent = (endedAt, now) => Number.isFinite(endedAt) && endedAt <= now && endedAt > now - ENDED_LOOKBACK_MS;
+
+function ownAccessEnded(profile, now) {
   const paid = PLAN_NAME[String(profile?.tier || "").toLowerCase()] ?? null;
   // Admins use the app without a plan, so the free days mean nothing to them.
   if (!paid && profile?.role === "admin") return null;
   const endedAt = paid
     ? Date.parse(profile.subscription_expires_at ?? "")
     : Date.parse(profile?.created_at ?? "") + FREE_DAYS_LIMIT * DAY_MS;
-  return Number.isFinite(endedAt) && endedAt <= now && endedAt > now - ENDED_LOOKBACK_MS ? { endedAt, paid } : null;
+  return isRecent(endedAt, now) ? { endedAt, paid } : null;
 }
 
-export function buildPlanEndedPayload(paid) {
+/** @param {{ paid: string|null, bonus?: boolean }} ended @param {boolean} freeLeft the free days are still running */
+export function buildPlanEndedPayload({ paid, bonus = false }, freeLeft = false) {
+  if (bonus) {
+    return payload("Zilele Ultra gratuite s-au încheiat", freeLeft ? "Rămâi cu planul Free." : `Pentru un abonament, ${ASK_ADMIN}`);
+  }
   return paid
     ? payload(`Planul ${paid} a expirat`, `Ca să îl prelungești, ${ASK_ADMIN}`)
     : payload("Perioada gratuită s-a încheiat", `Pentru un abonament, ${ASK_ADMIN}`);
@@ -121,10 +137,28 @@ export async function runPlanEndedSafely(deps) {
       "profiles"
     );
 
+    const bonuses = groupBy(
+      await readInChunks(
+        [...subsByUser.keys()],
+        (ids) =>
+          supabase
+            .from("time_grants")
+            .select("user_id, effective_until")
+            .in("user_id", ids)
+            .is("revoked_at", null)
+            .gt("effective_until", new Date(now - ENDED_LOOKBACK_MS).toISOString())
+            .lte("effective_until", new Date(now).toISOString())
+            .order("effective_until", { ascending: true }),
+        "time_grants"
+      ),
+      "user_id"
+    );
+
     for (const profile of profiles) {
-      const ended = profile.is_blocked === true ? null : recentlyEnded(profile, now);
-      if (!ended) continue;
       const userId = String(profile.user_id);
+      const bonusEnd = bonuses.get(userId)?.at(-1).effective_until ?? null;
+      const ended = profile.is_blocked === true ? null : recentlyEnded(profile, now, bonusEnd);
+      if (!ended) continue;
       // A trial or a bonus still running means nothing has ended for them yet.
       const access = resolveEffectiveTierFromProfile(profile, await loadBonusUntil(userId, { supabase }));
       if (access.effectiveTier !== USER_TIERS.FREE) continue;
@@ -136,7 +170,7 @@ export async function runPlanEndedSafely(deps) {
       const delivery = await sendToSubscriptions({
         ...ready,
         subscriptions: subsByUser.get(userId),
-        payload: buildPlanEndedPayload(ended.paid),
+        payload: buildPlanEndedPayload(ended, !access.freeExpired),
         ttlSeconds: PLAN_TTL_SEC
       });
       result.devices += delivery.sent;

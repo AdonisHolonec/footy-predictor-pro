@@ -167,6 +167,9 @@ export const en: Dict = {
     sinceLost: "lost",
     sinceViewResults: "View results",
     sinceDismiss: "Hide summary",
+    bonusTitle: "You have free Ultra until {date}",
+    bonusBody: "You have every type of pick, the matches of today and the next 2 days, and tickets.",
+    bonusClose: "Hide the message",
     successTitle: "An inspired pick: {match}\u00a0{score}",
     successBody: "“{pick}” came in at odds of {odd}, and so did all {legs} picks on the match ticket.",
     successSeePicks: "See all the picks",
@@ -592,6 +595,11 @@ export const en: Dict = {
     subscribeUltra: "Subscribe Ultra · −50%"
   },
   landing: {
+    offerTitle: "{days} days of Ultra, free",
+    offerBody: "For the first {places} new users. No card needed. {left}.",
+    offerSignup: "You get {days} days of Ultra, free",
+    offerSignupBody: "They start by themselves when you confirm your email, while places last. {left}.",
+    offerFull: "All {places} places with free Ultra are taken. A new account starts on the Free plan, valid for 10 days.",
     contactSubject: "{plan} subscription",
     contactCta: "Write to us",
     responsible: "Probabilities are estimates, not guarantees.",
@@ -886,6 +894,7 @@ export const en: Dict = {
     modelSub: "The public figures, from all accounts.",
   },
   count: {
+    places: { none: "No places left", one: "One place left", many: "{n} places left", of: "{n} places left" },
     goals: { none: "no goals", one: "one goal", many: "{n} goals", of: "{n} goals" },
     matches: { none: "no matches", one: "one match", many: "{n} matches", of: "{n} matches" },
     finished: { none: "no matches finished", one: "one match finished", many: "{n} matches finished", of: "{n} matches finished" },
