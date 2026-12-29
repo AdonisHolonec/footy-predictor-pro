@@ -31,7 +31,11 @@ export const SHIRT_PATTERNS = Object.keys(PATTERNS);
  */
 export function shirtMarkup(team, { clip, sticker = false }) {
   if (team == null) return `<path d="${BODY}" fill="var(--fp-draw)"/>`;
-  const kit = kitFor(team);
+  return kitMarkup(kitFor(team), { clip, sticker });
+}
+
+/** The same drawing for a kit that is not a club's (FAN_KITS). */
+export function kitMarkup(kit, { clip, sticker = false }) {
   return (
     `<clipPath id="${clip}"><path d="${BODY}"/></clipPath>` +
     (sticker ? `<path d="${BODY}" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>` : "") +

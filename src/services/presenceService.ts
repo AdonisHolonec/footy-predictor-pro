@@ -3,7 +3,7 @@ import { fetchWithAuth } from "../utils/apiAuth";
 /**
  * Transport for the activity indicator.
  *
- * The aggregate shape is deliberately two integers. A normal user's response
+ * The aggregate shape is deliberately two integers and a few shirt numbers. A normal user's response
  * carries no user id, no display name and no email — not filtered out on the
  * client, but never sent: see server-utils/presenceApi.js, which constructs the
  * non-admin body field by field.
@@ -11,7 +11,11 @@ import { fetchWithAuth } from "../utils/apiAuth";
 export type ActivityStats = {
   onlineCount: number;
   accessesToday: number;
+  /** Who to draw beside the count: a club-less shirt number each, the reader first. */
+  faces: OnlineFace[];
 };
+
+export type OnlineFace = { shirt: number; you?: true };
 
 /** Admin-only. Returned solely to a request that passed `assertAdmin` server-side. */
 export type OnlineUser = {
@@ -74,7 +78,12 @@ function toCount(value: unknown): number {
 
 function toStats(payload: unknown): ActivityStats {
   const row = (payload ?? {}) as Record<string, unknown>;
-  return { onlineCount: toCount(row.onlineCount), accessesToday: toCount(row.accessesToday) };
+  const faces = Array.isArray(row.faces) ? row.faces : [];
+  return {
+    onlineCount: toCount(row.onlineCount),
+    accessesToday: toCount(row.accessesToday),
+    faces: faces.map((face) => ({ shirt: toCount(face?.shirt), ...(face?.you === true && { you: true as const }) }))
+  };
 }
 
 /**

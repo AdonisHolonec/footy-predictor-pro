@@ -129,7 +129,7 @@ export default function WorkspaceViews() {
     */}
     {navView === "matches" && (
       <div className="mb-2 hidden justify-end lg:flex">
-        <ActivityIndicator userId={user?.id ?? null} variant="toolbar" />
+        <ActivityIndicator userId={user?.id ?? null} email={user?.email} variant="toolbar" />
       </div>
     )}
 
@@ -172,7 +172,7 @@ export default function WorkspaceViews() {
     {/* At the foot of Today, not hidden: this component also sends the visit heartbeat. */}
     {navView === "home" && (
       <div className="mt-6 flex justify-center">
-        <ActivityIndicator userId={user?.id ?? null} variant="toolbar" />
+        <ActivityIndicator userId={user?.id ?? null} email={user?.email} variant="toolbar" />
       </div>
     )}
 

@@ -20,7 +20,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import { FAN_KITS } from "../server-utils/teamKits.js";
 import {
+  FACES_SHOWN,
+  facesFor,
+  shirtNumber,
   handlePresenceApi,
   presenceCutoffIso,
   resolveIdentity,
@@ -96,7 +100,7 @@ function makeSupabase({ rpcCalls = [], onlineCount = 2, accessesToday = 74, acco
         then(resolve, reject) {
           const result =
             this._count !== null
-              ? { data: null, error: null, count: this._count }
+              ? { data: table === "daily_access" ? null : PRESENCE_ROWS, error: null, count: this._count }
               : table === "profiles"
                 ? { data: PROFILES, error: null }
                 : { data: PRESENCE_ROWS, error: null };
@@ -161,9 +165,30 @@ test("[P1] a normal user receives exactly two public metrics", async () => {
   assert.equal(res.body.accessesToday, 74);
   assert.deepEqual(
     Object.keys(res.body).sort(),
-    ["accessesToday", "ok", "onlineCount"],
+    ["accessesToday", "faces", "ok", "onlineCount"],
     "a new key here is how identity leaks"
   );
+});
+
+test("[P1b] the people online are drawn as shirt numbers, the reader first, and nothing else about them", async () => {
+  const res = makeRes();
+  await handlePresenceApi(req(), res, makeDeps());
+
+  assert.deepEqual(res.body.faces, [{ shirt: shirtNumber("u-1"), you: true }, { shirt: shirtNumber("u-2") }]);
+  for (const { shirt } of res.body.faces) assert.ok(Number.isInteger(shirt) && shirt >= 0 && shirt < FAN_KITS.length);
+});
+
+test("[P1c] never more faces than people online, and never more than five", () => {
+  const ids = ["u-2", "u-3", "u-4", "u-5", "u-6", "u-7"];
+  assert.equal(facesFor(ids, { requesterId: "u-1", onlineCount: 40 }).length, FACES_SHOWN);
+  assert.equal(facesFor([], { requesterId: "u-1", onlineCount: 0 }).length, 0);
+  // A visitor without an account sees who is here, and none of them is "you".
+  assert.equal(facesFor(ids, { onlineCount: 6 }).some((face) => face.you), false);
+});
+
+test("[P1d] enough different shirts that a small crowd does not look alike", () => {
+  const seen = new Set(Array.from({ length: 200 }, (_, i) => shirtNumber(`user-${i}`)));
+  assert.equal(seen.size, FAN_KITS.length);
 });
 
 test("[P2] a normal user's payload contains no identity, at any depth", async () => {
@@ -462,7 +487,7 @@ test("[P26] obvious anonymous inflation is not counted, and is not an error", as
   assert.equal(rpcCalls.some((c) => c.name === "record_user_presence"), false, "a blocked access must not be counted");
   // Same response either way, so the limiter cannot be probed and leaks nothing.
   assert.equal(res.statusCode, 200);
-  assert.deepEqual(Object.keys(res.body).sort(), ["accessesToday", "ok", "onlineCount"]);
+  assert.deepEqual(Object.keys(res.body).sort(), ["accessesToday", "faces", "ok", "onlineCount"]);
 });
 
 test("[P27] authenticated visitors never reach the anonymous limiter", async () => {

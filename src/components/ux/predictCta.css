@@ -254,19 +254,13 @@
 }
 
 /*
-  BUSY IS NOT BLOCKED.
+  BUSY IS NOT BLOCKED. The face keeps its colour and depth; the letters stand still, the
+  label becomes the countdown, and a rail under it empties with the time left.
 
-  Both used to render as the same 50% opacity, so a user who pressed Generate
-  three minutes before kickoff could not tell "it is running" from "you are out
-  of predictions". The face keeps its colour and sweeps the existing highlight
-  across itself — an indeterminate progress cue, not a spinner bolted on.
-*/
-/*
-  BUSY IS NOT BLOCKED — and no longer flat either. `:disabled` used to apply
-  while busy as well and stripped every shadow layer through `box-shadow: none`,
-  so the running button lost its depth and its accent glow at exactly the moment
-  it should read as alive. Busy now keeps the resting surface untouched; only
-  the letter shimmer stands down, so it never competes with the sweep.
+  A RAIL UNDER THE LABEL, never across it: 3px at the bottom edge, outside every glyph
+  box, so it cannot change the ground the words sit on. It is drawn in --fp-on-accent,
+  the ink that already flips with the theme. It moves once a second towards zero and
+  never loops; under reduced motion --fp-dur is 0 and it steps without gliding.
 */
 .fp-predict.is-busy {
   cursor: progress;
@@ -279,64 +273,12 @@
 }
 
 .fp-predict.is-busy::before {
-  /*
-    A RAIL UNDER THE LABEL, not a sweep across it.
-
-    The sweep peaked at rgba(255,255,255,0.32) travelling over the face, which
-    took the white label to 3.18:1 in the light theme — and to 4.04:1 with
-    reduced motion, where it freezes at 0.55 opacity. Both under AA, on the one
-    state that has to stay readable because the user is waiting on it.
-
-    Progress does not need to cross the words. This is a 2px indeterminate rail
-    inset from the bottom edge: it reads as motion, it is outside every glyph
-    box, and it cannot change the label's ground at all.
-  */
-  /* 2px from the bottom edge: the lowest glyph BOX ends 0.2px below a 3px
-     inset, and "outside every glyph box" should be measured, not assumed. */
-  inset: auto 3px 2px 3px;
-  height: 2px;
-  border-radius: 1px;
+  inset: auto 4px 2px;
+  height: 3px;
+  border-radius: 2px;
   opacity: 1;
-  /*
-    --fp-on-accent, not white. The rail is the ONLY visual carrier of busy, so
-    WCAG 1.4.11 asks 3:1 of it — and hardcoded white measured 2.73:1 on the dark
-    theme's green face and 1.73:1 on high contrast's. This is the token that
-    already exists for "ink that sits on an accent fill", so it flips with the
-    theme exactly as the label does: 5.13 / 6.81 / 11.77.
-  */
-  /*
-    70%, not 30%. The rail is a non-text indicator, so 1.4.11 asks 3:1 of ALL of
-    it — and at 30% the track under the travelling highlight measured 1.56 /
-    1.78 / 2.00 against the face, meaning roughly a third of the rail's length
-    was below threshold at any instant. At 70% every part of it clears: 3.16 /
-    4.24 / 6.41, and the sweep still reads because the peak goes to full ink.
-  */
-  background-color: color-mix(in srgb, var(--fp-on-accent) 70%, transparent);
-  background-image: linear-gradient(
-    90deg,
-    transparent 15%,
-    var(--fp-on-accent) 50%,
-    transparent 85%
-  );
-  background-size: 220% 100%;
-  animation: fp-predict-busy 1.1s linear infinite;
+  background: var(--fp-on-accent);
+  transform: scaleX(var(--left));
+  transform-origin: 0 50%;
+  transition: transform calc(var(--fp-dur) * 5) linear;
 }
-
-@keyframes fp-predict-busy {
-  from { background-position: 140% 0; }
-  to { background-position: -140% 0; }
-}
-
-/* Reduced motion keeps the state legible without the sweep. */
-@media (prefers-reduced-motion: reduce) {
-  /* The rail stays, fully lit and still — state without motion. It never
-     touched the label's ground, so there is nothing to trade away here. */
-  .fp-predict.is-busy::before {
-    animation: none;
-    opacity: 1;
-    background-image: none;
-    /* Full-strength ink: reduced motion loses the travel, not the contrast. */
-    background-color: var(--fp-on-accent);
-  }
-}
-

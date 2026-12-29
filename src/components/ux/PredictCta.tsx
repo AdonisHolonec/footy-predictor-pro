@@ -1,4 +1,7 @@
+import type { CSSProperties } from "react";
 import { useLocale } from "../../context/LocaleContext";
+import { HEADER_TILE } from "./headerTile";
+import { usePredictCountdown } from "./predictRun";
 import { predictSurfaceProps, type PredictAction } from "./predictState";
 import "./predictCta.css";
 
@@ -37,6 +40,12 @@ type Props = {
   className?: string;
 };
 
+/** Split on the LAST space, so "Generate Match Predictions" breaks before its noun. */
+function twoLines(text: string): [string, string] {
+  const cut = text.lastIndexOf(" ");
+  return cut === -1 ? [text, ""] : [text.slice(0, cut), text.slice(cut + 1)];
+}
+
 /**
  * Split for animation only.
  *
@@ -67,19 +76,14 @@ function AnimatedWord({ word, delayFrom }: { word: string; delayFrom: number }) 
 export default function PredictCta({ action, className = "" }: Props) {
   const { busy } = action;
   const { t } = useLocale();
-  const label = t("shell.predict");
+  const { time, share } = usePredictCountdown(action.progress);
+  const [first, second] = twoLines(t("shell.predict"));
   /*
-    Split on the space so the second word can drop at narrow widths without a
-    second i18n key holding a duplicate of the same copy.
+    While it runs, the same two lines say what it does and how long it can still take:
+    "Calculăm / 1:24". Without a run to time (a surface that only knows "busy") the
+    label stays as it is.
   */
-  /*
-    Split on the LAST space, not the first. "Generate Match Predictions"
-    split on the first put a bare space character into a letter-gapped flex
-    row, rendering a triple-width hole on line two.
-  */
-  const cut = label.lastIndexOf(" ");
-  const first = cut === -1 ? label : label.slice(0, cut);
-  const second = cut === -1 ? "" : label.slice(cut + 1);
+  const running = action.progress ? (time ? [t("shell.predictRunning"), time] : twoLines(t("shell.predictAlmost"))) : null;
 
   /*
     NOT the `disabled` attribute.
@@ -135,10 +139,11 @@ export default function PredictCta({ action, className = "" }: Props) {
         occupy roughly half the width and sit inside the 56px bar beside three
         other zones instead of crowding them out.
 
-        No fixed width — it is sized by its own content, so the allocation stays
-        correct when the copy or the locale changes.
+        Its box is HEADER_TILE, the one the plan card beside it uses, so the two are the
+        same size and the button does not change width between label and countdown.
       */
-      className={`fp-predict${busy ? " is-busy" : ""}${action.blocked ? " is-disabled" : ""} touch-target shrink-0 px-2 py-1 font-display text-sm font-bold leading-[1.15] max-[389px]:px-1.5 max-[389px]:text-[13px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] sm:px-3 ${className}`}
+      className={`fp-predict${busy ? " is-busy" : ""}${action.blocked ? " is-disabled" : ""} touch-target shrink-0 px-1 font-display text-sm font-bold leading-[1.15] max-[389px]:text-[13px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] sm:px-3 ${HEADER_TILE} ${className}`}
+      style={{ "--left": share } as CSSProperties}
     >
       {/*
         Decorative: the readable name is on the button itself.
@@ -149,14 +154,24 @@ export default function PredictCta({ action, className = "" }: Props) {
         word and left the second tight against itself.
       */}
       <span aria-hidden="true" className="flex flex-col items-center justify-center">
-        <span className="flex items-center">
-          <AnimatedWord word={first} delayFrom={0} />
-        </span>
-        {second ? (
-          <span className="flex items-center">
-            <AnimatedWord word={second} delayFrom={first.length} />
-          </span>
-        ) : null}
+        {running ? (
+          running.map((line, i) => (
+            <span key={i} className="whitespace-nowrap tabular-nums">
+              {line}
+            </span>
+          ))
+        ) : (
+          <>
+            <span className="flex items-center">
+              <AnimatedWord word={first} delayFrom={0} />
+            </span>
+            {second ? (
+              <span className="flex items-center">
+                <AnimatedWord word={second} delayFrom={first.length} />
+              </span>
+            ) : null}
+          </>
+        )}
       </span>
     </button>
     {/*

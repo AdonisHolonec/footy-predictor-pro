@@ -54,6 +54,13 @@
   animation: fp-time-left var(--fp-dur-dwell) linear forwards;
 }
 
+/* What is left of a prediction run, one step a second (five times --fp-dur). */
+.fp-predict-left {
+  transform: scaleX(var(--left));
+  transform-origin: 0 50%;
+  transition: transform calc(var(--fp-dur) * 5) linear;
+}
+
 /* A scene further down or to the side waits until it is on screen (useSeen). */
 .fp-scene[data-seen="false"] * {
   animation-play-state: paused;

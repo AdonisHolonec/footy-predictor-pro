@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Calls `onDone` once the element has been in view for `ms`.
@@ -51,4 +51,25 @@ export function useAutoDismiss<T extends HTMLElement>(ms: number, onDone: () => 
     onBlur: () => setHeld(false)
   };
   return { ref, running, hold };
+}
+
+/** The fold itself (.fp-fold, --fp-dur-scene), after which the element is really gone. */
+const FOLD_MS = 700;
+
+/**
+ * useAutoDismiss for an element with the `fp-fold` class: when its time is up, or `fold` is
+ * called, it closes the gap it leaves, and only then reports `onGone`.
+ */
+export function useFoldAway<T extends HTMLElement>(ms: number, onGone: () => void) {
+  const [folding, setFolding] = useState(false);
+  const fold = useCallback(() => setFolding(true), []);
+  const { ref, running, hold } = useAutoDismiss<T>(ms, fold);
+
+  useEffect(() => {
+    if (!folding) return;
+    const timer = setTimeout(onGone, FOLD_MS);
+    return () => clearTimeout(timer);
+  }, [folding, onGone]);
+
+  return { ref, running: running && !folding, hold, folding, fold };
 }

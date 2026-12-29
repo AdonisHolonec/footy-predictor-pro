@@ -1,3 +1,5 @@
+import type { PredictRun } from "./predictRun";
+
 /**
  * ONE Predict state, for every surface that can start a prediction run.
  *
@@ -129,6 +131,8 @@ export type PredictAction = {
   bubble: boolean;
   /** Accessible name; always opens with the visible label (WCAG 2.5.3). */
   accessibleName: string;
+  /** The run in flight, for its countdown; null when nothing runs. */
+  progress: PredictRun | null;
   /** Starts a run, or does nothing. Never call the underlying function directly. */
   onActivate: () => void;
 };
@@ -141,8 +145,9 @@ export function buildPredictAction(input: {
   blockedBy?: "quota" | "pastDay" | "dayLocked";
   /** The page already states the reason, so a bubble would only cover it. */
   explainedOnPage?: boolean;
+  progress?: PredictRun | null;
 }): PredictAction {
-  const { state, labels, run, blockedBy = "quota", explainedOnPage = false } = input;
+  const { state, labels, run, blockedBy = "quota", explainedOnPage = false, progress = null } = input;
   const busy = state === "busy";
   const blocked = state === "blocked";
   const blockedReason =
@@ -160,7 +165,8 @@ export function buildPredictAction(input: {
     disabled: busy || blocked,
     reason,
     hint: reason ?? labels.hint,
-    bubble: !(blocked && explainedOnPage),
+    bubble: !(blocked && explainedOnPage) && !(busy && progress),
+    progress: busy ? progress : null,
     /*
       Busy and blocked append the reason to the visible label rather than
       replacing it: a voice-control user saying the button's name must still

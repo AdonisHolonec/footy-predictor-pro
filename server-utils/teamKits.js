@@ -77,6 +77,16 @@ const luminance = (hex) => {
   const [r, g, b] = channels(hex).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
+/**
+ * Shirts that belong to no club: the picture of a user who is online. Twelve, so a number
+ * between 0 and 11 is all that ever has to leave the server about somebody.
+ */
+export const FAN_KITS = [
+  plain("#6d3bf0"), stripes("#ffb020", K), halves("#0fa36b", "#d6ff3f", K), band("#ff5a3c", W),
+  sleeves("#1c7ed6", "#ffd43b"), stripes("#e64980", W), [NAVY, "sash", "#ff922b", "#ff922b"], halves("#12b5cb", W, NAVY),
+  [W, "cross", "#6d3bf0", "#6d3bf0"], [YELLOW, "hoops", "#c2255c", "#c2255c"], ["#7ac943", "diagonal", "#2b8a3e", W], [K, "centre", "#d6ff3f", "#d6ff3f"]
+].map(([base, pattern, second, trim]) => ({ base, pattern, second, trim }));
+
 export const contrast = (a, b) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
