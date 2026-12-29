@@ -32,12 +32,6 @@ describe("the longest a run should take", () => {
     }
   });
 
-  it("counts no more matches than the server calculates for a day", () => {
-    const full = estimatePredictMs({ matches: 50, days: 1, savedOnly: false });
-    expect(estimatePredictMs({ matches: 400, days: 1, savedOnly: false })).toBe(full);
-    expect(estimatePredictMs({ matches: 100, days: 2, savedOnly: false })).toBe(2 * full);
-  });
-
   it("is short when everything is already calculated", () => {
     expect(estimatePredictMs({ matches: 50, days: 1, savedOnly: true })).toBeLessThan(10_000);
   });
@@ -98,6 +92,14 @@ describe("the finished message", () => {
     expect(screen.getByTestId("predict-done").hasAttribute("data-folding")).toBe(true);
     pass(1_000);
     expect(gone).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays twice as long when it also explains the plan's limit", () => {
+    show(<PredictDone message="Am generat 50 de predicții. Planul tău include cel mult 50 de meciuri pentru fiecare zi." onDismiss={() => {}} />);
+    pass(9_000);
+    expect(screen.getByTestId("predict-done").hasAttribute("data-folding")).toBe(false);
+    pass(1_100);
+    expect(screen.getByTestId("predict-done").hasAttribute("data-folding")).toBe(true);
   });
 });
 

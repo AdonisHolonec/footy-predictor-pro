@@ -21,7 +21,6 @@ export function createPipelineContext(req, res) {
     // auth / tier
     usageCtx: null,
     tierContext: null,
-    reservedTierUsage: 0,
     // request-scoped model assets
     engineWeights: null,
     poissonCorrelation: 0,

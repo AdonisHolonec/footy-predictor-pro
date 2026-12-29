@@ -7,6 +7,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { AppNavView } from "../../components/ux/appNav";
 import PricingCampaignBanner, { PlanCampaignPrice } from "../../components/ux/PricingCampaignBanner";
 import { useLocale } from "../../context/LocaleContext";
+import { countOf } from "../../utils/countWords";
 import SectionHeader from "../../design-system/SectionHeader";
 import Button from "../../design-system/Button";
 import Card from "../../design-system/Card";
@@ -30,6 +31,7 @@ type ProfileViewProps = {
   tierQuotaExempt: AuthState["tierQuotaExempt"];
   predictCountToday: AuthState["predictCountToday"];
   predictLimitToday: AuthState["predictLimitToday"];
+  dayMatchLimit: number | null;
   logout: AuthState["logout"];
   activate24hTrial: AuthState["activate24hTrial"];
   setStatus: Dispatch<SetStateAction<string>>;
@@ -57,6 +59,7 @@ export default function ProfileView(props: ProfileViewProps) {
     tierQuotaExempt,
     predictCountToday,
     predictLimitToday,
+    dayMatchLimit,
     logout,
     activate24hTrial,
     setStatus,
@@ -70,7 +73,8 @@ export default function ProfileView(props: ProfileViewProps) {
     onOpenFavourites
   } = props;
   const { t } = useLocale();
-  const showQuota = !tierQuotaExempt && !freeExpired && predictLimitToday != null;
+  // Free reads what is already calculated, so it has no runs to count.
+  const showQuota = !tierQuotaExempt && userTier !== "free" && predictLimitToday != null;
   const trials = (["premium", "ultra"] as const).filter((tier) => tier !== userTier && userTier !== "ultra" && !trialUsed(user, tier));
   const running = (["premium", "ultra"] as const)
     .map((tier) => ({ tier, ms: tier === "premium" ? trialRemainingTime.premiumMs : trialRemainingTime.ultraMs }))
@@ -114,8 +118,11 @@ export default function ProfileView(props: ProfileViewProps) {
                 <p className="mt-0.5 text-base [overflow-wrap:anywhere]">{user?.email}</p>
               </div>
             </div>
+            {!freeExpired && dayMatchLimit != null && (
+              <p className="mt-5 text-base">{t("account.dayMatches", { matches: countOf(dayMatchLimit, "matches", t) })}</p>
+            )}
             {showQuota && (
-              <div className="mt-5">
+              <div className="mt-2">
                 <p className="text-base">
                   {t("account.quotaToday")}{" "}
                   <strong className="font-extrabold tabular-nums">{t("account.quotaCount", { used: predictCountToday, limit: predictLimitToday })}</strong>

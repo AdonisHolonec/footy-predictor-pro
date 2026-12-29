@@ -530,7 +530,7 @@ export default function PlanHeaderStrip({
           `relative` anchors the corner badge; deliberately NOT overflow-hidden,
           because the badge is meant to sit ON the corner and overhang it.
         */
-        className={`relative flex shrink-0 flex-col items-center justify-center rounded-[var(--fp-radius-sm)] border px-1.5 text-center leading-tight sm:px-2 ${HEADER_TILE} ${TONE[tier]}`}
+        className={`relative flex shrink-0 flex-col items-center justify-center rounded-[var(--fp-radius-sm)] border px-1.5 text-center leading-tight max-[389px]:px-0.5 sm:px-2 ${HEADER_TILE} ${TONE[tier]}`}
       >
         {/*
           Shown only while something is actually running. A free plan with no

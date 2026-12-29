@@ -96,6 +96,16 @@ describe("usePredictFlow — partial recovery", () => {
     expect(outcome).toMatchObject({ outcome: "success", failedDates: [], rowCount: 3 });
   });
 
+  it("says when the plan's matches for one of the days were not enough", async () => {
+    const full = (value: string) => ({ ...ok([{ id: 1 }]), headers: new Headers({ "X-Day-Full": value }) });
+    const cut = setup([full("0"), full("1"), full("0")]);
+    await cut.result.current.predict(DATES);
+    expect(cut.onPredictCompleted.mock.calls[0][3]).toBe(true);
+    const roomy = setup([full("0"), ok([{ id: 2 }])]);
+    await roomy.result.current.predict(["2026-09-11", "2026-09-12"]);
+    expect(roomy.onPredictCompleted.mock.calls[0][3]).toBe(false);
+  });
+
   it("all dates succeed with zero rows: completion still runs, as on origin/main", async () => {
     // The consumer's "0 predictions generated" line is the only feedback a user gets for an
     // empty day; skipping completion would leave the "processing" status on screen.

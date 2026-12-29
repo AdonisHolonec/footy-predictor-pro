@@ -7,7 +7,6 @@ import { applyCanonicalPayloads, upsertPredictionsHistory } from "../../predicti
 import { persistFeatureImportanceRows } from "../../importance/persistFeatureImportance.js";
 import { persistContextSnapshots } from "../../context/persistContextSnapshots.js";
 import { linkUserPredictionFixtures } from "../../linkUserPredictionFixtures.js";
-import { decrementPredictCountBy, rememberUniquePredictFixtures, USER_TIERS } from "../../accessTier.js";
 
 export const STAGE_ID = "Stage10Persistence";
 export const STAGE_DESCRIPTION = "History and feature-importance persistence.";
@@ -21,7 +20,6 @@ export async function run(context) {
   const { req, res } = context;
   const out = context.out || [];
   const usageCtx = context.usageCtx;
-  let tierContext = context.tierContext;
 
   const persistable = out.filter((row) => !row.insufficientData);
   context.persistable = persistable;
@@ -82,40 +80,6 @@ export async function run(context) {
       console.error("[predict persist]", persistError?.message || persistError);
       res.setHeader("X-Persist-Warning", "predictions_history_upsert_failed");
     }
-  }
-
-  // Ultra: remember unique fixture ids after a live run (idempotent SADD).
-  if (
-    usageCtx?.userId &&
-    tierContext &&
-    !tierContext.quotaExempt &&
-    tierContext.effectiveTier === USER_TIERS.ULTRA
-  ) {
-    const ids = out
-      .map((row) => row?.id ?? row?.fixtureId ?? row?.fixture_id)
-      .filter((id) => id != null && id !== "");
-    try {
-      const after = await rememberUniquePredictFixtures(usageCtx.userId, usageCtx.usageDay, ids);
-      tierContext = { ...tierContext, predictCountToday: after };
-      context.tierContext = tierContext;
-    } catch (e) {
-      console.error("[ultra unique remember]", e?.message || e);
-    }
-  }
-
-  const reservedTierUsage = context.reservedTierUsage || 0;
-  if (reservedTierUsage > 0 && usageCtx?.userId) {
-    const unusedReservations = Math.max(0, reservedTierUsage - out.length);
-    if (unusedReservations > 0) {
-      await decrementPredictCountBy(usageCtx.userId, usageCtx.usageDay, unusedReservations);
-    }
-    tierContext = tierContext
-      ? {
-          ...tierContext,
-          predictCountToday: Math.max(0, Number(tierContext.predictCountToday || 0) - unusedReservations)
-        }
-      : tierContext;
-    context.tierContext = tierContext;
   }
 
   // ONE SOURCE OF TRUTH for already-started fixtures. Nothing here re-predicts

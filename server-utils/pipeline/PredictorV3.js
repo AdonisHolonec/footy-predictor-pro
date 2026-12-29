@@ -10,7 +10,6 @@ import { logError, logWarn } from "../observability/logger.js";
 import { createPipelineTelemetry, recordStage, summarize } from "../observability/pipelineTelemetry.js";
 import { SLOW_REQUEST_MS } from "../observability/requestMonitor.js";
 import { getLocalCacheStats, upstreamCursor, upstreamSamplesSince } from "../fetcher.js";
-import { decrementPredictCountBy } from "../accessTier.js";
 import { filterByMinDisplayOdds } from "../predictionDisplayGate.js";
 import * as Stage00Ingress from "./stages/Stage00Ingress.js";
 import * as Stage01DataCollection from "./stages/Stage01DataCollection.js";
@@ -186,10 +185,6 @@ export async function handle(req, res) {
     emit();
   } catch (error) {
     logError("predict.handler_failed", { error: error?.message || String(error) });
-    const reserved = context.reservedTierUsage || 0;
-    if (reserved > 0 && context.usageCtx?.userId) {
-      await decrementPredictCountBy(context.usageCtx.userId, context.usageCtx.usageDay, reserved);
-    }
     if (!context.responseSent) {
       return res.status(500).json({ ok: false, error: error.message });
     }

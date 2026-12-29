@@ -39,7 +39,7 @@ type UsePredictFlowOptions<TPrediction> = {
     warmException?: (message: string) => string;
     predictException?: (message: string) => string;
   };
-  onPredictCompleted?: (rows: TPrediction[], accessToken: string | null, dates: string[]) => Promise<void> | void;
+  onPredictCompleted?: (rows: TPrediction[], accessToken: string | null, dates: string[], dayFull: boolean) => Promise<void> | void;
   onWarmCompleted?: (okCount: number, totalDates: number, accessToken: string | null) => Promise<void> | void;
 };
 
@@ -169,6 +169,8 @@ export function usePredictFlow<TPrediction>(options: UsePredictFlowOptions<TPred
       const batches: TPrediction[] = [];
       const completedDates: string[] = [];
       let failureStatus: string | null = null;
+      /** The chosen leagues had more matches than the plan includes for one of the days. */
+      let dayFull = false;
 
       for (const currentDate of dates) {
         try {
@@ -193,6 +195,7 @@ export function usePredictFlow<TPrediction>(options: UsePredictFlowOptions<TPred
           }
           const json = await response.json();
           if (Array.isArray(json)) batches.push(...json);
+          dayFull ||= response.headers?.get("X-Day-Full") === "1";
           completedDates.push(currentDate);
         } catch (error) {
           failureStatus = exceptionStatus(error);
@@ -205,7 +208,7 @@ export function usePredictFlow<TPrediction>(options: UsePredictFlowOptions<TPred
       if (failureStatus === null || completedDates.length > 0) {
         trackEvent("predict_run", { count: deduped.length });
         try {
-          await onPredictCompleted?.(deduped, token, completedDates);
+          await onPredictCompleted?.(deduped, token, completedDates, dayFull);
         } catch (error) {
           // The consumer failed part-way (e.g. a history reload). Whatever it merged
           // before throwing stays merged and it is not called again, so nothing is

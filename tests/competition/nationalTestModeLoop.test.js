@@ -45,9 +45,6 @@ mock.module("../../server-utils/predictionsHistory.js", {
 mock.module("../../server-utils/importance/persistFeatureImportance.js", { namedExports: { persistFeatureImportanceRows: async () => undefined } });
 mock.module("../../server-utils/context/persistContextSnapshots.js", { namedExports: { persistContextSnapshots: async () => undefined } });
 mock.module("../../server-utils/linkUserPredictionFixtures.js", { namedExports: { linkUserPredictionFixtures: async () => ({ ok: true, linked: 1 }) } });
-mock.module("../../server-utils/accessTier.js", {
-  namedExports: { decrementPredictCountBy: async () => 0, rememberUniquePredictFixtures: async () => 0, USER_TIERS: { FREE: "free", PRO: "pro", ULTRA: "ultra" } }
-});
 
 const { runFixtureStageLoop } = await import("../../server-utils/pipeline/stages/runFixtureStageLoop.js");
 const { createPipelineContext } = await import("../../server-utils/pipeline/PipelineContext.js");
@@ -78,7 +75,7 @@ test("gate=0: Nations League fixtures reach Stage02 after the league warm loads,
 test("gate=0: a normal national prediction row goes through Stage10 persistence like any other row", async () => {
   const headers = {};
   const row = { id: 1528862, leagueId: 5, league: "UEFA Nations League", teams: { home: "Netherlands", away: "Germany" }, kickoff: "2026-09-24T18:45:00+00:00", status: "NS", probs: { p1: 0.41, pX: 0.27, p2: 0.32 }, recommended: { pick: "Over 7.5", confidence: 68.376 }, modelMeta: { method: "modular-engine", dataQuality: 0.9 } };
-  const ctx = { req: { method: "GET" }, res: { setHeader: (k, v) => (headers[k] = v) }, out: [row], usageCtx: { userId: "user-1", usageDay: "2026-09-23" }, tierContext: null, reservedTierUsage: 0 };
+  const ctx = { req: { method: "GET" }, res: { setHeader: (k, v) => (headers[k] = v) }, out: [row], usageCtx: { userId: "user-1", usageDay: "2026-09-23" }, tierContext: null };
   await Stage10.run(ctx);
   assert.equal(persisted.length, 1);
   assert.equal(persisted[0].id, 1528862);
