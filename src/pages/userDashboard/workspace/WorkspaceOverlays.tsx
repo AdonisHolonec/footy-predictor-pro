@@ -206,7 +206,7 @@ export default function WorkspaceOverlays() {
         onComplete={(leagueIds) => {
           setSelectedLeagueIdsLimited(leagueIds);
           void markOnboardingComplete().catch(() => {});
-          // Today's matches then open by themselves, see useOpenToday.
+          // The matches of the day then open by themselves, see useOpenToday.
         }}
       />
     )}

@@ -221,7 +221,7 @@ describe("DaySelector · accessibility and structure", () => {
 
 /**
  * Plan entitlements. The window itself comes from `buildTierDates`, the rule the
- * app already owns (tierPredictWindowDays: free 1, premium 2, ultra 3), so these
+ * app already owns (forecastWindowDays: free 1, premium 2, ultra 3), so these
  * tests move with the product instead of restating a copy of it.
  *
  * Three ideas stay separate here: BROWSING a past day, SELECTING a future day,
