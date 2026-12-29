@@ -972,6 +972,7 @@ export type DayResponse = {
     ultraTrialRemainingMs?: number;
     predictCountToday?: number;
     predictLimit?: number | null;
+    dayMatchLimit?: number | null;
     quotaExempt?: boolean;
   };
 };

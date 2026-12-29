@@ -35,11 +35,12 @@
  * @param {object} args
  * @param {object} args.tierInfo        resolveEffectiveTierFromProfile() result
  * @param {string} args.effectiveTier   post-quotaExempt tier the request was served at
- * @param {number} args.predictCount    predictions already used today
+ * @param {number} args.predictCount    runs already used today (dayAllowance.js tierAllowance)
  * @param {number} args.dailyLimit      may be Infinity for exempt/unlimited
+ * @param {number|null} args.dayMatchLimit the plan's matches for each day; null for exempt
  * @param {boolean} args.quotaExempt
  */
-export function buildTierStatusPayload({ tierInfo, effectiveTier, predictCount, dailyLimit, quotaExempt }) {
+export function buildTierStatusPayload({ tierInfo, effectiveTier, predictCount, dailyLimit, dayMatchLimit = null, quotaExempt }) {
   return {
     tier: effectiveTier,
     requestedTier: tierInfo.requestedTier,
@@ -51,6 +52,7 @@ export function buildTierStatusPayload({ tierInfo, effectiveTier, predictCount, 
     ultraTrialRemainingMs: tierInfo.ultraTrialRemainingMs,
     predictCountToday: predictCount,
     predictLimit: quotaExempt || !Number.isFinite(dailyLimit) ? null : dailyLimit,
+    dayMatchLimit,
     quotaExempt,
     freeExpired: !quotaExempt && Boolean(tierInfo.freeExpired)
   };

@@ -14,14 +14,11 @@ import {
   FREE_EXPIRED_BODY,
   FREE_EXPIRED_STATUS,
   USER_TIERS,
-  getTierPredictCountToday,
-  getUniquePredictFixtureIds,
-  incrementPredictCountBy,
   maskPredictionForTier,
-  pickUltraUniqueAllowedFixtures,
   tierDailyActionLimit,
   tierDailyLimit
 } from "../../accessTier.js";
+import { matchesAround, pickDayFixtures } from "../../dayAllowance.js";
 import { loadEntitlement } from "../../entitlement.js";
 import { getSupabaseAdmin } from "../../supabaseAdmin.js";
 import { mapDbRowToHistoryEntry } from "../../predictionsHistory.js";
@@ -104,7 +101,6 @@ export async function run(context) {
   }
 
   let tierContext = null;
-  let reservedTierUsage = 0;
 
   if (!isCron && !usageCtx.anonymous && usageCtx.userId) {
     const supabase = getSupabaseAdmin();
@@ -128,25 +124,10 @@ export async function run(context) {
     if (!quotaExempt && tierInfo.freeExpired) return halt(context, FREE_EXPIRED_STATUS, FREE_EXPIRED_BODY);
     const resolvedTier = quotaExempt ? USER_TIERS.ULTRA : tierInfo.effectiveTier;
     const dailyLimit = quotaExempt ? Number.POSITIVE_INFINITY : tierDailyLimit(resolvedTier);
-    let predictCountToday = 0;
-    try {
-      predictCountToday = await getTierPredictCountToday(usageCtx.userId, usageCtx.usageDay, resolvedTier, {
-        failClosed: !quotaExempt
-      });
-    } catch {
-      if (!quotaExempt) {
-        return halt(context, 503, {
-          ok: false,
-          error: "Contorul zilnic de predicții nu este disponibil. Încearcă din nou."
-        });
-      }
-    }
-
     tierContext = {
       ...tierInfo,
       effectiveTier: resolvedTier,
       quotaExempt,
-      predictCountToday,
       predictLimit: Number.isFinite(dailyLimit) ? dailyLimit : null
     };
 
@@ -177,14 +158,15 @@ export async function run(context) {
       // Rows persisted before the national-competition gate existed must not resurface
       // through the DB-only path: a gated competition comes back as the insufficient row.
       const items = dbRows
+        .filter((row) => !context.allowedFixtureIds || context.allowedFixtureIds.has(String(row.fixture_id)))
         .map((row) => gateHistoryEntry(mapDbRowToHistoryEntry(row)))
         .slice(0, effectiveLimit)
         .map((row) => maskPredictionForTier(row, tierContext.effectiveTier));
       const limitHdr = Number.isFinite(dailyLimit) ? dailyLimit : tierDailyLimit(tierContext.effectiveTier);
       context.responseHeaders = {
         "X-Tier": String(tierContext.effectiveTier),
-        "X-Predict-Count": String(tierContext.predictCountToday ?? 0),
         "X-Predict-Limit": String(limitHdr),
+        "X-Day-Full": tierContext.dayFull ? "1" : "0",
         "X-Data-Source": reason
       };
       // Invariant: predictions returned ⇒ ownership exists. This path halts before
@@ -209,7 +191,7 @@ export async function run(context) {
       const forceLive =
         String(req.query?.forceLive || req.query?.live || "") === "1" ||
         String(req.query?.forceLive || req.query?.live || "").toLowerCase() === "true";
-      if (forceLive) return false;
+      if (forceLive || !context.allowedFixtureIds) return false;
 
       const leagueFilter = leagueIds.map((id) => Number(id)).filter((id) => Number.isFinite(id));
       if (!leagueFilter.length) return false;
@@ -221,7 +203,7 @@ export async function run(context) {
       if (!Array.isArray(allFx) || !allFx.length) return false;
 
       const selected = allFx
-        .filter((fx) => leagueFilter.includes(Number(fx?.league?.id)))
+        .filter((fx) => context.allowedFixtureIds.has(String(fx?.fixture?.id)))
         .slice(0, effectiveLimit);
       if (!selected.length) {
         await readDbOnlyPredictions("db_only_paid_no_fixtures");
@@ -257,8 +239,8 @@ export async function run(context) {
       const limitHdr = Number.isFinite(dailyLimit) ? dailyLimit : tierDailyLimit(tierContext.effectiveTier);
       context.responseHeaders = {
         "X-Tier": String(tierContext.effectiveTier),
-        "X-Predict-Count": String(tierContext.predictCountToday ?? 0),
         "X-Predict-Limit": String(limitHdr),
+        "X-Day-Full": tierContext.dayFull ? "1" : "0",
         "X-Data-Source": "db_only_paid_cache"
       };
       // Same invariant as readDbOnlyPredictions — this path also halts before Stage10Persistence.
@@ -273,18 +255,36 @@ export async function run(context) {
     if (!tierContext.quotaExempt && tierContext.effectiveTier === USER_TIERS.FREE) {
       await readDbOnlyPredictions("db_only_free");
       context.tierContext = tierContext;
-      context.reservedTierUsage = reservedTierUsage;
       return context;
     }
 
-    if (
-      !tierContext.quotaExempt &&
-      (tierContext.effectiveTier === USER_TIERS.PREMIUM ||
-        tierContext.effectiveTier === USER_TIERS.ULTRA) &&
-      (await tryPaidDbCacheHit())
-    ) {
+    if (!tierContext.quotaExempt) {
+      // The plan's matches for this day.
+      const dayReq = await getWithCache("/fixtures", { date }, 21600);
+      let linkedIds;
+      try {
+        ({ linkedIds } = await matchesAround(supabase, usageCtx.userId, Date.parse(`${date}T12:00:00Z`)));
+      } catch (err) {
+        console.error("[predict day allowance]", err?.message || err);
+        return halt(context, 503, { ok: false, error: "Nu am putut verifica meciurile din plan. Încearcă din nou." });
+      }
+      const fixtures = dayReq.data?.response || dayReq.data || [];
+      const { allowed, full } = pickDayFixtures({ leagueIds, fixtures: Array.isArray(fixtures) ? fixtures : [], linkedIds, limit: dailyLimit });
+      if (full && allowed.size === 0) {
+        return halt(context, 429, {
+          ok: false,
+          reason: "day_full",
+          error: `Ai deja cele ${dailyLimit} de meciuri incluse în planul tău pentru ziua aleasă.`,
+          predictLimit: dailyLimit
+        });
+      }
+      // Without the provider's list there is nothing to choose from: saved rows are still served, a live run is refused below.
+      if (dayReq.ok) context.allowedFixtureIds = allowed;
+      tierContext.dayFull = full;
+    }
+
+    if (!tierContext.quotaExempt && (await tryPaidDbCacheHit())) {
       context.tierContext = tierContext;
-      context.reservedTierUsage = reservedTierUsage;
       return context;
     }
 
@@ -297,12 +297,11 @@ export async function run(context) {
           budget.hardStop ? "db_only_budget_hard_stop" : "db_only_budget_soft_stop"
         );
         context.tierContext = tierContext;
-        context.reservedTierUsage = reservedTierUsage;
         context.apiBudget = budget;
         return context;
       }
 
-      // Action quota (runs/day) — separate from match-row KV reservation.
+      // Action quota (runs/day), separate from the plan's matches of a day.
       const actionMax = tierDailyActionLimit(tierContext.effectiveTier);
       const actionInc = await commitWarmPredictIncrement(
         usageCtx.userId,
@@ -313,46 +312,17 @@ export async function run(context) {
       if (!actionInc?.ok) {
         return halt(context, 429, {
           ok: false,
-          error: "Ai atins limita zilnică de Predict pentru abonamentul tău.",
+          error: `Ai folosit toate cele ${actionMax} de generări de azi. Poți genera din nou de la miezul nopții.`,
           reason: actionInc?.reason || "predict_limit",
           warmCount: actionInc?.warm_count,
           predictCount: actionInc?.predict_count,
           actionLimit: actionMax
         });
       }
-
-      // Ultra: unique-fixture quota is applied after fixtures are loaded (below).
-      // Free/Premium: reserve match-row slots for this request (legacy counter).
-      if (tierContext.effectiveTier !== USER_TIERS.ULTRA) {
-        const remainingMatches = Math.max(0, dailyLimit - predictCountToday);
-        if (remainingMatches <= 0) {
-          return halt(context, 429, {
-            ok: false,
-            error: `Ai atins limita zilnică de ${dailyLimit} meciuri predictate.`,
-            predictCountToday,
-            predictLimit: dailyLimit
-          });
-        }
-        const reserveAmount = Math.min(effectiveLimit, remainingMatches);
-        try {
-          const after = await incrementPredictCountBy(usageCtx.userId, usageCtx.usageDay, reserveAmount);
-          reservedTierUsage = reserveAmount;
-          effectiveLimit = reserveAmount;
-          tierContext.predictCountToday = after;
-          tierContext.predictLimit = dailyLimit;
-        } catch (e) {
-          console.error("[predict quota reserve]", e?.message || e);
-          return halt(context, 503, {
-            ok: false,
-            error: "Nu am putut rezerva cota de predicții. Încearcă din nou."
-          });
-        }
-      }
     }
   }
 
   context.tierContext = tierContext;
-  context.reservedTierUsage = reservedTierUsage;
   context.effectiveLimit = effectiveLimit;
 
   await loadModelAssets(context);
@@ -367,57 +337,6 @@ export async function run(context) {
     });
   }
   context.allFixtures = dayReq.data?.response || dayReq.data || [];
-
-  // Ultra: 50 unique fixtures/day — re-predict on already-seen ids does not consume quota.
-  if (
-    usageCtx?.userId &&
-    tierContext &&
-    !tierContext.quotaExempt &&
-    tierContext.effectiveTier === USER_TIERS.ULTRA
-  ) {
-    const matchLimit = Number.isFinite(Number(tierContext.predictLimit))
-      ? Number(tierContext.predictLimit)
-      : tierDailyLimit(USER_TIERS.ULTRA);
-    let knownIds;
-    try {
-      knownIds = await getUniquePredictFixtureIds(usageCtx.userId, usageCtx.usageDay, { failClosed: true });
-    } catch (e) {
-      console.error("[ultra unique peek]", e?.message || e);
-      return halt(context, 503, {
-        ok: false,
-        error: "Contorul zilnic de predicții unice nu este disponibil. Încearcă din nou."
-      });
-    }
-    const { allowed } = pickUltraUniqueAllowedFixtures({
-      leagueIds,
-      allFixtures: context.allFixtures,
-      knownIds,
-      dailyLimit: matchLimit,
-      requestLimit: effectiveLimit
-    });
-    if (allowed.size === 0) {
-      const hasCandidates = leagueIds.some((lId) =>
-        (context.allFixtures || []).some((f) => String(f?.league?.id) === String(lId) && f?.fixture?.id)
-      );
-      if (hasCandidates) {
-        const { rollbackPredictIncrement } = await import("../../userDailyWarmPredictUsage.js");
-        await rollbackPredictIncrement(usageCtx.userId, usageCtx.usageDay).catch(() => null);
-        return halt(context, 429, {
-          ok: false,
-          error: `Ai atins limita zilnică de ${matchLimit} meciuri unice predictate.`,
-          predictCountToday: knownIds.size,
-          predictLimit: matchLimit
-        });
-      }
-    }
-    context.allowedFixtureIds = allowed;
-    effectiveLimit = allowed.size > 0 ? Math.min(effectiveLimit, allowed.size) : effectiveLimit;
-    context.effectiveLimit = effectiveLimit;
-    tierContext.predictCountToday = knownIds.size;
-    tierContext.predictLimit = matchLimit;
-    context.tierContext = tierContext;
-    context.reservedTierUsage = 0;
-  }
 
   const fallbackSeason = inferSeason(date);
   const leagueSeasonById = new Map();

@@ -35,8 +35,11 @@ export type ClientEntitlement = {
   hasActiveBonus: boolean;
   premiumTrialRemainingMs: number;
   ultraTrialRemainingMs: number;
+  /** Runs already used today, of `predictLimit` a day. */
   predictCountToday: number;
   predictLimit: number | null;
+  /** The matches the plan includes for each day; null without a limit. */
+  dayMatchLimit: number | null;
   quotaExempt: boolean;
   /** The free days are over and nothing else grants access. */
   freeExpired: boolean;
@@ -77,6 +80,7 @@ export function parseTierStatus(raw: unknown): ClientEntitlement | null {
     ultraTrialRemainingMs: asMs(ts.ultraTrialRemainingMs),
     predictCountToday: Math.max(0, Number(ts.predictCountToday) || 0),
     predictLimit: ts.predictLimit == null ? null : Number(ts.predictLimit),
+    dayMatchLimit: ts.dayMatchLimit == null ? null : Number(ts.dayMatchLimit),
     quotaExempt: Boolean(ts.quotaExempt),
     freeExpired: Boolean(ts.freeExpired)
   };

@@ -31,11 +31,9 @@ import {
 } from "../server-utils/userDailyWarmPredictUsage.js";
 import { calculateSyntheticXG } from "../server-utils/advancedMath.js";
 import { computeCardTotals } from "../server-utils/fixtureCardTotals.js";
-import {
-  USER_TIERS,
-  getTierPredictCountToday,
-  tierDailyLimit
-} from "../server-utils/accessTier.js";
+import { USER_TIERS } from "../server-utils/accessTier.js";
+import { tierAllowance } from "../server-utils/dayAllowance.js";
+import { todayCalendarEuropeBucharest } from "../server-utils/fixtureCalendarDateKey.js";
 import { loadEntitlement } from "../server-utils/entitlement.js";
 import { buildTierStatusPayload } from "../server-utils/tierStatusPayload.js";
 import { checkAnonymousRateLimit } from "../server-utils/anonymousRateLimit.js";
@@ -221,13 +219,11 @@ async function handleDay(req, res) {
         (await isWarmPredictQuotaExempt(requester.user.id, String(requester.user.email || "").toLowerCase()));
       const tierInfo = entitlement.tierInfo;
       const effectiveTier = quotaExempt ? USER_TIERS.ULTRA : tierInfo.effectiveTier;
-      const usageDay = String(req.query.usageDay || date).slice(0, 10);
-      const predictCount = await getTierPredictCountToday(requester.user.id, usageDay, effectiveTier);
-      const dailyLimit = quotaExempt ? Number.POSITIVE_INFINITY : tierDailyLimit(effectiveTier);
+      const allowance = await tierAllowance({ userId: requester.user.id, day: todayCalendarEuropeBucharest(), tier: effectiveTier, quotaExempt });
 
       return res.status(200).json({
         ok: true,
-        tierStatus: buildTierStatusPayload({ tierInfo, effectiveTier, predictCount, dailyLimit, quotaExempt })
+        tierStatus: buildTierStatusPayload({ tierInfo, effectiveTier, ...allowance, quotaExempt })
       });
     }
 
@@ -295,9 +291,8 @@ async function handleDay(req, res) {
               (await isWarmPredictQuotaExempt(requester.user.id, String(requester.user.email || "").toLowerCase()));
             const tierInfo = entitlement.tierInfo;
             const effectiveTier = quotaExempt ? USER_TIERS.ULTRA : tierInfo.effectiveTier;
-            const predictCount = await getTierPredictCountToday(requester.user.id, date, effectiveTier);
-            const dailyLimit = quotaExempt ? Number.POSITIVE_INFINITY : tierDailyLimit(effectiveTier);
-            tierStatus = buildTierStatusPayload({ tierInfo, effectiveTier, predictCount, dailyLimit, quotaExempt });
+            const allowance = await tierAllowance({ userId: requester.user.id, day: todayCalendarEuropeBucharest(), tier: effectiveTier, quotaExempt });
+            tierStatus = buildTierStatusPayload({ tierInfo, effectiveTier, ...allowance, quotaExempt });
           }
         }
       }

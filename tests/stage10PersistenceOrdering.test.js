@@ -51,13 +51,6 @@ mock.module("../server-utils/linkUserPredictionFixtures.js", {
     }
   }
 });
-mock.module("../server-utils/accessTier.js", {
-  namedExports: {
-    decrementPredictCountBy: async () => 0,
-    rememberUniquePredictFixtures: async () => 0,
-    USER_TIERS: { FREE: "free", PRO: "pro", ULTRA: "ultra" }
-  }
-});
 
 const { run } = await import("../server-utils/pipeline/stages/Stage10Persistence.js");
 
@@ -70,8 +63,7 @@ function context() {
       res: { setHeader: (k, v) => (headers[k] = v) },
       out: [{ id: 1 }, { id: 2 }],
       usageCtx: { userId: "user-1", usageDay: "2026-09-11" },
-      tierContext: null,
-      reservedTierUsage: 0
+      tierContext: null
     }
   };
 }

@@ -5,8 +5,9 @@ import { useFoldAway } from "../../hooks/useAutoDismiss";
 import { countOf } from "../../utils/countWords";
 import { usePredictCountdown, type PredictRun } from "./predictRun";
 
-/** How long a finished message stays in view: the same as a toast. */
+/** How long a finished message stays in view: the same as a toast, twice that when it has more to say. */
 const DONE_SHOWN_MS = 5_000;
+const LONG_MESSAGE = 60;
 
 /** What is being calculated and how long it can still take, above the matches. */
 export function PredictProgress({ run }: { run: PredictRun }) {
@@ -39,7 +40,7 @@ export function PredictProgress({ run }: { run: PredictRun }) {
 
 /** "Au fost generate 12 predicții." — said once, then it folds away by itself. */
 export function PredictDone({ message, onDismiss }: { message: string; onDismiss: () => void }) {
-  const { ref, folding, hold } = useFoldAway<HTMLDivElement>(DONE_SHOWN_MS, onDismiss);
+  const { ref, folding, hold } = useFoldAway<HTMLDivElement>(message.length > LONG_MESSAGE ? 2 * DONE_SHOWN_MS : DONE_SHOWN_MS, onDismiss);
   return (
     <div ref={ref} {...hold} data-testid="predict-done" data-folding={folding || undefined} className="fp-fold">
       <div className="min-h-0 overflow-hidden">

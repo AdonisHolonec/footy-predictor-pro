@@ -306,7 +306,7 @@ export function useWorkspaceModel() {
     setStatus,
     predictLimit: "50",
     messages: USER_PREDICT_FLOW_MESSAGES,
-    onPredictCompleted: async (deduped, token) => {
+    onPredictCompleted: async (deduped, token, _dates, dayFull) => {
       // Nothing new must not clear the matches already on screen.
       if (deduped.length) setPreds(deduped);
       if (user?.id) {
@@ -320,8 +320,11 @@ export function useWorkspaceModel() {
           return { ...prev, [user.id]: merged };
         });
       }
-      if (deduped.length) setDoneNotice(t("dash.generated", { predictions: countOf(deduped.length, "predictions", t) }));
-      else setStatus(t("dash.generatedNone"));
+      if (deduped.length) {
+        const generated = t("dash.generated", { predictions: countOf(deduped.length, "predictions", t) });
+        const limit = entitlement?.dayMatchLimit;
+        setDoneNotice(dayFull && limit ? `${generated} ${t("dash.dayFull", { matches: countOf(limit, "matches", t) })}` : generated);
+      } else setStatus(t("dash.generatedNone"));
       await syncHistoryAfterPredict(token, 7);
       await loadHistory();
     }
@@ -509,11 +512,9 @@ export function useWorkspaceModel() {
     predictRunningRef.current = true;
     // Free reads what is already calculated: preparing match data for it would only spend API calls.
     const savedOnly = userTier === "free" && !tierQuotaExempt;
-    setPredictRun({
-      startedAt: Date.now(),
-      estimateMs: estimatePredictMs({ matches: selectedMatchCount, days: activePredictDates.length, savedOnly }),
-      matches: savedOnly ? 0 : Math.min(selectedMatchCount, activePredictDates.length * MATCHES_PER_DAY)
-    });
+    const days = activePredictDates.length;
+    const matches = savedOnly ? 0 : Math.min(selectedMatchCount, days * (entitlement?.dayMatchLimit ?? MATCHES_PER_DAY));
+    setPredictRun({ startedAt: Date.now(), estimateMs: estimatePredictMs({ matches, days, savedOnly }), matches });
     // The last run's outcome says nothing about this one.
     setStatus("");
     setDoneNotice(null);
@@ -611,6 +612,7 @@ export function useWorkspaceModel() {
     tierQuotaExempt,
     predictCountToday,
     predictLimitToday,
+    dayMatchLimit: entitlement?.dayMatchLimit ?? null,
     trialGrants,
     session,
     logout,

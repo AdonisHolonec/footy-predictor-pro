@@ -34,8 +34,8 @@ export async function run(context) {
     context.responseHeaders = {
       ...(context.responseHeaders || {}),
       "X-Tier": String(tierContext.effectiveTier),
-      "X-Predict-Count": String(tierContext.predictCountToday ?? ""),
-      "X-Predict-Limit": String(tierContext.predictLimit ?? "")
+      "X-Predict-Limit": String(tierContext.predictLimit ?? ""),
+      "X-Day-Full": tierContext.dayFull ? "1" : "0"
     };
   }
 

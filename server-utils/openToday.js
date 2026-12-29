@@ -9,18 +9,16 @@
  * after the fact).
  */
 import { FREE_EXPIRED_BODY, FREE_EXPIRED_STATUS, USER_TIERS, tierDailyLimit } from "./accessTier.js";
+import { matchesAround } from "./dayAllowance.js";
 import { loadEntitlement } from "./entitlement.js";
 import { calendarDateKeyEuropeBucharest, shiftCalendarDate } from "./fixtureCalendarDateKey.js";
 import { forecastWindowDays } from "./forecastWindow.js";
 import { linkUserPredictionFixtures } from "./linkUserPredictionFixtures.js";
 import { resolveLeagueGate } from "./pipeline/competitionGate.js";
 import { passesMinDisplayOdds } from "./predictionDisplayGate.js";
-import { read, readInChunks } from "./push/pushRecipients.js";
 import { getSupabaseAdmin } from "./supabaseAdmin.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** No calendar day in Bucharest reaches further than this from any moment inside it, clock change included. */
-const DAY_REACH_MS = 26 * 60 * 60 * 1000;
 const MAX_LEAGUES = 100;
 
 const parseLeagues = (raw) => [...new Set(String(raw || "").split(",").map(Number).filter((id) => Number.isInteger(id) && id > 0))].slice(0, MAX_LEAGUES);
@@ -59,23 +57,8 @@ export async function handleOpenToday(req, res, deps = {}) {
     const tier = admin ? USER_TIERS.ULTRA : tierInfo?.effectiveTier;
     if (day >= forecastWindowDays(tier)) return res.status(403).json({ ok: false, reason: "day_not_in_plan", error: "Ziua nu este inclusă în planul tău." });
     const limit = tierDailyLimit(tier);
-    const around = now + day * DAY_MS;
-
-    const rows = await read(
-      supabase
-        .from("predictions_history")
-        .select("fixture_id, league_id, kickoff_at, recommended_odd")
-        .gte("kickoff_at", new Date(around - DAY_REACH_MS).toISOString())
-        .lte("kickoff_at", new Date(around + DAY_REACH_MS).toISOString())
-        .limit(1000),
-      "predictions_history"
-    );
-    const linked = await readInChunks(
-      rows.map((row) => row.fixture_id),
-      (ids) => supabase.from("user_prediction_fixtures").select("fixture_id").eq("user_id", userId).in("fixture_id", ids),
-      "user_prediction_fixtures"
-    );
-    const added = pickDayMatches({ rows, linkedIds: new Set(linked.map((l) => Number(l.fixture_id))), leagueIds, limit, now, day });
+    const { rows, linkedIds } = await matchesAround(supabase, userId, now + day * DAY_MS);
+    const added = pickDayMatches({ rows, linkedIds, leagueIds, limit, now, day });
     if (added.length) {
       const result = await link(userId, added);
       if (!result.ok) throw new Error(result.error || "link_failed");

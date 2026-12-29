@@ -123,7 +123,7 @@ test("the free days end after ten, and only when nothing else grants access", ()
 test("Predict and Warm both refuse once the free days are over, before spending anything", () => {
   const stage = readFileSync(new URL("../server-utils/pipeline/stages/Stage01DataCollection.js", import.meta.url), "utf8");
   const warm = readFileSync(new URL("../api/warm.js", import.meta.url), "utf8");
-  for (const [name, source, spend] of [["predict", stage, "await getTierPredictCountToday("], ["warm", warm, "await commitWarmPredictIncrement("]]) {
+  for (const [name, source, spend] of [["predict", stage, "await commitWarmPredictIncrement("], ["warm", warm, "await commitWarmPredictIncrement("]]) {
     const refusal = source.search(/if \([^)]*freeExpired\) return .*FREE_EXPIRED_BODY/);
     assert.ok(refusal > 0, `${name} does not refuse`);
     assert.ok(refusal < source.indexOf(spend), `${name} refuses too late`);

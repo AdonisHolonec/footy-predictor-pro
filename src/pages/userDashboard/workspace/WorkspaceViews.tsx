@@ -25,6 +25,7 @@ export default function WorkspaceViews() {
     tierQuotaExempt,
     predictCountToday,
     predictLimitToday,
+    dayMatchLimit,
     logout,
     activate24hTrial,
     date,
@@ -263,6 +264,7 @@ export default function WorkspaceViews() {
         tierQuotaExempt={tierQuotaExempt}
         predictCountToday={predictCountToday}
         predictLimitToday={predictLimitToday}
+        dayMatchLimit={dayMatchLimit}
         logout={logout}
         activate24hTrial={activate24hTrial}
         setStatus={setStatus}

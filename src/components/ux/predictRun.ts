@@ -10,14 +10,14 @@ export type PredictRun = { startedAt: number; estimateMs: number; matches: numbe
 */
 const DAY_MS = 8_000;
 const MATCH_MS = 3_000;
-/** The server never calculates more than this many matches for a day (`limit` in usePredictFlow). */
+/** The most the server calculates for a day in one run (`limit` in usePredictFlow), for an account without a plan limit. */
 export const MATCHES_PER_DAY = 50;
 /** Reading what is already calculated, with nothing to compute. */
 const SAVED_ONLY_MS = 6_000;
 
 export function estimatePredictMs({ matches, days, savedOnly }: { matches: number; days: number; savedOnly: boolean }): number {
   if (savedOnly) return SAVED_ONLY_MS;
-  return days * DAY_MS + Math.min(matches, days * MATCHES_PER_DAY) * MATCH_MS;
+  return days * DAY_MS + matches * MATCH_MS;
 }
 
 /** "1:24" */

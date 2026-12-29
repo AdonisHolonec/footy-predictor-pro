@@ -138,6 +138,12 @@ describe("parseTierStatus", () => {
     expect(ent.quotaExempt).toBe(true);
   });
 
+  it("reads the plan's matches for each day, and no limit when there is none", () => {
+    expect(parseTierStatus({ ...FREE_STATUS, dayMatchLimit: 50 })?.dayMatchLimit).toBe(50);
+    expect(parseTierStatus({ ...FREE_STATUS, dayMatchLimit: null })?.dayMatchLimit).toBeNull();
+    expect(parseTierStatus(FREE_STATUS)?.dayMatchLimit).toBeNull();
+  });
+
   it("treats a null predictLimit as unlimited rather than zero", () => {
     expect(parseTierStatus({ ...FREE_STATUS, predictLimit: null })?.predictLimit).toBeNull();
   });
