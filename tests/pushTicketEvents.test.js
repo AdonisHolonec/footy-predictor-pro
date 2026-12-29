@@ -32,8 +32,8 @@ const combo = (over = {}) => ({
 
 test("published payload names the ticket shape and odds, links to Tickets, no picks", () => {
   const p = buildTicketPublishedPayload(combo());
-  assert.equal(p.title, "Bilet nou publicat");
-  assert.equal(p.body, "Combo 3 meciuri · cotă 4.26");
+  assert.equal(p.title, "🎟️ Bilet nou, cota 4.26");
+  assert.equal(p.body, "Combo 3 meciuri\nVezi selecțiile în aplicație.");
   assert.equal(p.url, TICKETS_URL);
   assert.equal(p.url, "/workspace/tickets");
   assert.equal(p.tag, "ticket-published-b1");
@@ -41,21 +41,21 @@ test("published payload names the ticket shape and odds, links to Tickets, no pi
 
 test("a system ticket reads as k/n", () => {
   const p = buildTicketPublishedPayload(combo({ bet_kind: "system", variant: 5, system_k: 3 }));
-  assert.equal(p.body, "Sistem 3/5 · cotă 4.26");
+  assert.match(p.body, /^Sistem 3\/5\n/);
 });
 
 test("won payload uses the settled odds when present, else the ticket odds", () => {
   const won = buildTicketWonPayload(combo({ settled_total_odds: 3.1 }));
-  assert.equal(won.title, "Bilet câștigător");
-  assert.equal(won.body, "Biletul Combo 3 meciuri a ieșit, cotă 3.10.");
+  assert.equal(won.title, "🎟️ Bilet câștigător, cota 3.10");
+  assert.equal(won.body, "✅ Biletul Combo 3 meciuri a ieșit\nVezi-l complet în aplicație.");
   assert.equal(won.tag, "ticket-won-b1");
   assert.equal(won.url, TICKETS_URL);
-  assert.match(buildTicketWonPayload(combo()).body, /cotă 4\.26/);
+  assert.match(buildTicketWonPayload(combo()).title, /cota 4\.26$/);
 });
 
 test("missing odds are left out rather than printed as NaN", () => {
-  assert.equal(buildTicketPublishedPayload(combo({ total_odds: null })).body, "Combo 3 meciuri");
-  assert.equal(buildTicketWonPayload(combo({ total_odds: null })).body, "Biletul Combo 3 meciuri a ieșit.");
+  assert.equal(buildTicketPublishedPayload(combo({ total_odds: null })).title, "🎟️ Bilet nou");
+  assert.equal(buildTicketWonPayload(combo({ total_odds: null })).title, "🎟️ Bilet câștigător");
 });
 
 // ---- broadcast ----
@@ -203,7 +203,7 @@ test("the safe wrapper sends the right payload for each kind", async () => {
   const won = await notifyTicketEventSafely({ kind: "won", bet: combo() }, deps);
   assert.equal(published.ok, true);
   assert.equal(won.devices, 1);
-  assert.deepEqual(bodies.map((b) => b.title), ["Bilet nou publicat", "Bilet câștigător"]);
+  assert.deepEqual(bodies.map((b) => b.title), ["🎟️ Bilet nou, cota 4.26", "🎟️ Bilet câștigător, cota 4.26"]);
 });
 
 // ---- won announcements from the settlement cron ----

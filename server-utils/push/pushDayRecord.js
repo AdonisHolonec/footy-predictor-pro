@@ -54,8 +54,8 @@ export function buildDayRecordPayload({ day, wins, winRate }) {
   );
   return {
     // Rounded down: 82.96 must not read as a rounder number than the day earned.
-    title: `Ieri: ${(Math.floor(winRate * 10) / 10).toFixed(1)}% predicții câștigate`,
-    body: `Am ales inspirat ${date}: ${roCount(wins, "predicție câștigată", "predicții câștigate")} în toate ligile. Vezi detaliile în Statistici.`,
+    title: `🔥 ${(Math.floor(winRate * 10) / 10).toFixed(1)}% reușită ieri`,
+    body: `✅ ${roCount(wins, "predicție câștigată", "predicții câștigate")} în toate ligile\nAm ales inspirat ${date}. Vezi-le în Statistici.`,
     url: "/workspace/performance",
     tag: "day-record"
   };

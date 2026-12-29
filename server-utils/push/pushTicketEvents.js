@@ -32,12 +32,15 @@ function formatOdds(value) {
   return value != null && Number.isFinite(odds) && odds > 1 ? odds.toFixed(2) : null;
 }
 
+/** The odds belong in the title: it is the only part a phone draws in bold. */
+const withOdds = (title, odds) => (odds ? `${title}, cota ${odds}` : title);
+
 export function buildTicketPublishedPayload(bet) {
   const odds = formatOdds(bet?.total_odds);
   const shape = ticketShape(bet);
   return {
-    title: "Bilet nou publicat",
-    body: odds ? `${shape} · cotă ${odds}` : shape,
+    title: withOdds("🎟️ Bilet nou", odds),
+    body: `${shape}\nVezi selecțiile în aplicație.`,
     url: TICKETS_URL,
     tag: `ticket-published-${bet?.id}`
   };
@@ -47,8 +50,8 @@ export function buildTicketWonPayload(bet) {
   const odds = formatOdds(bet?.settled_total_odds) ?? formatOdds(bet?.total_odds);
   const shape = ticketShape(bet);
   return {
-    title: "Bilet câștigător",
-    body: odds ? `Biletul ${shape} a ieșit, cotă ${odds}.` : `Biletul ${shape} a ieșit.`,
+    title: withOdds("🎟️ Bilet câștigător", odds),
+    body: `✅ Biletul ${shape} a ieșit\nVezi-l complet în aplicație.`,
     url: TICKETS_URL,
     tag: `ticket-won-${bet?.id}`
   };
