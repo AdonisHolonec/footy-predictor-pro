@@ -126,7 +126,7 @@ function rawPayload(id, leagueId, markets, overrides = {}) {
     leagueId,
     kickoff: KICKOFF,
     teams: { home: `Home ${id}`, away: `Away ${id}` },
-    recommended: { pick: "Over 2.5", family: "Goals", confidence: 80 },
+    recommended: { pick: markets[0]?.type, confidence: 80 },
     modelMeta: { dataQuality: 0.8 },
     insufficientData: false,
     valueEngine: { markets },
@@ -142,6 +142,7 @@ function historyRow(id, leagueId, markets, overrides = {}) {
     kickoff_at: KICKOFF,
     league_name: `League ${leagueId}`,
     model_version: "v3.1",
+    recommended_pick: (overrides.recommended ?? markets[0])?.type ?? null,
     ticket_candidates: buildTicketCandidates(rawPayload(id, leagueId, markets, overrides))
   };
 }
@@ -163,7 +164,7 @@ test("the loader projects only the ticket-candidate columns", async () => {
   assert.deepEqual(supabase.log.select, [
     [
       "predictions_history",
-      "fixture_id, league_id, kickoff_at, league_name, model_version, ticket_candidates"
+      "fixture_id, league_id, kickoff_at, league_name, model_version, recommended_pick, ticket_candidates"
     ]
   ]);
 });
@@ -624,13 +625,13 @@ test("the projected pool produces the same candidates as the raw payloads", asyn
     rawPayload(1, 39, [
       goodMarket({ probability: 0.9 }),
       goodMarket({ probability: 0.88, odds: 1.1, type: "Over 1.5", line: 1.5 }),
-      goodMarket({ recommendable: false, probability: 0.95 })
+      goodMarket({ recommendable: false, type: "Under 4.5", line: 4.5, probability: 0.95 })
     ]),
     rawPayload(2, 140, [
       goodMarket({ probability: 0.82 }),
       goodMarket({ probability: 0.8, betType: "unknown", type: "Under 3.5", line: 3.5 })
     ]),
-    rawPayload(3, 78, [goodMarket({ recommendable: false })]),
+    rawPayload(3, 78, [goodMarket({ negativeEV: true, recommendable: false })]),
     rawPayload(4, 39, [goodMarket({ probability: 0.5 })])
   ];
   const leagueNames = [39, 140, 78, 39];
@@ -646,6 +647,7 @@ test("the projected pool produces the same candidates as the raw payloads", asyn
     kickoff_at: KICKOFF,
     league_name: `League ${leagueNames[i]}`,
     model_version: "v3.1",
+    recommended_pick: doc.recommended.pick,
     ticket_candidates: buildTicketCandidates(doc)
   }));
 
@@ -669,16 +671,16 @@ test("the projected pool produces the same candidates as the raw payloads", asyn
     Asserted rather than waived, because "the counters moved a bit" and "a gate
     started rejecting different markets" look identical from the outside.
   */
-  assert.equal(fromRaw.examined - fromProjection.examined, fromRaw.rejected.notRecommendable);
-  assert.equal(fromProjection.rejected.notRecommendable, 0);
+  assert.equal(fromRaw.examined - fromProjection.examined, 1);
+  assert.equal(fromRaw.rejected.notTheRecommendation - fromProjection.rejected.notTheRecommendation, 1);
   for (const [reason, count] of Object.entries(fromRaw.rejected)) {
-    if (reason === "notRecommendable") continue;
+    if (reason === "notTheRecommendation") continue;
     assert.equal(fromProjection.rejected[reason], count, `rejected.${reason} must not move`);
   }
 });
 
 test("a fixture whose markets were all discarded contributes nothing, from either source", async () => {
-  const doc = rawPayload(5, 39, [goodMarket({ recommendable: false })]);
+  const doc = rawPayload(5, 39, [goodMarket({ recommendable: false })], { recommended: { pick: "Under 4.5", confidence: 80 } });
   // buildTicketCandidates keeps the fixture (it had markets) with an empty list.
   const projection = buildTicketCandidates(doc);
   assert.deepEqual(projection.markets, []);

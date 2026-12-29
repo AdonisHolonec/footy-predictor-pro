@@ -53,7 +53,7 @@ const payload = (id, leagueId, keep, drop = 0, o = {}) => ({
   kickoff: KICKOFF,
   modelVersion: "predictor-v3.1-test",
   teams: { home: `Home ${id}`, away: `Away ${id}` },
-  recommended: { confidence: 80 },
+  recommended: { pick: keep[0]?.type, confidence: 80 },
   modelMeta: { dataQuality: 0.8 },
   insufficientData: false,
   valueEngine: {
@@ -74,6 +74,7 @@ const row = (id, leagueId, keep, drop = 0, extra = {}) => {
     league_name: "Premier League",
     kickoff_at: KICKOFF,
     model_version: p.modelVersion,
+    recommended_pick: p.recommended.pick,
     raw_payload: p,
     ticket_candidates: buildTicketCandidates(p)
   };
@@ -251,7 +252,7 @@ test("[D] System 5 (k=3) keeps its shape and its legs", async () => {
 
 // ── G, H. the stored counters are folded back ──────────────────────────────
 
-test("[G][H] examined and notRecommendable survive the projection", async () => {
+test("[G][H] examined and the discarded population survive the projection", async () => {
   // 10 fixtures x (1 recommendable + 3 junk) = 40 examined, 30 discarded.
   const rows = pool(10);
   const [oldLoad, newLoad] = await both(rows);
@@ -261,16 +262,15 @@ test("[G][H] examined and notRecommendable survive the projection", async () => 
 
   // Unrestored, the projection under-reports — this is the defect being fixed.
   assert.equal(o.examined, 40);
-  assert.equal(o.rejected.notRecommendable, 30);
+  assert.equal(o.rejected.notTheRecommendation, 30);
   assert.equal(rawN.examined, 10, "the collector can only count what it was given");
-  assert.equal(rawN.rejected.notRecommendable, 0);
+  assert.equal(rawN.rejected.notTheRecommendation, 0);
 
   const restored = restoreProjectionCounters(rawN, newLoad.counters);
   assert.equal(restored.examined, o.examined, "examined is preserved");
-  assert.equal(restored.rejected.notRecommendable, o.rejected.notRecommendable, "notRecommendable is preserved");
+  assert.equal(restored.rejected.notTheRecommendation, o.rejected.notTheRecommendation, "notTheRecommendation is preserved");
   // Every other counter was already identical and must stay untouched.
   for (const k of Object.keys(o.rejected)) {
-    if (k === "notRecommendable") continue;
     assert.equal(restored.rejected[k], o.rejected[k], `counter ${k}`);
   }
 });
@@ -289,7 +289,7 @@ test("[G][H] the unavailable-variant response carries the restored counters", as
 
   assert.equal(res.available, false);
   assert.equal(res.examined, 8, "2 fixtures x 4 markets — not the 2 the projection kept");
-  assert.equal(res.rejected.notRecommendable, 6, "the discarded markets are still reported");
+  assert.equal(res.rejected.notTheRecommendation, 6, "the discarded markets are still reported");
   assert.deepEqual(supabase.log.rpc, [], "nothing is written when nothing can be built");
 });
 
@@ -308,7 +308,7 @@ test("[G][H] a wholesale-rejected row attributes its hidden markets to its own g
   const [, newLoad] = await both(rows);
 
   assert.equal(newLoad.counters.insufficientData, 3, "hidden markets follow the row's own gate");
-  assert.equal(newLoad.counters.notRecommendable, 9, "the other three rows' hidden markets");
+  assert.equal(newLoad.counters.notTheRecommendation, 9, "the other three rows' hidden markets");
 });
 
 // ── I. missing projection: skipped, never reconstructed ────────────────────

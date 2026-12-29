@@ -208,9 +208,9 @@ export async function loadCandidatePayloads(supabase, leagueIds, now = Date.now(
  * source it was handed, or the two paths would be free to drift apart.
  *
  * ── THE COUNTERS ─────────────────────────────────────────────────────────────
- * The projection stores only `recommendable === true` markets, so a collector
+ * The projection stores only `recommendable === true` markets and the match's own pick, so a collector
  * reading it would report `examined` as the retained count and
- * `notRecommendable` as zero — and those two numbers are what the UI uses to
+ * `notTheRecommendation` short — and those two numbers are what the UI uses to
  * say "only 6 selections met the safety criteria" rather than a bare
  * unavailable. `examined` and `notRecommendable` were stored per row precisely
  * so the discarded population survives, and `counters` below carries them back
@@ -234,7 +234,7 @@ export async function loadUserCandidatePayloads(supabase, leagueIds, now = Date.
   if (error) throw error;
 
   const payloadsByFixtureId = new Map();
-  const counters = { examined: 0, notRecommendable: 0, insufficientData: 0 };
+  const counters = { examined: 0, notTheRecommendation: 0, insufficientData: 0 };
   let unusable = 0;
 
   for (const row of data || []) {
@@ -262,7 +262,7 @@ export async function loadUserCandidatePayloads(supabase, leagueIds, now = Date.
     const hidden = Number(row.ticket_candidates?.notRecommendable) || 0;
     counters.examined += hidden;
     if (row.ticket_candidates?.insufficientData === true) counters.insufficientData += hidden;
-    else counters.notRecommendable += hidden;
+    else counters.notTheRecommendation += hidden; // the match's own pick is always kept
   }
 
   return {
@@ -282,7 +282,7 @@ export async function loadUserCandidatePayloads(supabase, leagueIds, now = Date.
  * differ by whoever ran last.
  *
  * @param {{examined:number, rejected:object}} built
- * @param {{examined:number, notRecommendable:number, insufficientData:number}} counters
+ * @param {{examined:number, notTheRecommendation:number, insufficientData:number}} counters
  */
 export function restoreProjectionCounters(built, counters) {
   if (!counters) return built;
@@ -291,7 +291,7 @@ export function restoreProjectionCounters(built, counters) {
     examined: (built.examined || 0) + counters.examined,
     rejected: {
       ...built.rejected,
-      notRecommendable: (built.rejected?.notRecommendable || 0) + counters.notRecommendable,
+      notTheRecommendation: (built.rejected?.notTheRecommendation || 0) + counters.notTheRecommendation,
       insufficientData: (built.rejected?.insufficientData || 0) + counters.insufficientData
     }
   };

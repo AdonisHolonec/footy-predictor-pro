@@ -151,7 +151,7 @@ function writableSupabase({ pages = [], onUpdate = null, count = 0 } = {}) {
 
 const rows = (n, from = 1) =>
   Array.from({ length: n }, (_, i) =>
-    projectedRow(from + i, rawPayload(from + i, [goodMarket(), goodMarket({ recommendable: false })]))
+    projectedRow(from + i, rawPayload(from + i, [goodMarket(), goodMarket({ recommendable: false, type: "Under 4.5" })]))
   );
 
 // ── the projected SELECT ───────────────────────────────────────────────────
@@ -180,7 +180,7 @@ test("the select names raw_payload only through subpaths, never the column", () 
 test("PARITY: the projected row rebuilds to the same value as the full document", () => {
   const document = rawPayload(7, [
     goodMarket({ probability: 0.9 }),
-    goodMarket({ recommendable: false }),
+    goodMarket({ recommendable: false, type: "Under 4.5" }),
     goodMarket({ probability: 0.66, odds: 2.4 })
   ]);
 
@@ -203,7 +203,7 @@ test("PARITY holds across the awkward source states", () => {
     "insufficientData true": rawPayload(5, [goodMarket()], { insufficientData: true }),
     "insufficientData absent": rawPayload(6, [goodMarket()], { insufficientData: undefined }),
     "dataQuality null": rawPayload(7, [goodMarket()], { modelMeta: { dataQuality: null } }),
-    "all markets rejected": rawPayload(8, [goodMarket({ recommendable: false })]),
+    "all markets rejected": rawPayload(8, [goodMarket({ recommendable: false, type: "Under 4.5" })]),
     "partial teams": rawPayload(9, [goodMarket()], { teams: { home: "Only Home" } })
   };
 
@@ -217,7 +217,7 @@ test("PARITY holds across the awkward source states", () => {
 test("PARITY: retained markets are byte-identical, in source order", () => {
   const a = goodMarket({ type: "Over 1.5", line: 1.5, probability: 0.91 });
   const b = goodMarket({ type: "Over 2.5", line: 2.5, probability: 0.7 });
-  const document = rawPayload(11, [a, goodMarket({ recommendable: false }), b]);
+  const document = rawPayload(11, [a, goodMarket({ recommendable: false, type: "Under 4.5" }), b]);
 
   const { value } = planRowUpdate(projectedRow(11, document));
   assert.deepEqual(value.markets, [a, b]);
@@ -282,7 +282,7 @@ test("validation accepts exactly what the helper produces", () => {
 });
 
 test("validation rejects a leaked key, a broken counter and a bad market", () => {
-  const base = buildTicketCandidates(rawPayload(1, [goodMarket(), goodMarket({ recommendable: false })]));
+  const base = buildTicketCandidates(rawPayload(1, [goodMarket(), goodMarket({ recommendable: false, type: "Under 4.5" })]));
 
   // The leak case: a stray block would multiply the column's size.
   assert.match(validateTicketCandidates({ ...base, valueEngine: { markets: [] } }).reason, /key_set_mismatch/);
@@ -293,8 +293,8 @@ test("validation rejects a leaked key, a broken counter and a bad market", () =>
   assert.equal(
     validateTicketCandidates({
       ...base,
-      markets: [goodMarket({ recommendable: false })],
-      examined: 2,
+      markets: [goodMarket({ recommendable: false }), goodMarket({ recommendable: false })],
+      examined: 3,
       notRecommendable: 1
     }).reason,
     "non_recommendable_market_retained"

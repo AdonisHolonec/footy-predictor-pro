@@ -39,7 +39,7 @@ function fixture(id, leagueId, markets) {
     leagueId,
     kickoff: KICKOFF,
     teams: { home: `Home ${id}`, away: `Away ${id}` },
-    recommended: { pick: "Over 2.5", family: "Goals", confidence: 80 },
+    recommended: { pick: markets[0]?.type, confidence: 80 },
     modelMeta: { dataQuality: 0.8 },
     valueEngine: { markets }
   };

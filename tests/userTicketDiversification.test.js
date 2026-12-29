@@ -52,7 +52,7 @@ const payload = (id, leagueId, markets) => ({
   leagueId,
   kickoff: KICKOFF,
   teams: { home: `Home ${id}`, away: `Away ${id}` },
-  recommended: { confidence: 80 },
+  recommended: { pick: markets[0]?.type, confidence: 80 },
   modelMeta: { dataQuality: 0.8 },
   insufficientData: false,
   valueEngine: { markets }

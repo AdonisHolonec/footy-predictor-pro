@@ -51,7 +51,7 @@ const fixture = (id, markets, o = {}) => ({
   leagueId: 39 + (id % 4),
   kickoff: KICKOFF,
   teams: { home: `Home ${id}`, away: `Away ${id}` },
-  recommended: { confidence: 80 },
+  recommended: { pick: markets[0]?.type, confidence: 80 },
   modelMeta: { dataQuality: 0.8 },
   insufficientData: false,
   valueEngine: { markets },
@@ -164,12 +164,12 @@ test("total exclusion still builds, reusing only what is needed", () => {
 
 test("an unqualified fixture is NOT promoted to avoid duplication", () => {
   // Three qualified fixtures and three that fail existing gates: one below the
-  // odds floor, one below the probability floor, one not recommendable.
+  // odds floor, one below the probability floor, one whose odds do not cover its chance.
   const rows = [
     ...pool(3),
     fixture(90, [goodMarket({ odds: MIN_SELECTION_ODD - 0.05, probability: 0.9 })]),
     fixture(91, [goodMarket({ probability: PROB_FLOOR - 0.05 })]),
-    fixture(92, [goodMarket({ recommendable: false, probability: 0.9 })])
+    fixture(92, [goodMarket({ negativeEV: true, probability: 0.9 })])
   ];
 
   const built = build(rows, [3], new Set([1, 2, 3]));
