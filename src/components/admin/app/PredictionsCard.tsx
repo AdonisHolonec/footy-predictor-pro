@@ -60,7 +60,7 @@ export default function PredictionsCard({ now }: { now: number }) {
     <Card padding="lg">
       <SectionHeader title="Predicții" />
       <p className="mt-1 text-base text-[var(--fp-text-muted)]">
-        Se generează singure în fiecare dimineață{ready ? `, pentru toate cele ${counted(ready.leagues, "o ligă", "ligi")}` : ""}.
+        Se generează singure în fiecare dimineață{ready ? `, pentru ${counted(ready.leagues, "o ligă", "ligi")}: cele principale și cele alese de utilizatori` : ""}.
       </p>
       {ready && (
         <dl className="mt-3 divide-y divide-[var(--fp-border)]">

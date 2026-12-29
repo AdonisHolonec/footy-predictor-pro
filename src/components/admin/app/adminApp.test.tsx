@@ -123,7 +123,7 @@ describe("what is left to do", () => {
     expect((await screen.findByText("Azi")).parentElement!.textContent).toBe("Azi5 meciuri");
     expect(screen.getByText("Mâine").parentElement!.textContent).toBe("MâineUn meci");
     expect(screen.getByText("Poimâine").parentElement!.textContent).toBe("PoimâineNiciun meci");
-    expect(screen.getByText(/toate cele 24 de ligi/)).toBeTruthy();
+    expect(screen.getByText(/pentru 24 de ligi: cele principale și cele alese de utilizatori/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Generează acum" }));
     expect(await screen.findByText("Gata, predicțiile sunt la zi.")).toBeTruthy();
     expect(posts).toEqual([0, 1, 2].map((day) => `/api/cron/warm-predict?run=morning&day=${day}`));

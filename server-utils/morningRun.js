@@ -1,5 +1,6 @@
 /**
- * The morning run: the predictions of today and the next two days, every supported league.
+ * The morning run: the predictions of today and the next two days, for the main leagues and
+ * the ones people chose for themselves.
  *
  * One request covers one day, so each day has a function's whole time to itself. A day is
  * predicted in batches of whole leagues; when the time runs out, the leagues left over are
@@ -8,6 +9,7 @@
 
 import { cronLeagueIds } from "./cronLeagueIds.js";
 import { forecastWindowDays } from "./forecastWindow.js";
+import { logWarn } from "./observability/logger.js";
 import { calendarDateKeyEuropeBucharest, shiftCalendarDate, todayCalendarEuropeBucharest } from "./fixtureCalendarDateKey.js";
 
 /** Today, tomorrow and the day after: the widest window any plan can open. */
@@ -15,9 +17,33 @@ export const MORNING_DAYS = forecastWindowDays("ultra");
 /** What an admin starts by hand is told apart from the cron in the log. */
 export const MORNING_SOURCE = { cron: "morning_run", admin: "admin_run" };
 
+/** Someone can pick every league there is; past this many, the least chosen wait for a person to ask. */
+const MAX_LEAGUES = 40;
 const BATCH_MATCHES = 25;
 /** A batch started later than this could outlive the function (300s). */
 const LAST_BATCH_START_MS = 150_000;
+
+/** The main leagues, then the others by how many people chose them. */
+export async function morningLeagueIds(supabase) {
+  const main = cronLeagueIds();
+  try {
+    const { data, error } = await supabase.from("profiles").select("favorite_leagues, is_blocked").limit(1000);
+    if (error) throw new Error(error.message);
+    const chosenBy = new Map();
+    for (const { favorite_leagues, is_blocked } of data) {
+      if (is_blocked) continue;
+      for (const id of new Set((favorite_leagues ?? []).map(Number))) {
+        if (Number.isInteger(id) && id > 0) chosenBy.set(id, (chosenBy.get(id) ?? 0) + 1);
+      }
+    }
+    const chosen = [...chosenBy].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([id]) => id);
+    return [...new Set([...main, ...chosen])].slice(0, Math.max(main.length, MAX_LEAGUES));
+  } catch (error) {
+    // The main leagues do not wait for the rest.
+    logWarn("morning_run.leagues_failed", { error: error?.message });
+    return main;
+  }
+}
 
 /** `?day=` as 0, 1 or 2; null when it is anything else. */
 export function parseMorningDay(raw) {
@@ -86,7 +112,8 @@ export async function predictDay({ date, warmed, supabase, predict, startedAtMs,
 export async function readPredictionsReady(supabase, now = Date.now()) {
   const today = todayCalendarEuropeBucharest(new Date(now));
   const dates = Array.from({ length: MORNING_DAYS }, (_, day) => shiftCalendarDate(today, day));
-  const [rows, runs] = await Promise.all([
+  const [leagueIds, rows, runs] = await Promise.all([
+    morningLeagueIds(supabase),
     supabase
       .from("predictions_history")
       .select("kickoff_at")
@@ -109,7 +136,7 @@ export async function readPredictionsReady(supabase, now = Date.now()) {
     if (matches.has(date)) matches.set(date, matches.get(date) + 1);
   }
   return {
-    leagues: cronLeagueIds().length,
+    leagues: leagueIds.length,
     days: dates.map((date) => ({ date, matches: matches.get(date) })),
     lastRunAt: runs.data[0]?.ran_at ?? null
   };

@@ -22,6 +22,7 @@ const kv = new Proxy({}, {
 mock.module("@vercel/kv", { namedExports: { createClient: () => kv, kv } });
 const logged = [];
 let covered = [];
+let profiles = [];
 mock.module("../server-utils/supabaseAdmin.js", {
   namedExports: {
     getSupabaseAdmin: () => ({
@@ -31,7 +32,7 @@ mock.module("../server-utils/supabaseAdmin.js", {
           insert: async (row) => (logged.push([table, row]), { error: null }),
           maybeSingle: async () => ({ data: { role: q.id === "admin-token" ? "admin" : "user" }, error: null }),
           eq: (_, id) => ((q.id = id), q),
-          then: (done) => done({ data: table === "predictions_history" ? covered : [], error: null })
+          then: (done) => done({ data: { predictions_history: covered, profiles }[table] ?? [], error: null })
         };
         for (const name of ["select", "gte", "lte", "limit"]) q[name] = () => q;
         return q;
@@ -46,7 +47,7 @@ mock.module("../server-utils/push/pushDigest.js", { namedExports: { runPushDiges
 const { withRequestTtlCap } = await import("../server-utils/cacheTtlCap.js");
 const { getWithCache } = await import("../server-utils/fetcher.js");
 const { default: cron } = await import("../api/cron/warm-predict.js");
-const { planBatches, predictDay } = await import("../server-utils/morningRun.js");
+const { morningLeagueIds, planBatches, predictDay } = await import("../server-utils/morningRun.js");
 const { shiftCalendarDate, todayCalendarEuropeBucharest } = await import("../server-utils/fixtureCalendarDateKey.js");
 
 const auth = { authorization: `Bearer ${SECRET}` };
@@ -144,6 +145,24 @@ test("the first run of a fresh day is not held back; a day that is nearly spent 
   } finally {
     store.get = real;
   }
+});
+
+test("the leagues people chose are predicted too, the most chosen first", async () => {
+  const { cronLeagueIds } = await import("../server-utils/cronLeagueIds.js");
+  const main = cronLeagueIds();
+  profiles = [
+    { favorite_leagues: [39, 144], is_blocked: false },
+    { favorite_leagues: [94, 144], is_blocked: null },
+    { favorite_leagues: [999], is_blocked: true },
+    { favorite_leagues: null, is_blocked: false }
+  ];
+  const asked = async (query) => (await run(query)).urls[0].searchParams.get("leagueIds").split(",").map(Number);
+  assert.deepEqual(await asked({ run: "morning" }), [...main, 144, 94]);
+  assert.deepEqual(await asked({}), main, "the later runs keep to the main leagues");
+  profiles = [{ favorite_leagues: Array.from({ length: 300 }, (_, i) => 1000 + i), is_blocked: false }];
+  assert.equal((await asked({ run: "morning" })).length, 40);
+  profiles = [];
+  assert.deepEqual(await morningLeagueIds(null), main, "an unreadable list costs only the extra leagues");
 });
 
 test("no batch starts too late to finish, and one failing batch does not lose the others", async () => {

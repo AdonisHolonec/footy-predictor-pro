@@ -60,7 +60,7 @@ test("a missing odd fails open, as the display gate does", () => {
 // ---- payload ----
 
 test("the payload names matches only — no pick, no probability", () => {
-  const payload = buildDigestPayload([row(), row({ fixture_id: 2, home_team: "Inter", away_team: "Milan" })]);
+  const payload = buildDigestPayload([row(), row({ fixture_id: 2, home_team: "Inter", away_team: "Milan" })], NOW);
   assert.match(payload.title, /2/);
   assert.match(payload.body, /Arsenal – Chelsea/);
   assert.match(payload.body, /Inter – Milan/);
@@ -70,10 +70,16 @@ test("the payload names matches only — no pick, no probability", () => {
 });
 
 test("one pick reads in the singular, and long lists are summarised", () => {
-  assert.equal(buildDigestPayload([row()]).title, "⚽ Un meci cu încredere ridicată");
-  const many = Array.from({ length: 5 }, (_, i) => row({ fixture_id: i, home_team: `H${i}`, away_team: `A${i}` }));
-  assert.equal(buildDigestPayload(many).title, "⚽ 5 meciuri cu încredere ridicată");
-  assert.equal(buildDigestPayload(many).body, "H0 – A0\nH1 – A1\nH2 – A2\nși încă 2");
+  assert.equal(buildDigestPayload([row()], NOW).title, "⚽ Un meci cu încredere ridicată");
+  const many = Array.from({ length: 5 }, (_, i) => row({ fixture_id: i, home_team: `H${i}`, away_team: `A${i}`, kickoff_at: inHours(80 - i * 20) }));
+  assert.equal(buildDigestPayload(many, NOW).title, "⚽ 5 meciuri cu încredere ridicată");
+  assert.equal(
+    buildDigestPayload(many, NOW).body,
+    "Azi 14:00, H4 – A4\nMâine 10:00, H3 – A3\nPoimâine 06:00, H2 – A2\nși încă 2",
+    "each match says when it is played, soonest first"
+  );
+  assert.match(buildDigestPayload([row({ kickoff_at: inHours(80) })], NOW).body, /^20 decembrie 22:00, /);
+  assert.match(buildDigestPayload([row({ kickoff_at: inHours(10.5) })], NOW).body, /^Mâine 00:30, /, "the day in Romania, not in UTC");
 });
 
 // ---- dispatch ----

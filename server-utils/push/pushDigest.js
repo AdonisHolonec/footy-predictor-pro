@@ -12,6 +12,7 @@
  */
 
 import { PUSH_LEVEL } from "./pushLevel.js";
+import { calendarDateKeyEuropeBucharest, shiftCalendarDate } from "../fixtureCalendarDateKey.js";
 import { SAFE_CONFIDENCE, passesMinDisplayOdds } from "../predictionDisplayGate.js";
 import { defaultSendNotification, sendToSubscriptions } from "./pushSender.js";
 import { SUBSCRIPTION_PAGE_SIZE, groupBy, read, readAllSubscriptions, readInChunks } from "./pushRecipients.js";
@@ -38,12 +39,27 @@ export function selectDigestPicks({ favoriteLeagues, rows, alreadySent, now }) {
     .slice(0, DIGEST_MAX_ITEMS);
 }
 
-export function buildDigestPayload(picks) {
+const kickoffTime = new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", hour: "2-digit", minute: "2-digit" });
+const kickoffDay = new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", day: "numeric", month: "long" });
+
+/** "Azi 20:45": the matches announced can be today's or those of the days ahead. */
+function kickoffLabel(kickoffAt, now) {
+  const kickoff = new Date(kickoffAt);
+  const today = calendarDateKeyEuropeBucharest(new Date(now).toISOString());
+  const date = calendarDateKeyEuropeBucharest(kickoff.toISOString());
+  const day = ["Azi", "Mâine", "Poimâine"].find((_, ahead) => shiftCalendarDate(today, ahead) === date);
+  return `${day ?? kickoffDay.format(kickoff)} ${kickoffTime.format(kickoff)}`;
+}
+
+export function buildDigestPayload(picks, now) {
   const n = picks.length;
   const title = n === 1 ? "⚽ Un meci cu încredere ridicată" : `⚽ ${n} meciuri cu încredere ridicată`;
-  const names = picks.slice(0, BODY_MATCHES).map((p) => `${p.home_team} – ${p.away_team}`);
-  const rest = n - names.length;
-  const body = [...names, ...(rest > 0 ? [`și încă ${rest}`] : [])].join("\n");
+  const matches = [...picks]
+    .sort((a, b) => Date.parse(a.kickoff_at) - Date.parse(b.kickoff_at))
+    .slice(0, BODY_MATCHES)
+    .map((p) => `${kickoffLabel(p.kickoff_at, now)}, ${p.home_team} – ${p.away_team}`);
+  const rest = n - matches.length;
+  const body = [...matches, ...(rest > 0 ? [`și încă ${rest}`] : [])].join("\n");
   return { title, body, url: "/", tag: "daily-picks", level: PUSH_LEVEL.INFO };
 }
 
@@ -111,7 +127,7 @@ export async function dispatchPushDigests({
     const delivery = await sendToSubscriptions({
       supabase,
       subscriptions: subsByUser.get(userId) || [],
-      payload: buildDigestPayload(picks),
+      payload: buildDigestPayload(picks, now),
       vapid,
       sendNotification
     });
