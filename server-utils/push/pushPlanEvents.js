@@ -8,6 +8,7 @@
  * wants none turns push off on the device. Blocked accounts get nothing.
  */
 
+import { PUSH_LEVEL } from "./pushLevel.js";
 import { FREE_DAYS_LIMIT, USER_TIERS, resolveEffectiveTierFromProfile } from "../accessTier.js";
 import { loadActiveBonusUntil } from "../entitlement.js";
 import { groupBy, read, readAllSubscriptions, readInChunks } from "./pushRecipients.js";
@@ -28,7 +29,7 @@ const ASK_ADMIN = "contactează administratorul.";
 const dayText = (iso) =>
   new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Bucharest" }).format(new Date(iso));
 
-const payload = (title, body) => ({ title, body, url: ACCOUNT_URL, tag: "plan" });
+const payload = (title, body) => ({ title, body, url: ACCOUNT_URL, tag: "plan", level: PUSH_LEVEL.INFO });
 
 /** The paid plan a profile row holds right now: its name and end, or null when there is none. */
 function activePlan(row) {

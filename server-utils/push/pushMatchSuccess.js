@@ -18,6 +18,7 @@ import { listSpecialBetCandidates, pickSpecialBetLegs } from "../matchTicket/spe
 import { pickSayer, pickWords } from "../pickWords.js";
 import { mapDbRowToHistoryEntry } from "../predictionsHistory.js";
 import { roCount } from "../publicPages/publicPageText.js";
+import { PUSH_LEVEL } from "./pushLevel.js";
 import { read } from "./pushRecipients.js";
 import { broadcastPush } from "./pushTicketEvents.js";
 
@@ -91,7 +92,8 @@ export function buildMatchSuccessPayload(s) {
       `🎟️ Bilet din ${s.legs} selecții, câștigător`
     ].join("\n"),
     url: `/workspace/today?match=${s.fixtureId}`,
-    tag: "match-success"
+    tag: "match-success",
+    level: PUSH_LEVEL.WIN
   };
 }
 

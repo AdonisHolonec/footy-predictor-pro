@@ -53,6 +53,16 @@ test("won payload uses the settled odds when present, else the ticket odds", () 
   assert.match(buildTicketWonPayload(combo()).title, /cota 4\.26$/);
 });
 
+test("a ticket won at odds of 10 or more is top news, on every phone", () => {
+  const won = (settled_total_odds) => buildTicketWonPayload(combo({ settled_total_odds }));
+  assert.deepEqual([won(9.99).level, won(10).level, won(21.289).level], ["win", "top", "top"]);
+  assert.equal(won(21.289).title, "🏆 Bilet câștigător, cota 21.29");
+  assert.equal(won(9.99).title, "🎟️ Bilet câștigător, cota 9.99");
+  assert.equal(won(9.996).title, "🏆 Bilet câștigător, cota 10.00", "judged on the odds shown");
+  assert.equal(buildTicketWonPayload(combo({ total_odds: null })).level, "win");
+  assert.equal(buildTicketPublishedPayload(combo({ total_odds: 21 })).level, "info");
+});
+
 test("missing odds are left out rather than printed as NaN", () => {
   assert.equal(buildTicketPublishedPayload(combo({ total_odds: null })).title, "🎟️ Bilet nou");
   assert.equal(buildTicketWonPayload(combo({ total_odds: null })).title, "🎟️ Bilet câștigător");

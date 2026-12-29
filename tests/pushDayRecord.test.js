@@ -65,7 +65,8 @@ test("a day above the bar is told at 10:00, once, with its share and what was wo
       title: "🔥 87.5% reușită ieri",
       body: "✅ 35 de predicții câștigate în toate ligile\nAm ales inspirat duminică, 27 decembrie. Vezi-le în Statistici.",
       url: "/workspace/performance",
-      tag: "day-record"
+      tag: "day-record",
+      level: "top"
     }
   ]);
 });

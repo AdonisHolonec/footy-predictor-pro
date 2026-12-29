@@ -11,6 +11,7 @@
  * preview shows nothing a subscription tier would hide inside the app.
  */
 
+import { PUSH_LEVEL } from "./pushLevel.js";
 import { SAFE_CONFIDENCE, passesMinDisplayOdds } from "../predictionDisplayGate.js";
 import { defaultSendNotification, sendToSubscriptions } from "./pushSender.js";
 import { SUBSCRIPTION_PAGE_SIZE, groupBy, read, readAllSubscriptions, readInChunks } from "./pushRecipients.js";
@@ -43,7 +44,7 @@ export function buildDigestPayload(picks) {
   const names = picks.slice(0, BODY_MATCHES).map((p) => `${p.home_team} – ${p.away_team}`);
   const rest = n - names.length;
   const body = [...names, ...(rest > 0 ? [`și încă ${rest}`] : [])].join("\n");
-  return { title, body, url: "/", tag: "daily-picks" };
+  return { title, body, url: "/", tag: "daily-picks", level: PUSH_LEVEL.INFO };
 }
 
 export async function dispatchPushDigests({
