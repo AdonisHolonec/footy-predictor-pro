@@ -13,7 +13,7 @@ type Props = {
   /**
    * The FUTURE days this account may forecast, anchored on today — exactly what
    * `buildTierDates(today, tier)` returns. Passed in rather than derived here:
-   * the plan rule lives in helpers.ts (`tierPredictWindowDays`) and must keep
+   * the plan rule lives in forecastWindow.js (`forecastWindowDays`) and must keep
    * one home, so this component decides nothing about plans, only which of the
    * days it draws are reachable.
    *

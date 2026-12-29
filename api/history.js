@@ -1734,7 +1734,7 @@ async function handleClosingOdds(req, res) {
  * GET or POST /api/history?closing=1 — capture near-kickoff closing odds for CLV.
  * GET or POST /api/history?view=special-bets — Global Special Bet, reached as
  *   /api/special-bets through the rewrite in vercel.json (Hobby function cap).
- * POST /api/history?view=open-today — ties today's calculated matches to the signed-in account.
+ * POST /api/history?view=open-today — ties a day's calculated matches to the signed-in account (&day=0|1|2, 0 is today).
  */
 async function handlerImpl(req, res, timing) {
   // Checked first: Global Special Bet is its own resource, not a projection of

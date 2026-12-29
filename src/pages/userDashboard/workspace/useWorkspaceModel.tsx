@@ -389,8 +389,9 @@ export function useWorkspaceModel() {
   const openingToday = useOpenToday({
     userId: user?.id ?? null,
     accessToken: session?.access_token,
-    ready: entitlementResolved && !freeExpired && !shouldShowOnboarding(user) && activePredictDates.includes(todayKey),
+    ready: entitlementResolved && !freeExpired && !shouldShowOnboarding(user),
     today: todayKey,
+    days: activePredictDates.map((day) => forecastableDates.indexOf(day)).filter((day) => day >= 0),
     leagueIds: selectedLeagueIds,
     reload: () => rehydratePredictionsFromHistory({ silent: true })
   });

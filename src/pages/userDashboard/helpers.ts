@@ -1,3 +1,4 @@
+import { forecastWindowDays } from "../../../server-utils/forecastWindow.js";
 import type { PredictionRow, User } from "../../types";
 import { normalizeSelectedDates } from "../../utils/appUtils";
 
@@ -68,12 +69,6 @@ export function canShowSpecialBet(tier: string | undefined, quotaExempt: boolean
   return tier === "ultra" || quotaExempt === true;
 }
 
-export function tierPredictWindowDays(tier?: string) {
-  if (tier === "ultra") return 3; // today +2
-  if (tier === "premium") return 2; // today +1
-  return 1; // free
-}
-
 export function addIsoDay(dateIso: string, plusDays: number) {
   const [y, m, d] = String(dateIso).split("-").map((v) => Number(v));
   const utc = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
@@ -85,7 +80,7 @@ export function addIsoDay(dateIso: string, plusDays: number) {
 }
 
 export function buildTierDates(baseDate: string, tier?: string) {
-  const span = tierPredictWindowDays(tier);
+  const span = forecastWindowDays(tier);
   const out: string[] = [];
   for (let i = 0; i < span; i += 1) out.push(addIsoDay(baseDate, i));
   return normalizeSelectedDates(out);

@@ -7,10 +7,11 @@
  */
 
 import { cronLeagueIds } from "./cronLeagueIds.js";
+import { forecastWindowDays } from "./forecastWindow.js";
 import { calendarDateKeyEuropeBucharest, shiftCalendarDate, todayCalendarEuropeBucharest } from "./fixtureCalendarDateKey.js";
 
 /** Today, tomorrow and the day after: the widest window any plan can open. */
-export const MORNING_DAYS = 3;
+export const MORNING_DAYS = forecastWindowDays("ultra");
 /** What an admin starts by hand is told apart from the cron in the log. */
 export const MORNING_SOURCE = { cron: "morning_run", admin: "admin_run" };
 

@@ -7,13 +7,15 @@ const openToday = vi.hoisted(() => vi.fn());
 vi.mock("../../../services/openTodayService", () => ({ openToday }));
 
 const rows = (...ids: number[]) => ids.map((id) => ({ id })) as PredictionRow[];
-const base = { userId: "u1", accessToken: "t", ready: true, today: "2026-12-26", leagueIds: [39, 283] };
+const base = { userId: "u1", accessToken: "t", ready: true, today: "2026-12-26", days: [0], leagueIds: [39, 283] };
 const setup = (over: Partial<typeof base> = {}, reload = vi.fn().mockResolvedValue(rows(7))) => ({
   reload,
   ...renderHook((props: typeof base) => useOpenToday({ ...props, reload }), { initialProps: { ...base, ...over } })
 });
 
-beforeEach(() => openToday.mockReset().mockResolvedValue([7]));
+beforeEach(() => {
+  openToday.mockReset().mockResolvedValue([7]);
+});
 afterEach(() => vi.clearAllMocks());
 
 describe("useOpenToday", () => {
@@ -22,7 +24,7 @@ describe("useOpenToday", () => {
     expect(result.current).toBe(true);
     await waitFor(() => expect(result.current).toBe(false));
     rerender({ ...base, accessToken: "fresh", leagueIds: [283, 39] });
-    expect(openToday).toHaveBeenCalledExactlyOnceWith("t", [39, 283]);
+    expect(openToday).toHaveBeenCalledExactlyOnceWith("t", [39, 283], 0);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -50,5 +52,22 @@ describe("useOpenToday", () => {
     await waitFor(() => expect(openToday).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(result.current).toBe(false));
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("opens each day when it is on screen, and does not ask again on the way back", async () => {
+    const { rerender } = setup({ days: [] });
+    expect(openToday).not.toHaveBeenCalled();
+    for (const day of [0, 1, 2, 1, 0]) rerender({ ...base, days: [day] });
+    await waitFor(() => expect(openToday).toHaveBeenCalledTimes(3));
+    expect(openToday.mock.calls.map((c) => c[2])).toEqual([0, 1, 2]);
+  });
+
+  it("does not keep a day already opened waiting for another one", () => {
+    openToday.mockReset().mockResolvedValueOnce([]).mockReturnValue(new Promise(() => undefined));
+    const { result, rerender } = setup();
+    rerender({ ...base, days: [1] });
+    expect(result.current).toBe(true);
+    rerender(base);
+    expect(result.current).toBe(false);
   });
 });

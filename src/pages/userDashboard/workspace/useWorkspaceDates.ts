@@ -34,7 +34,7 @@ export function useWorkspaceDates({ date, setDate, selectedDates, setSelectedDat
     day. `clampTierDates` above anchors on the seed date, which is right for
     trimming a multi-day range but cannot answer "may this account go to
     tomorrow at all" — walked forward a day at a time it would keep saying yes.
-    `buildTierDates` is the same rule (tierPredictWindowDays: free 1, premium 2,
+    `buildTierDates` is the same rule (forecastWindowDays: free 1, premium 2,
     ultra 3) read from today, which is the question the day strip asks.
   */
   const forecastableDates = useMemo(() => buildTierDates(todayKey, userTier), [todayKey, userTier]);
