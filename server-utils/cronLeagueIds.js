@@ -46,4 +46,7 @@ export function parseCronLeagueIds(raw) {
   return parsed.length ? Array.from(new Set(parsed)) : TOP_LEAGUE_IDS.slice();
 }
 
+/** The leagues the prediction crons process, as this deployment is set up. */
+export const cronLeagueIds = () => parseCronLeagueIds(process.env.CRON_WARM_PREDICT_LEAGUE_IDS || process.env.PREWARM_LEAGUE_IDS);
+
 export default { parseCronLeagueIds };

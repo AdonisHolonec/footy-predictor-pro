@@ -3,6 +3,7 @@ import { notifyPlanChangedSafely } from "../server-utils/push/pushPlanEvents.js"
 import { getVapidConfig } from "../server-utils/push/vapidConfig.js";
 import { handleGlobalTicketAdmin } from "../server-utils/globalTicketAdminApi.js";
 import { handleAdminInbox } from "../server-utils/adminInboxApi.js";
+import { readPredictionsReady } from "../server-utils/morningRun.js";
 import { handleReferralAdmin } from "../server-utils/referralAdminApi.js";
 import { assertSupabaseConfigured, getSupabaseAdmin } from "../server-utils/supabaseAdmin.js";
 import { parseUsageDayFromQuery } from "../server-utils/userDailyWarmPredictUsage.js";
@@ -35,6 +36,7 @@ import { resolveTrustedAppOrigin } from "../server-utils/publicBaseUrl.js";
  *   POST /api/admin?view=ml&action=train-now&mode=auto-calibration → run auto calib
  *   /api/admin?view=inbox&kind=support|report|feedback → Support/Report/Feedback inbox
  *   PATCH /api/admin?view=inbox&kind=support|report  { id, status } → set a ticket's status
+ *   /api/admin?view=predictions      → matches ready for today and the next two days
  */
 export default async function handler(req, res) {
   const view = String(req.query.view || "").toLowerCase();
@@ -56,7 +58,20 @@ export default async function handler(req, res) {
   if (view === "global-tickets" || view === "publish-global-ticket") {
     return handleGlobalTicketAdmin(req, res);
   }
+  if (view === "predictions") return handlePredictionsReady(req, res);
   return handleProfiles(req, res);
+}
+
+async function handlePredictionsReady(req, res) {
+  if (req.method !== "GET") return res.status(405).json({ ok: false, error: "Metodă nepermisă." });
+  const adminCheck = await assertAdmin(req);
+  if (!adminCheck.ok) return res.status(adminCheck.status || 403).json({ ok: false, error: adminCheck.error });
+  try {
+    return res.status(200).json({ ok: true, ...(await readPredictionsReady(getSupabaseAdmin())) });
+  } catch (error) {
+    console.error("[admin.predictions]", error?.message || error);
+    return res.status(500).json({ ok: false, error: "Nu am putut citi predicțiile pregătite." });
+  }
 }
 
 /** Trusted origin only — never request Host / X-Forwarded-Host (SSRF). */

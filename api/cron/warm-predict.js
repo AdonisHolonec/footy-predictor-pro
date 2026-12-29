@@ -2,8 +2,10 @@ import { isAuthorizedCronOrInternalRequest } from "../../server-utils/cronReques
 import { runPushDigestSafely } from "../../server-utils/push/pushDigest.js";
 import { getVapidConfig } from "../../server-utils/push/vapidConfig.js";
 import { getSupabaseAdmin } from "../../server-utils/supabaseAdmin.js";
-import { todayCalendarEuropeBucharest } from "../../server-utils/fixtureCalendarDateKey.js";
-import { parseCronLeagueIds } from "../../server-utils/cronLeagueIds.js";
+import { shiftCalendarDate, todayCalendarEuropeBucharest } from "../../server-utils/fixtureCalendarDateKey.js";
+import { assertAdmin } from "../../server-utils/authAdmin.js";
+import { MORNING_SOURCE, parseMorningDay, predictDay } from "../../server-utils/morningRun.js";
+import { cronLeagueIds } from "../../server-utils/cronLeagueIds.js";
 import { getApiUsage, getWithCache } from "../../server-utils/fetcher.js";
 import { TTL_CAP_HEADER } from "../../server-utils/cacheTtlCap.js";
 import { withObservationScope } from "../../server-utils/observability/metricsStore.js";
@@ -22,7 +24,8 @@ import {
 const PUSH_DIGEST_DEADLINE_MS = 260_000;
 
 /**
- * `?run=morning`: today's matches are there before people wake up, and nothing else changes.
+ * `?run=morning&day=0|1|2`: the matches of today and the next two days are there before
+ * people wake up, and nothing else changes. An admin can start the same run from the panel.
  * What it read expires before the 11:20 UTC run (Hobby may start it up to an hour late), it
  * sends no push and leaves the statistics refresh, with its own API budget, to the later runs.
  */
@@ -378,22 +381,26 @@ async function handlerImpl(req, res) {
     return res.status(405).json({ ok: false, error: "Metodă nepermisă." });
   }
 
-  if (!isAuthorizedCronOrInternalRequest(req)) {
-    return res.status(401).json({ ok: false, error: "Cerere cron neautorizată." });
+  const morning = String(req.query.run || "") === "morning";
+  const byCron = isAuthorizedCronOrInternalRequest(req);
+  if (!byCron) {
+    const admin = morning && req.method === "POST" ? await assertAdmin(req) : null;
+    if (!admin?.ok) {
+      return res.status(admin?.status || 401).json({ ok: false, error: admin?.error || "Cerere cron neautorizată." });
+    }
   }
+  const day = morning ? parseMorningDay(req.query.day) : 0;
+  if (day === null) return res.status(400).json({ ok: false, error: "Zi invalidă." });
 
-  const dateRaw = String(req.query.date || process.env.CRON_WARM_PREDICT_DATE || todayCalendarEuropeBucharest()).slice(
-    0,
-    10
+  const dateRaw = shiftCalendarDate(
+    String(req.query.date || process.env.CRON_WARM_PREDICT_DATE || todayCalendarEuropeBucharest()).slice(0, 10),
+    day
   );
   // Processing ORDER, not the supported set — see cronLeagueIds.js. Unset or malformed
   // falls back to the canonical list in full, so the cron can never be narrowed by a typo.
-  const leagueIds = parseCronLeagueIds(
-    process.env.CRON_WARM_PREDICT_LEAGUE_IDS || process.env.PREWARM_LEAGUE_IDS
-  );
+  const leagueIds = cronLeagueIds();
   const season = Number(req.query.season || process.env.PREWARM_SEASON || inferSeason(dateRaw));
   const syncDays = Math.max(1, Math.min(Number(req.query.syncDays || process.env.CRON_HISTORY_SYNC_DAYS || 45), 120));
-  const morning = String(req.query.run || "") === "morning";
   const base = resolvePublicBaseUrl();
   const startedAt = new Date().toISOString();
   // C10: shared soft/hard circuit (defaults 80% / 95%, reserve 80). Legacy CRON_* envs still override soft/hard %.
@@ -434,11 +441,12 @@ async function handlerImpl(req, res) {
   });
 
   try {
-    if (hardStopMode) {
+    // The days ahead can wait for tomorrow's budget; today keeps going until the hard stop.
+    if (hardStopMode || (day > 0 && budgetMode)) {
       return res.status(200).json({
         ok: true,
         skipped: true,
-        reason: "daily_api_budget_hard_stop",
+        reason: hardStopMode ? "daily_api_budget_hard_stop" : "daily_api_budget_soft_stop",
         date: dateRaw,
         season,
         leagueIds,
@@ -487,18 +495,30 @@ async function handlerImpl(req, res) {
       });
     }
 
-    const predictQs = new URLSearchParams({
-      date: dateRaw,
-      leagueIds: leagueIds.join(","),
-      season: String(season),
-      limit: hardStopMode ? "10" : budgetMode ? "15" : "30"
-    });
-
-    const predictRes = await fetch(`${base}/api/predict?${predictQs.toString()}`, {
-      method: "GET",
-      headers: cronHeaders
-    });
-    const predictBody = await readJsonBody(predictRes);
+    const predict = async (ids, limit) => {
+      const predictQs = new URLSearchParams({
+        date: dateRaw,
+        leagueIds: ids.join(","),
+        season: String(season),
+        limit
+      });
+      const answer = await fetch(`${base}/api/predict?${predictQs.toString()}`, {
+        method: "GET",
+        headers: cronHeaders
+      });
+      return { ok: answer.ok, status: answer.status, body: await readJsonBody(answer) };
+    };
+    const predictRes =
+      morning && !budgetMode && Array.isArray(warmBody?.warmed)
+        ? await predictDay({
+            date: dateRaw,
+            warmed: warmBody.warmed,
+            supabase: getSupabaseAdmin(),
+            predict: (ids) => predict(ids, "50"),
+            startedAtMs: Date.parse(startedAt)
+          })
+        : await predict(leagueIds, hardStopMode ? "10" : budgetMode ? "15" : "30");
+    const predictBody = predictRes.body;
 
     // Cost mode: history sync runs on its dedicated cron schedule,
     // not inline after every warm-predict run.
@@ -519,7 +539,7 @@ async function handlerImpl(req, res) {
     const pipelineOk = predictRes.ok;
     // Push digest only after a successful predict, so it announces this run's
     // fresh rows. runPushDigestSafely never throws; its summary rides the response.
-    if (morning) await logMorningRun({ ok: pipelineOk, usageBefore: usageCount, predictBody });
+    if (morning) await logMorningRun({ source: byCron ? MORNING_SOURCE.cron : MORNING_SOURCE.admin, ok: pipelineOk, usageBefore: usageCount, predictBody });
     const noPush = morning ? "morning_run" : pipelineOk ? null : "predict_failed";
     const push = noPush
       ? { skipped: true, reason: noPush }
@@ -559,7 +579,8 @@ async function handlerImpl(req, res) {
       predict: {
         httpStatus: predictRes.status,
         summary: summarizePredictBody(predictBody),
-        error: predictBody?.error || null
+        error: predictRes.error || predictBody?.error || null,
+        leaguesLeft: predictRes.leaguesLeft ?? 0
       },
       push,
       historySync,
@@ -579,11 +600,11 @@ async function handlerImpl(req, res) {
 }
 
 /** What the morning run cost, kept where it can be read later: runtime logs last an hour on this plan. */
-async function logMorningRun({ ok, usageBefore, predictBody }) {
+async function logMorningRun({ source, ok, usageBefore, predictBody }) {
   try {
     const { count } = await getApiUsage();
     await getSupabaseAdmin().from("history_sync_log").insert({
-      source: "morning_run",
+      source,
       method: "GET",
       ok,
       scanned: Array.isArray(predictBody) ? predictBody.length : 0,

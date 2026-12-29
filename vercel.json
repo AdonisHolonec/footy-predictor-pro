@@ -94,6 +94,14 @@
       "schedule": "20 4 * * *"
     },
     {
+      "path": "/api/cron/warm-predict?run=morning&day=1",
+      "schedule": "30 4 * * *"
+    },
+    {
+      "path": "/api/cron/warm-predict?run=morning&day=2",
+      "schedule": "40 4 * * *"
+    },
+    {
       "path": "/api/cron/warm-predict",
       "schedule": "20 11 * * *"
     },
