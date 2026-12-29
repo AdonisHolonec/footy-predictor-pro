@@ -84,7 +84,8 @@ test("the message says what came out, at the odds of the recommendation alone", 
       title: "✅ Peste 2.5 goluri, cota 1.67",
       body: "Am ales inspirat: Coventry – Chelsea 1–3\n🎯 5 predicții reușite la acest meci\n🎟️ Bilet din 3 selecții, câștigător",
       url: "/workspace/today?match=1557528",
-      tag: "match-success"
+      tag: "match-success",
+      level: "win"
     }
   ]);
 });

@@ -14,11 +14,14 @@
  */
 
 import { defaultSendNotification, sendToSubscriptions } from "./pushSender.js";
+import { PUSH_LEVEL } from "./pushLevel.js";
 import { chunks, groupBy, readAllSubscriptions, readInChunks } from "./pushRecipients.js";
 
 export const TICKETS_URL = "/workspace/tickets";
 /** Devices handed to one sendToSubscriptions call; the deadline is checked between batches. */
 const SEND_BATCH = 200;
+/** From these odds up, a won ticket is top news. */
+const TOP_ODDS = 10;
 
 function ticketShape(bet) {
   const n = Number(bet?.variant);
@@ -42,18 +45,22 @@ export function buildTicketPublishedPayload(bet) {
     title: withOdds("🎟️ Bilet nou", odds),
     body: `${shape}\nVezi selecțiile în aplicație.`,
     url: TICKETS_URL,
-    tag: `ticket-published-${bet?.id}`
+    tag: `ticket-published-${bet?.id}`,
+    level: PUSH_LEVEL.INFO
   };
 }
 
 export function buildTicketWonPayload(bet) {
   const odds = formatOdds(bet?.settled_total_odds) ?? formatOdds(bet?.total_odds);
   const shape = ticketShape(bet);
+  // The odds as shown, so the level never contradicts the title.
+  const top = Number(odds) >= TOP_ODDS;
   return {
-    title: withOdds("🎟️ Bilet câștigător", odds),
+    title: withOdds(`${top ? "🏆" : "🎟️"} Bilet câștigător`, odds),
     body: `✅ Biletul ${shape} a ieșit\nVezi-l complet în aplicație.`,
     url: TICKETS_URL,
-    tag: `ticket-won-${bet?.id}`
+    tag: `ticket-won-${bet?.id}`,
+    level: top ? PUSH_LEVEL.TOP : PUSH_LEVEL.WIN
   };
 }
 

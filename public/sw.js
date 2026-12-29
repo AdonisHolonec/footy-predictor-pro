@@ -7,7 +7,15 @@
  */
 
 const DEFAULT_TITLE = "Footy Predictor";
-const ICON = "/icons/icon-192.png";
+/**
+ * How much the news weighs, by background colour (server-utils/push/pushLevel.js).
+ * iPhones ignore this and always show the app's own icon.
+ */
+const ICONS = new Map([
+  ["info", "/icons/notify-info.png"],
+  ["win", "/icons/notify-win.png"],
+  ["top", "/icons/icon-192.png"]
+]);
 const BADGE = "/icons/badge-96.png";
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -39,7 +47,7 @@ self.addEventListener("push", (event) => {
   const title = typeof data.title === "string" && data.title ? data.title.slice(0, 120) : DEFAULT_TITLE;
   const options = {
     body: typeof data.body === "string" ? data.body.slice(0, 300) : "",
-    icon: ICON,
+    icon: ICONS.get(data.level) || ICONS.get("info"),
     badge: BADGE,
     tag: typeof data.tag === "string" ? data.tag.slice(0, 64) : undefined,
     renotify: Boolean(data.tag),

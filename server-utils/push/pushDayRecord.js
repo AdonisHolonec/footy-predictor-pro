@@ -9,6 +9,7 @@
  * results of the evening are late it tries again until noon, then lets the day go.
  */
 
+import { PUSH_LEVEL } from "./pushLevel.js";
 import { aggregateCardMarketStats } from "../cardMarketSettlement.js";
 import { calendarDateKeyEuropeBucharest } from "../fixtureCalendarDateKey.js";
 import { passesMinDisplayOdds } from "../predictionDisplayGate.js";
@@ -57,7 +58,8 @@ export function buildDayRecordPayload({ day, wins, winRate }) {
     title: `🔥 ${(Math.floor(winRate * 10) / 10).toFixed(1)}% reușită ieri`,
     body: `✅ ${roCount(wins, "predicție câștigată", "predicții câștigate")} în toate ligile\nAm ales inspirat ${date}. Vezi-le în Statistici.`,
     url: "/workspace/performance",
-    tag: "day-record"
+    tag: "day-record",
+    level: PUSH_LEVEL.TOP
   };
 }
 
