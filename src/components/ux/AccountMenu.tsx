@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { initialOf } from "../../utils/emailInitial";
 import Overlay from "../../design-system/Overlay";
 import IconButton from "../../design-system/IconButton";
 import { useLocale } from "../../context/LocaleContext";
@@ -37,11 +38,6 @@ const TIER_RING: Record<UserTier, string> = {
 
 /** Small counts read exactly; past nine the exact number stops mattering. */
 const badgeText = (n: number) => (n > 9 ? "9+" : String(n));
-
-function initialOf(email: string | null | undefined): string {
-  const first = String(email ?? "").trim().charAt(0);
-  return first ? first.toLocaleUpperCase() : "?";
-}
 
 const rowClass =
   "flex min-h-[var(--fp-touch)] w-full items-center gap-3 rounded-[var(--fp-radius-sm)] px-3 text-left text-sm transition-colors duration-fp ease-fp hover-fine:bg-[var(--fp-bg-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--fp-accent)]";

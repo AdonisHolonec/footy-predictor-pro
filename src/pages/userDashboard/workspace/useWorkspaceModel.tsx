@@ -33,6 +33,8 @@ import { useLeagueSelection } from "../useLeagueSelection";
 import { useLeagueCatalog } from "../../../hooks/useLeagueCatalog";
 import { useDerivedPredictions } from "../useDerivedPredictions";
 import { useTrackerAnimations } from "../useTrackerAnimations";
+import { estimatePredictMs, MATCHES_PER_DAY, type PredictRun } from "../../../components/ux/predictRun";
+import { countOf } from "../../../utils/countWords";
 import { buildPredictAction, isPastDaySelection, isPredictBlocked, resolvePredictState } from "../../../components/ux/predictState";
 
 /**
@@ -73,6 +75,9 @@ export function useWorkspaceModel() {
   /** Today shows the week strip on demand; Matches always has it. */
   const [dayStripOpen, setDayStripOpen] = useState(false);
   const [status, setStatus] = useState("");
+  /** What a run or a refresh brought: shown for a few seconds. `status` keeps what the user still has to act on. */
+  const [doneNotice, setDoneNotice] = useState<string | null>(null);
+  const dismissDoneNotice = useCallback(() => setDoneNotice(null), []);
   const [selectedMatch, setSelectedMatch] = useState<PredictionRow | null>(null);
   const [openOnTicket, setOpenOnTicket] = useState(false);
   // Full league catalog: one cached load per session, only once a user is signed in
@@ -85,6 +90,7 @@ export function useWorkspaceModel() {
     setSearchLeague,
     leaguesSorted,
     allCatalogLeagueIds,
+    selectedMatchCount,
     fetchDays
   } = useLeagueSelection({
     user,
@@ -132,7 +138,8 @@ export function useWorkspaceModel() {
     onReferralAccepted: () => setToast(t("account.referral.inviteAccepted", { days: REFERRAL_REWARD_DAYS })),
     onPushEnabled: () => setToast(t("account.push.prompt.enabled"))
   });
-  const [warmPredictBusy, setWarmPredictBusy] = useState(false);
+  const [predictRun, setPredictRun] = useState<PredictRun | null>(null);
+  const warmPredictBusy = predictRun !== null;
   /** Synchronous mirror of `warmPredictBusy` — see the guard in warmAndPredict. */
   const predictRunningRef = useRef(false);
   // Destination = URL (/workspace/<slug>): deep links, Back/Forward, reload. See useWorkspaceRoute.
@@ -313,7 +320,8 @@ export function useWorkspaceModel() {
           return { ...prev, [user.id]: merged };
         });
       }
-      setStatus(deduped.length ? t("dash.generated", { n: deduped.length }) : t("dash.generatedNone"));
+      if (deduped.length) setDoneNotice(t("dash.generated", { predictions: countOf(deduped.length, "predictions", t) }));
+      else setStatus(t("dash.generatedNone"));
       await syncHistoryAfterPredict(token, 7);
       await loadHistory();
     }
@@ -411,6 +419,7 @@ export function useWorkspaceModel() {
   */
   const predictAction = buildPredictAction({
     state: predictState,
+    progress: predictRun,
     explainedOnPage: freeExpired,
     blockedBy: freeExpired ? "quota" : pastDaySelected ? "pastDay" : lockedDay ? "dayLocked" : "quota",
     labels: {
@@ -498,10 +507,18 @@ export function useWorkspaceModel() {
       return;
     }
     predictRunningRef.current = true;
-    setWarmPredictBusy(true);
+    // Free reads what is already calculated: preparing match data for it would only spend API calls.
+    const savedOnly = userTier === "free" && !tierQuotaExempt;
+    setPredictRun({
+      startedAt: Date.now(),
+      estimateMs: estimatePredictMs({ matches: selectedMatchCount, days: activePredictDates.length, savedOnly }),
+      matches: savedOnly ? 0 : Math.min(selectedMatchCount, activePredictDates.length * MATCHES_PER_DAY)
+    });
+    // The last run's outcome says nothing about this one.
+    setStatus("");
+    setDoneNotice(null);
     try {
-      // Free reads what is already calculated: preparing match data for it would only spend API calls.
-      if (userTier !== "free" || tierQuotaExempt) await warm();
+      if (!savedOnly) await warm();
       await predict();
       /*
         An INVITEE's referral reward is granted inside this very request: the
@@ -513,7 +530,7 @@ export function useWorkspaceModel() {
       bumpReferralBonuses();
     } finally {
       predictRunningRef.current = false;
-      setWarmPredictBusy(false);
+      setPredictRun(null);
     }
   }
 
@@ -535,7 +552,7 @@ export function useWorkspaceModel() {
 
     if (fromCache.length && !hasLegacyPredictionShape(fromCache, userTier)) {
       setPreds(fromCache);
-      setStatus(t("dash.showingSaved", { n: fromCache.length }));
+      setDoneNotice(t("dash.showingSaved", { predictions: countOf(fromCache.length, "predictions", t) }));
       return;
     }
 
@@ -606,6 +623,9 @@ export function useWorkspaceModel() {
     setIsLeaguesOpen,
     status,
     setStatus,
+    doneNotice,
+    dismissDoneNotice,
+    predictRun,
     setSelectedMatch,
     leagueCatalogStatus,
     selectedLeagueIds,

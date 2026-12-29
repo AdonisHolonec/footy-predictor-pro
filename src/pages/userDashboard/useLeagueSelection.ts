@@ -87,6 +87,12 @@ export function useLeagueSelection({
   /** Every id in the catalog, ignoring the search box — what "Toate ligile" selects. */
   const allCatalogLeagueIds = useMemo(() => catalogLeagues.map((league) => league.id), [catalogLeagues]);
 
+  /** Matches of the selected days in the selected leagues: what a prediction run has to go through. */
+  const selectedMatchCount = useMemo(() => {
+    const selected = new Set(selectedLeagueIds);
+    return catalogLeagues.reduce((sum, league) => sum + (selected.has(league.id) ? league.matches : 0), 0);
+  }, [catalogLeagues, selectedLeagueIds]);
+
   useEffect(() => {
     if (!user) {
       lastSelectionHydrateUserId.current = null;
@@ -171,6 +177,7 @@ export function useLeagueSelection({
     setSearchLeague,
     leaguesSorted,
     allCatalogLeagueIds,
+    selectedMatchCount,
     fetchDays
   };
 }

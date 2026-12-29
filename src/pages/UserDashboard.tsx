@@ -79,7 +79,7 @@ export default function UserDashboard() {
           below, next to the league/day controls — two badges on one screen would
           just be the same number twice.
         */
-        activitySlot={navView === "home" ? null : <ActivityIndicator userId={user?.id ?? null} variant="compact" />}
+        activitySlot={navView === "home" ? null : <ActivityIndicator userId={user?.id ?? null} email={user?.email} variant="compact" />}
         statusSlot={
           /*
             The EFFECTIVE tier, straight from the server's entitlement. `user.tier`

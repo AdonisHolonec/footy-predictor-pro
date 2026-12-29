@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import type { UserTier } from "../../types";
 import type { ReferralBonus } from "../../services/referralNotificationService";
+import { HEADER_TILE } from "./headerTile";
 import { isPredictBlocked, type PredictQuota } from "./predictState";
 import { buildReferralNotice } from "./referralNotice";
 
@@ -84,20 +85,6 @@ const TONE: Record<UserTier, string> = {
  * seconds display in permanent chrome is noise that also forces a per-second
  * re-render of the whole header.
  */
-/**
- * The same instant, shortened to its two leading units.
- *
- * "34z 1h 0m" is three units and ~54px of mono; when the quota shares the line
- * the third unit is noise on a month-long figure and the 390px row cannot pay
- * for it. Dropping trailing minutes keeps the fact truthful — the value is
- * still the real remaining time, just coarser — and the sr-only form beside it
- * carries the full precision for assistive technology.
- */
-export function compactRemaining(full: string): string {
-  const parts = full.split(" ");
-  return parts.length > 2 ? parts.slice(0, 2).join(" ") : full;
-}
-
 export function formatBonusRemaining(ms: number, unitDay: string, unitHour: string, unitMinute: string): string {
   if (!Number.isFinite(ms) || ms <= 0) return "";
   const total = Math.floor(ms / 60000);
@@ -543,7 +530,7 @@ export default function PlanHeaderStrip({
           `relative` anchors the corner badge; deliberately NOT overflow-hidden,
           because the badge is meant to sit ON the corner and overhang it.
         */
-        className={`relative flex shrink-0 flex-col items-center justify-center rounded-[var(--fp-radius-sm)] border px-1.5 py-1 text-center leading-tight sm:px-2 ${TONE[tier]}`}
+        className={`relative flex shrink-0 flex-col items-center justify-center rounded-[var(--fp-radius-sm)] border px-1.5 text-center leading-tight sm:px-2 ${HEADER_TILE} ${TONE[tier]}`}
       >
         {/*
           Shown only while something is actually running. A free plan with no
@@ -616,16 +603,13 @@ export default function PlanHeaderStrip({
               {remaining ? (
                 <>
                   {/*
-                    VISIBLE AT EVERY WIDTH. This was `hidden sm:inline`, which
-                    meant a mobile subscriber — the majority — still lost their
-                    expiry the moment their allowance ran out, which is the
-                    defect the both-facts line exists to fix. At 390 it shows
-                    the two leading units; the full value stays in the spoken
-                    form so nothing is lost to assistive technology.
+                    FROM sm UP. On a phone the two facts together took 147px of a row that
+                    has 92 for this card, so it slid under the Generate button and neither
+                    could be read. The phone shows the one that just changed; the date is
+                    back tomorrow, stays in Account and is always in the spoken form.
                   */}
-                  <span aria-hidden="true">{" · "}</span>
-                  <span className="font-bold tabular-nums sm:hidden" aria-hidden="true">
-                    {compactRemaining(remaining)}
+                  <span className="hidden sm:inline" aria-hidden="true">
+                    {" · "}
                   </span>
                   <span className="hidden font-bold tabular-nums sm:inline" aria-hidden="true">
                     {remaining}

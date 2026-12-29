@@ -43,7 +43,7 @@ afterEach(() => {
 
 describe("ActivityIndicator", () => {
   it("shows the live count when somebody is online", async () => {
-    sendHeartbeat.mockResolvedValue({ onlineCount: 25, accessesToday: 74 });
+    sendHeartbeat.mockResolvedValue({ onlineCount: 25, accessesToday: 74, faces: [] });
     render(<ActivityIndicator userId="u-1" variant="toolbar" />);
 
     const badge = await screen.findByTestId("activity-indicator");
@@ -53,8 +53,22 @@ describe("ActivityIndicator", () => {
     expect(badge.getAttribute("aria-label")).toBe("25 online");
   });
 
+  it("draws the people online, the reader first, in front of the words", async () => {
+    sendHeartbeat.mockResolvedValue({ onlineCount: 7, accessesToday: 74, faces: [{ shirt: 3, you: true }, { shirt: 1 }, { shirt: 11 }] });
+    render(<ActivityIndicator userId="u-1" email="maria@example.com" />);
+
+    const badge = await screen.findByTestId("activity-indicator");
+    const faces = screen.getByTestId("online-faces");
+    expect(badge.firstElementChild).toBe(faces);
+    expect(Array.from(faces.children, (el) => el.getAttribute("data-face"))).toEqual(["you", "1", "11"]);
+    expect(faces.children[0].textContent).toBe("M");
+    // Read out once, in words; the pictures add nothing to hear.
+    expect(faces.getAttribute("aria-hidden")).toBe("true");
+    expect(badge.getAttribute("aria-label")).toBe("7 online");
+  });
+
   it("falls back to today's accesses when nobody is online", async () => {
-    sendHeartbeat.mockResolvedValue({ onlineCount: 0, accessesToday: 74 });
+    sendHeartbeat.mockResolvedValue({ onlineCount: 0, accessesToday: 74, faces: [] });
     render(<ActivityIndicator userId="u-1" variant="toolbar" />);
 
     const badge = await screen.findByTestId("activity-indicator");
@@ -75,7 +89,7 @@ describe("ActivityIndicator", () => {
   it("shows the access count to a signed-out visitor", async () => {
     // Anonymous visitors count toward the day, so the badge is theirs too — and
     // `onlineCount` is 0 for them by construction, since online needs an identity.
-    sendHeartbeat.mockResolvedValue({ onlineCount: 0, accessesToday: 74 });
+    sendHeartbeat.mockResolvedValue({ onlineCount: 0, accessesToday: 74, faces: [] });
     render(<ActivityIndicator userId={null} variant="toolbar" />);
 
     const badge = await screen.findByTestId("activity-indicator");
@@ -92,7 +106,7 @@ describe("ActivityIndicator", () => {
   });
 
   it("the mobile variant shows the short form and keeps the full accessible name", async () => {
-    sendHeartbeat.mockResolvedValue({ onlineCount: 0, accessesToday: 74 });
+    sendHeartbeat.mockResolvedValue({ onlineCount: 0, accessesToday: 74, faces: [] });
     render(<ActivityIndicator userId="u-1" variant="compact" />);
 
     const badge = await screen.findByTestId("activity-indicator");
@@ -104,17 +118,17 @@ describe("ActivityIndicator", () => {
   });
 
   it("beats even when signed out, so anonymous visitors are counted", async () => {
-    sendHeartbeat.mockResolvedValue({ onlineCount: 0, accessesToday: 74 });
+    sendHeartbeat.mockResolvedValue({ onlineCount: 0, accessesToday: 74, faces: [] });
     render(<ActivityIndicator userId={null} />);
     await waitFor(() => expect(sendHeartbeat).toHaveBeenCalled());
   });
 
   it("reserves width in both states so the header does not jump", async () => {
-    sendHeartbeat.mockResolvedValue({ onlineCount: 25, accessesToday: 74 });
+    sendHeartbeat.mockResolvedValue({ onlineCount: 25, accessesToday: 74, faces: [] });
     const { rerender } = render(<ActivityIndicator userId="u-1" variant="compact" />);
     const live = (await screen.findByTestId("activity-indicator")).className;
 
-    sendHeartbeat.mockResolvedValue({ onlineCount: 0, accessesToday: 74 });
+    sendHeartbeat.mockResolvedValue({ onlineCount: 0, accessesToday: 74, faces: [] });
     rerender(<ActivityIndicator userId="u-2" variant="compact" />);
     const idle = (await screen.findByTestId("activity-indicator")).className;
 

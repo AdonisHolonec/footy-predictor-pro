@@ -7,7 +7,10 @@
  *    two aggregate numbers. They are never "online": online requires an
  *    authenticated identity to deduplicate by.
  *  - Any authenticated user additionally beats presence, and receives the same
- *    two integers. No identifiers of any kind, so there is nothing to leak.
+ *    shape. No identifiers of any kind, so there is nothing to leak.
+ *  - Both also get `faces`: which of the twelve club-less shirts to draw for up to
+ *    five of the people online, and which one is the requester. A shirt number is
+ *    shared by a twelfth of all accounts; the id it comes from never leaves here.
  *  - The automatic checks' own accounts record nothing: they are not visitors.
  *  - An admin receives `users[]` with a display name, an email and an
  *    online-since time, and ONLY after `assertAdmin` has passed on the server.
@@ -33,7 +36,11 @@ import { checkAnonymousRateLimit } from "./anonymousRateLimit.js";
 import { getSupabaseAdmin } from "./supabaseAdmin.js";
 import { mapUserIdsToEmails } from "./adminUserEmails.js";
 import { isTestAccount } from "./testAccounts.js";
+import { FAN_KITS } from "./teamKits.js";
 import { todayCalendarEuropeBucharest } from "./fixtureCalendarDateKey.js";
+
+/** How many of the people online are drawn beside the count. */
+export const FACES_SHOWN = 5;
 
 const PRESENCE_TABLE = "user_presence";
 const ACCESS_TABLE = "daily_access";
@@ -135,12 +142,27 @@ const defaultDeps = {
   shouldSweep: () => Math.random() < CLEANUP_SAMPLE_RATE
 };
 
-/** Both aggregate numbers. Never includes an identifier. */
-async function readCounts(supabase, { cutoffIso, today }) {
+/** The shirt an account always gets: a stable number from 0 to 11, and nothing else about it. */
+export function shirtNumber(userId) {
+  return createHash("sha256").update(String(userId)).digest()[0] % FAN_KITS.length;
+}
+
+/** The requester first, then the others by how long they have been here. */
+export function facesFor(ids, { requesterId = null, onlineCount }) {
+  const others = ids.map(String).filter((id) => id !== requesterId);
+  return [...(requesterId ? [requesterId] : []), ...others]
+    .slice(0, Math.min(FACES_SHOWN, onlineCount))
+    .map((id) => (id === requesterId ? { shirt: shirtNumber(id), you: true } : { shirt: shirtNumber(id) }));
+}
+
+/** Both aggregate numbers and the faces. Never includes an identifier. */
+async function readCounts(supabase, { cutoffIso, today, requesterId }) {
   const online = await supabase
     .from(PRESENCE_TABLE)
-    .select("user_id", { count: "exact", head: true })
-    .gte("last_seen_at", cutoffIso);
+    .select("user_id", { count: "exact" })
+    .gte("last_seen_at", cutoffIso)
+    .order("online_since", { ascending: true })
+    .limit(FACES_SHOWN + 1);
   if (online.error) throw online.error;
 
   const accesses = await supabase
@@ -149,8 +171,10 @@ async function readCounts(supabase, { cutoffIso, today }) {
     .eq("access_day", today);
   if (accesses.error) throw accesses.error;
 
+  const onlineCount = Math.max(0, Number(online.count) || 0);
   return {
-    onlineCount: Math.max(0, Number(online.count) || 0),
+    onlineCount,
+    faces: facesFor((online.data ?? []).map((row) => row.user_id), { requesterId, onlineCount }),
     accessesToday: Math.max(0, Number(accesses.count) || 0)
   };
 }
@@ -334,7 +358,7 @@ export async function handlePresenceApi(req, res, deps = defaultDeps) {
     }
 
     const cutoffIso = presenceCutoffIso(deps.now());
-    const counts = await readCounts(supabase, { cutoffIso, today });
+    const counts = await readCounts(supabase, { cutoffIso, today, requesterId: isTest ? null : requesterId });
 
     if (!wantsAdmin) {
       // Deliberately constructed field by field. Spreading a row here is how an
@@ -342,7 +366,8 @@ export async function handlePresenceApi(req, res, deps = defaultDeps) {
       return res.status(200).json({
         ok: true,
         onlineCount: counts.onlineCount,
-        accessesToday: counts.accessesToday
+        accessesToday: counts.accessesToday,
+        faces: counts.faces
       });
     }
 

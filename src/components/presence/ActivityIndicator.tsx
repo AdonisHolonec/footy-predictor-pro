@@ -1,8 +1,10 @@
 import { useLocale } from "../../context/LocaleContext";
 import { usePresence } from "../../hooks/usePresence";
+import { initialOf } from "../../utils/emailInitial";
+import OnlineFaces from "./OnlineFaces";
 
 /**
- * "🟢 25 online", or "👁️ 74 vizite azi" when nobody else is here.
+ * The faces of a few people and "25 online", or "👁️ 74 vizite azi" when nobody else is here.
  *
  * ONE COMPONENT, TWO PLACEMENTS. The mobile app bar and the desktop toolbar show
  * the same fact at different sizes, so this takes a `variant` rather than being
@@ -19,6 +21,8 @@ import { usePresence } from "../../hooks/usePresence";
 
 export type ActivityIndicatorProps = {
   userId: string | null | undefined;
+  /** The reader's own address, for the initial on their face. */
+  email?: string | null;
   /** `compact` = mobile app bar; `toolbar` = desktop controls row. */
   variant?: "compact" | "toolbar";
   className?: string;
@@ -26,6 +30,7 @@ export type ActivityIndicatorProps = {
 
 export default function ActivityIndicator({
   userId,
+  email,
   variant = "compact",
   className = ""
 }: ActivityIndicatorProps) {
@@ -35,6 +40,7 @@ export default function ActivityIndicator({
   if (!stats) return null;
 
   const isLive = stats.onlineCount > 0;
+  const faces = isLive ? stats.faces : [];
   const value = isLive ? stats.onlineCount : stats.accessesToday;
   /*
     "azi" alone read as a mystery number, so the visible text says what is counted.
@@ -54,7 +60,7 @@ export default function ActivityIndicator({
       data-testid="activity-indicator"
       data-state={isLive ? "online" : "accesses"}
       className={[
-        "inline-flex shrink-0 items-center gap-1 rounded-full border tabular-nums",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full border tabular-nums",
         "border-[var(--fp-border)] bg-[var(--fp-bg-muted)]",
         isLive ? "text-[var(--fp-accent)]" : "text-[var(--fp-text-muted)]",
         /*
@@ -62,14 +68,15 @@ export default function ActivityIndicator({
           swapping between the two moves nothing beside it.
         */
         compact
-          ? "min-w-[7rem] justify-center px-2 py-0.5 text-sm font-semibold"
-          : "min-w-[7rem] justify-center px-2.5 py-1 text-sm font-semibold",
+          ? "min-w-[7rem] justify-center py-0.5 text-sm font-semibold"
+          : "min-w-[7rem] justify-center py-1 text-sm font-semibold",
+        faces.length ? "pl-1 pr-3" : compact ? "px-2" : "px-2.5",
         className
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      <span aria-hidden="true">{isLive ? "🟢" : "👁️"}</span>
+      {faces.length ? <OnlineFaces faces={faces} initial={initialOf(email)} /> : <span aria-hidden="true">{isLive ? "🟢" : "👁️"}</span>}
       <span>{value}</span>
       <span>{text}</span>
     </span>

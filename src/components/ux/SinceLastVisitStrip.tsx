@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useId, useState, type CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import IconButton from "../../design-system/IconButton";
-import { useAutoDismiss } from "../../hooks/useAutoDismiss";
+import { useFoldAway } from "../../hooks/useAutoDismiss";
 import { countOf } from "../../utils/countWords";
 import type { SinceVisitSummary } from "../../utils/lastVisit";
 
@@ -18,8 +18,6 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 /** How long the card stays in view before it folds away; the ring draws it as --fp-dur-dwell. */
 export const SINCE_VISIT_SHOWN_MS = 15_000;
-/** The fold itself (--fp-dur-scene), after which the card is really gone. */
-const FOLD_MS = 700;
 
 /** "acum 3 ore" / "ieri" / "acum 2 zile" — the browser's own wording, no hand-rolled plurals. */
 function visitAge(sinceMs: number, nowMs: number, locale: string): string {
@@ -65,15 +63,7 @@ function CloseWithTimeLeft({ label, running, onClick }: { label: string; running
 export default function SinceLastVisitStrip({ since, nowMs, summary, onViewResults, onDismiss }: Props) {
   const { t, locale } = useLocale();
   const headingId = useId();
-  const [folding, setFolding] = useState(false);
-  const fold = useCallback(() => setFolding(true), []);
-  const { ref, running, hold } = useAutoDismiss<HTMLElement>(SINCE_VISIT_SHOWN_MS, fold);
-
-  useEffect(() => {
-    if (!folding) return;
-    const timer = setTimeout(onDismiss, FOLD_MS);
-    return () => clearTimeout(timer);
-  }, [folding, onDismiss]);
+  const { ref, running, hold, folding, fold } = useFoldAway<HTMLElement>(SINCE_VISIT_SHOWN_MS, onDismiss);
 
   const { wins, losses } = summary.stats;
   if (summary.finished <= 0 || wins + losses === 0) return null;
@@ -104,7 +94,7 @@ export default function SinceLastVisitStrip({ since, nowMs, summary, onViewResul
               {t("dash.sinceWhen", { when })}
             </p>
           </div>
-          <CloseWithTimeLeft label={t("dash.sinceDismiss")} running={running && !folding} onClick={fold} />
+          <CloseWithTimeLeft label={t("dash.sinceDismiss")} running={running} onClick={fold} />
         </div>
         <button
           type="button"
