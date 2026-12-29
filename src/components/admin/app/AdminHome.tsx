@@ -7,6 +7,7 @@ import { isTestAccount } from "../../../../server-utils/testAccounts.js";
 import type { UsageSnapshot } from "../../../types/index";
 import { bucharestDateKey } from "../../../utils/adminGlobalBetsView";
 import { formatApiUsage, resolveApiUsage } from "../../../utils/apiUsage";
+import PredictionsCard from "./PredictionsCard";
 import { adminPath, technicalPath } from "./adminNav";
 import { alertSentence, counted, dayLabel, isRecentlyExpired, matchesFilter, planState } from "./adminView";
 import type { AdminOverview } from "./useAdminOverview";
@@ -224,7 +225,8 @@ export default function AdminHome({ overview, profiles: allProfiles, profilesFai
         )}
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
+        <PredictionsCard now={now} />
         <Card padding="lg">
           <SectionHeader title="Oameni" />
           <dl className="mt-3 grid grid-cols-2 gap-4">

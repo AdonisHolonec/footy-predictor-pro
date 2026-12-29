@@ -20,11 +20,13 @@ export function getBudgetThresholds() {
 
 /**
  * Pure classifier — testable without KV.
- * @param {{ count?: number, limit?: number }} usage
+ * @param {{ count?: number, limit?: number, updatedAt?: string|null }} usage
  */
 export function classifyApiBudget(usage, thresholds = getBudgetThresholds()) {
   const count = Math.max(0, Number(usage?.count) || 0);
-  const limit = Math.max(0, Number(usage?.limit) || 0);
+  // No call recorded yet today: the limit in `usage` is a placeholder, not what the provider
+  // allows, and judged against it a fresh day would look nearly spent.
+  const limit = usage?.updatedAt === null ? 0 : Math.max(0, Number(usage?.limit) || 0);
   const remaining = limit > 0 ? Math.max(0, limit - count) : Number.POSITIVE_INFINITY;
   const pct = limit > 0 ? (count / limit) * 100 : 0;
 

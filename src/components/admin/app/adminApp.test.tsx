@@ -95,7 +95,7 @@ describe("what is left to do", () => {
 
   it("shows how many places of the sign-up offer are taken, and when it is over", async () => {
     const offer = (left: number) =>
-      vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ ok: true, offer: { days: 14, places: 50, left, open: left > 0 } }) })));
+      vi.stubGlobal("fetch", vi.fn(async (url: string) => ({ ok: url.includes("signup-offer"), json: async () => ({ ok: true, offer: { days: 14, places: 50, left, open: left > 0 } }) })));
     offer(47);
     home({});
     expect((await screen.findByText("Conturi noi cu 14 zile Ultra")).parentElement!.textContent).toBe("Conturi noi cu 14 zile Ultra3 din 50");
@@ -106,13 +106,40 @@ describe("what is left to do", () => {
     vi.unstubAllGlobals();
   });
 
+  it("shows what is ready for the three days and generates them one after the other", async () => {
+    const posts: string[] = [];
+    let skipLast = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST") posts.push(url);
+        const body = url.includes("view=predictions")
+          ? { ok: true, leagues: 24, lastRunAt: at(0), days: [5, 1, 0].map((matches, i) => ({ date: `2026-12-2${6 + i}`, matches })) }
+          : { ok: true, skipped: skipLast && url.endsWith("day=2") };
+        return { ok: true, json: async () => body };
+      })
+    );
+    home({});
+    expect((await screen.findByText("Azi")).parentElement!.textContent).toBe("Azi5 meciuri");
+    expect(screen.getByText("Mâine").parentElement!.textContent).toBe("MâineUn meci");
+    expect(screen.getByText("Poimâine").parentElement!.textContent).toBe("PoimâineNiciun meci");
+    expect(screen.getByText(/toate cele 24 de ligi/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Generează acum" }));
+    expect(await screen.findByText("Gata, predicțiile sunt la zi.")).toBeTruthy();
+    expect(posts).toEqual([0, 1, 2].map((day) => `/api/cron/warm-predict?run=morning&day=${day}`));
+    skipLast = true;
+    fireEvent.click(screen.getByRole("button", { name: "Generează acum" }));
+    expect(await screen.findByText("Nu am putut genera pentru poimâine. Consumul API de azi e prea mare.")).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
   it("says all is well only when everything was read", () => {
     home({});
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Totul merge bine");
     cleanup();
     home({ health: null });
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nu am putut verifica tot");
-    expect(screen.getByRole("status").textContent).toContain("starea serviciului");
+    expect(screen.getAllByRole("status")[0].textContent).toContain("starea serviciului");
   });
 });
 
