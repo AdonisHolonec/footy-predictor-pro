@@ -30,7 +30,7 @@ function fixture(id, leagueId, markets, overrides = {}) {
     leagueId,
     kickoff: KICKOFF,
     teams: { home: `Home ${id}`, away: `Away ${id}` },
-    recommended: { pick: "Over 2.5", family: "Goals", confidence: 80 },
+    recommended: { pick: markets[0]?.type, confidence: 80 },
     modelMeta: { dataQuality: 0.8 },
     valueEngine: { markets },
     ...overrides
@@ -65,7 +65,7 @@ const poolOf = (count) =>
 test("an odd below the floor is rejected even at high probability (scenario B)", () => {
   const rows = [
     fixture(1, 39, [goodMarket({ odds: 1.2, probability: 0.9 })], {
-      recommended: { pick: "1", family: "1X2", confidence: 95 }
+      recommended: { pick: "Over 2.5", family: "Goals", confidence: 95 }
     })
   ];
 
@@ -80,8 +80,8 @@ test("the odds floor is inclusive", () => {
   assert.equal(collectGlobalCandidates({ rows, leagueIds: [39], now: NOW }).candidates.length, 1);
 });
 
-test("a market the engine does not recommend is rejected", () => {
-  const rows = [fixture(1, 39, [goodMarket({ recommendable: false })])];
+test("a recommendation whose odds do not cover its chance never enters a ticket", () => {
+  const rows = [fixture(1, 39, [goodMarket({ negativeEV: true, recommendable: false })])];
   const { candidates, rejected } = collectGlobalCandidates({ rows, leagueIds: [39], now: NOW });
 
   assert.equal(candidates.length, 0);
@@ -93,7 +93,7 @@ test("missing odds, value score, probability, confidence or data quality all dis
     fixture(1, 39, [goodMarket({ odds: null })]),
     fixture(2, 39, [goodMarket({ valueScore: null })]),
     fixture(3, 39, [goodMarket({ probability: null })]),
-    fixture(4, 39, [goodMarket()], { recommended: { pick: "x", confidence: null } }),
+    fixture(4, 39, [goodMarket()], { recommended: { pick: "Over 2.5", confidence: null } }),
     fixture(5, 39, [goodMarket()], { modelMeta: {} })
   ];
 
@@ -379,12 +379,28 @@ test("a candidate keeps probability alongside its audit metadata", () => {
 
 // ── diversification ────────────────────────────────────────────────────────
 
+test("a match brings only its own recommendation, never a likelier or a better paid one", () => {
+  const markets = [
+    goodMarket({ type: "Over 2.5", probability: 0.62, odds: 2.06 }),
+    goodMarket({ type: "Over 1.5", line: 1.5, probability: 0.81, odds: 1.35, recommendable: false }),
+    goodMarket({ type: "Under 5.5", line: 5.5, probability: 0.9, odds: 1.3 })
+  ];
+  const recommended = { pick: "Over 1.5", confidence: 71 };
+  const pickOf = (o) => collectGlobalCandidates({ rows: [fixture(1, 39, markets, o)], leagueIds: [39], now: NOW });
+
+  const { candidates, rejected } = pickOf({ recommended });
+  assert.deepEqual(candidates.map((c) => [c.selection, c.confidence]), [["Over 1.5", 71]]);
+  assert.equal(rejected.notTheRecommendation, 2);
+  // Without a known recommendation, or with one that fails a gate, the match stays out.
+  assert.equal(pickOf({ recommended: { confidence: 71 } }).candidates.length, 0);
+  assert.equal(pickOf({ recommended: { pick: "Cards Under 5.5", confidence: 71 } }).candidates.length, 0);
+});
+
 test("only the best selection of a fixture survives (scenario F)", () => {
+  // Two rows of the same match: the stronger one stands for it.
   const rows = [
-    fixture(1, 39, [
-      goodMarket({ type: "Over 2.5", probability: 0.85 }),
-      goodMarket({ type: "Under 3.5", line: 3.5, probability: 0.9 })
-    ])
+    fixture(1, 39, [goodMarket({ type: "Over 2.5", probability: 0.85 })]),
+    fixture(1, 39, [goodMarket({ type: "Under 3.5", line: 3.5, probability: 0.9 })])
   ];
 
   const pool = diversifyGlobalCandidates(

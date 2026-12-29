@@ -206,7 +206,8 @@ export function validateTicketCandidates(value) {
   }
 
   if (!Array.isArray(value.markets)) return { valid: false, reason: "markets_not_array" };
-  if (value.markets.some((m) => m?.recommendable !== true)) {
+  // At most one: the match's own recommendation is kept whatever its flag.
+  if (value.markets.filter((m) => m?.recommendable !== true).length > 1) {
     return { valid: false, reason: "non_recommendable_market_retained" };
   }
 

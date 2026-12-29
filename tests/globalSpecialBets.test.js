@@ -75,6 +75,7 @@ export const withProjection = (row) => {
   return {
     ...row,
     ticket_candidates: buildTicketCandidates(row.raw_payload),
+    recommended_pick: row.recommended_pick ?? row.raw_payload?.recommended?.pick ?? null,
     /*
       `model_version` is a COLUMN, written from the same value the payload
       carries. The projection path reads the column (the payload is no longer

@@ -34,7 +34,7 @@ function fixture(id, leagueId, markets, overrides = {}) {
     leagueId,
     kickoff: KICKOFF,
     teams: { home: `Home ${id}`, away: `Away ${id}` },
-    recommended: { pick: "Over 2.5", family: "Goals", confidence: 80 },
+    recommended: { pick: markets[0]?.type, confidence: 80 },
     modelMeta: { dataQuality: 0.8 },
     valueEngine: { markets },
     ...overrides
@@ -213,7 +213,7 @@ test("[9] System reads the same candidate pool as Combo", () => {
   assert.deepEqual(system.rejected, direct.rejected);
 });
 
-test("[10] all twelve gate counters survive into the System result", () => {
+test("[10] all thirteen gate counters survive into the System result", () => {
   const system = buildGlobalSystemBets({ rows: evenPool(6), leagueIds: [39, 40, 41], now: NOW, systemK: 3 });
   assert.deepEqual(Object.keys(system.rejected).sort(), [
     "alreadyStarted",
@@ -224,12 +224,13 @@ test("[10] all twelve gate counters survive into the System result", () => {
     "missingData",
     "modelMarketDivergence",
     "notRecommendable",
+    "notTheRecommendation",
     "notTradable",
     "oddBelowMinimum",
     "probabilityBelowFloor",
     "quarterLineUnsupported"
   ]);
-  assert.equal(Object.keys(system.rejected).length, 12);
+  assert.equal(Object.keys(system.rejected).length, 13);
 });
 
 test("[22] the best EV in the pool is discarded when it sits below the probability floor", () => {

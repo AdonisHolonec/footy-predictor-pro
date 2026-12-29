@@ -16,9 +16,11 @@
  * shape that produced the 57014 statement timeouts.
  *
  * ── THE ONE RULE THAT MOVES TO WRITE TIME ────────────────────────────────────
- * `recommendable === true`, and nothing else. That gate removes 92.7% of markets
- * (23,025 of 24,833 measured) and it is a flag the model already computed — not
- * a comparison against a tunable constant.
+ * `recommendable === true`, or being the match's own recommendation, and nothing else.
+ * The flag removes 92.7% of markets (23,025 of 24,833 measured) and the model already
+ * computed it — it is not a comparison against a tunable constant. The recommendation is
+ * kept whatever its flag, because it is the one selection a ticket may use and the flag
+ * is Best Value's bar, not Recommended's.
  *
  * Every other gate stays at READ time, evaluated by the existing engine over the
  * complete market objects stored here: odds floor, probability floor, model
@@ -79,7 +81,8 @@ export function buildTicketCandidates(payload) {
   // rows: the oldest fixtures predate valueEngine.markets entirely.
   if (markets.length === 0) return null;
 
-  const retained = markets.filter((m) => m?.recommendable === true);
+  const pick = payload?.recommended?.pick;
+  const retained = markets.filter((m) => m?.recommendable === true || (pick && m?.type === pick));
 
   return {
     dataQuality: finiteOrNull(payload?.modelMeta?.dataQuality),
@@ -116,7 +119,7 @@ export function deriveTicketCandidatesColumn(payload) {
 
 /**
  * The columns a candidate query needs. Identity is NOT duplicated into the
- * jsonb — fixture_id, league_id, kickoff_at, league_name and model_version are
+ * jsonb — fixture_id, league_id, kickoff_at, league_name, model_version and recommended_pick are
  * already columns, and storing them twice would create two things to keep in
  * step for no gain.
  */
@@ -126,6 +129,7 @@ export const TICKET_CANDIDATE_COLUMNS = Object.freeze([
   "kickoff_at",
   "league_name",
   "model_version",
+  "recommended_pick",
   "ticket_candidates"
 ]);
 
@@ -153,7 +157,7 @@ export function rehydrateTicketCandidateRow(row) {
     modelVersion: row.model_version ?? null,
     teams: tc.teams ?? null,
     insufficientData: tc.insufficientData === true,
-    recommended: { confidence: tc.confidence ?? null },
+    recommended: { pick: row.recommended_pick ?? null, confidence: tc.confidence ?? null },
     modelMeta: { dataQuality: tc.dataQuality ?? null },
     valueEngine: { markets: Array.isArray(tc.markets) ? tc.markets : [] }
   };

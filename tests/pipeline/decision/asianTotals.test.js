@@ -255,7 +255,7 @@ test("GSB engine refuses quarter-line legs explicitly (no approximation)", () =>
     kickoff: new Date(NOW + 3_600_000).toISOString(),
     teams: { home: "A", away: "B" },
     league: "Premier League",
-    recommended: { confidence: 80 },
+    recommended: { pick: type, confidence: 80 },
     modelMeta: { dataQuality: 0.8 },
     valueEngine: {
       markets: [

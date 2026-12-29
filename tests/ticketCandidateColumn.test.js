@@ -143,7 +143,7 @@ test("4. all four scalar fields are preserved", () => {
 test("5+6. examined and notRecommendable describe the discarded population", () => {
   const p = payload({
     valueEngine: {
-      markets: [market(), market({ recommendable: false }), market({ recommendable: false }), market()]
+      markets: [market(), market({ recommendable: false, type: "Under 4.5" }), market({ recommendable: false, type: "Under 4.5" }), market()]
     }
   });
   const tc = buildTicketCandidates(p);
@@ -200,7 +200,19 @@ test("9. downstream thresholds do NOT change what is stored", () => {
   assert.equal(tc.notRecommendable, 0);
 });
 
-test("9b. the retained set depends ONLY on recommendable", () => {
+test("9a. the match's own recommendation is kept even when it is not a value bet", () => {
+  // 29 Dec 2026: "Over 1.5" at 1.34 was the recommendation and missed the value bar, so the
+  // ticket never saw it and took "Over 2.5" from the same match.
+  const pick = market({ type: "Over 1.5", line: 1.5, recommendable: false });
+  const other = market({ type: "Over 2.5", recommendable: true });
+  const tc = buildTicketCandidates(
+    payload({ recommended: { pick: "Over 1.5", confidence: 71 }, valueEngine: { markets: [other, pick, market({ type: "Under 4.5", recommendable: false })] } })
+  );
+  assert.deepEqual(tc.markets, [other, pick]);
+  assert.equal(tc.notRecommendable, 1);
+});
+
+test("9b. beyond the recommendation, the retained set depends ONLY on recommendable", () => {
   for (const settleable of [true, false]) {
     for (const tradable of [true, false]) {
       const p = payload({ valueEngine: { markets: [market({ settleable, tradable })] } });
@@ -223,7 +235,7 @@ test("10. no markets at all stores nothing", () => {
 test("10b. markets present but none recommendable stores an EMPTY set, not null", () => {
   // Distinct from "no markets": this fixture was examined and rejected, and the
   // counters are the only surviving record of that.
-  const p = payload({ valueEngine: { markets: [market({ recommendable: false }), market({ recommendable: false })] } });
+  const p = payload({ valueEngine: { markets: [market({ recommendable: false, type: "Under 4.5" }), market({ recommendable: false, type: "Under 4.5" })] } });
   const tc = buildTicketCandidates(p);
   assert.deepEqual(tc.markets, []);
   assert.equal(tc.examined, 2);
@@ -301,7 +313,7 @@ test("14. deriveTicketCandidatesColumn yields exactly one spreadable key", () =>
 
 test("15. the select names the columns the reader needs, and no payload", () => {
   assert.deepEqual(TICKET_CANDIDATE_COLUMNS, [
-    "fixture_id", "league_id", "kickoff_at", "league_name", "model_version", "ticket_candidates"
+    "fixture_id", "league_id", "kickoff_at", "league_name", "model_version", "recommended_pick", "ticket_candidates"
   ]);
   assert.ok(!TICKET_CANDIDATE_SELECT.includes("raw_payload"));
   assert.ok(!TICKET_CANDIDATE_SELECT.includes("hydration_payload"));
@@ -312,7 +324,7 @@ test("16. rehydrate rebuilds the exact shape the engine reads", () => {
   const tc = buildTicketCandidates(payload());
   const r = rehydrateTicketCandidateRow({
     fixture_id: 1234, league_id: 39, kickoff_at: "2026-08-09T18:00:00Z",
-    league_name: "Premier League", model_version: "v3-test", ticket_candidates: tc
+    league_name: "Premier League", model_version: "v3-test", recommended_pick: "Over 2.5", ticket_candidates: tc
   });
   assert.equal(r.id, 1234);
   assert.equal(r.leagueId, 39);
@@ -320,7 +332,7 @@ test("16. rehydrate rebuilds the exact shape the engine reads", () => {
   assert.equal(r.league, "Premier League");
   assert.equal(r.modelVersion, "v3-test");
   assert.equal(r.modelMeta.dataQuality, 0.9);
-  assert.equal(r.recommended.confidence, 68.4);
+  assert.deepEqual(r.recommended, { pick: "Over 2.5", confidence: 68.4 });
   assert.deepEqual(r.valueEngine.markets, tc.markets);
 });
 

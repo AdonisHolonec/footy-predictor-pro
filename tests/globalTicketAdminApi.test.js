@@ -77,12 +77,13 @@ const candidateRow = (id, leagueId) => ({
   kickoff_at: KICKOFF,
   league_name: `League ${leagueId}`,
   model_version: "v3.1",
+  recommended_pick: "Over 2.5",
   ticket_candidates: buildTicketCandidates({
     id,
     leagueId,
     kickoff: KICKOFF,
     teams: { home: `Home ${id}`, away: `Away ${id}` },
-    recommended: { confidence: 80 },
+    recommended: { pick: "Over 2.5", confidence: 80 },
     modelMeta: { dataQuality: 0.8 },
     insufficientData: false,
     valueEngine: { markets: [goodMarket({ probability: 0.9 - id * 0.01 })] }
