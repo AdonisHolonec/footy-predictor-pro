@@ -29,12 +29,15 @@ type LabelSource = {
   id: number | string;
   league?: string;
   teams?: { home?: string; away?: string };
+  logos?: { home?: string; away?: string };
 };
 
 export type FixtureLabel = {
   /** "Arsenal – Chelsea" when known, otherwise null so callers can fall back. */
   title: string | null;
   league: string | null;
+  /** The crests from the feed, for a club whose shirt we do not have. */
+  logos?: { home?: string; away?: string };
 };
 
 const STATUS_TONE: Record<GlobalSpecialBetStatus, "success" | "danger" | "warning" | "neutral"> = {
@@ -313,7 +316,8 @@ export function buildFixtureLabelIndex(sources: readonly LabelSource[][]): Map<n
       const away = row?.teams?.away;
       index.set(id, {
         title: home && away ? `${home} – ${away}` : null,
-        league: row?.league || null
+        league: row?.league || null,
+        logos: row?.logos
       });
     }
   }
@@ -377,7 +381,8 @@ export function resolveSelectionLabel(
   const joined = lookupFixtureLabel(index, selection.fixture_id);
   return {
     title: textOrNull(selection.fixture_label) ?? joined.title,
-    league: textOrNull(selection.league_name) ?? joined.league
+    league: textOrNull(selection.league_name) ?? joined.league,
+    logos: joined.logos
   };
 }
 

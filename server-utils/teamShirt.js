@@ -43,6 +43,6 @@ export function kitMarkup(kit, { clip, sticker = false }) {
     `<path d="M15 3c2 4 16 4 18 0M4 9l5 10M44 9l-5 10" stroke="${kit.trim}" stroke-width="3" fill="none"/>` +
     `<path d="M13 18V8M35 18V8" stroke="#1e1a2b" stroke-opacity=".3" stroke-width=".9"/>` +
     `<path d="M30 44C33 34 31 26 35 14V44Z" fill="#1e1a2b" fill-opacity=".16"/></g>` +
-    `<path d="${BODY}" fill="none" stroke="#1e1a2b" stroke-opacity=".25" stroke-width=".7"/>`
+    `<path class="fp-shirt-edge" d="${BODY}" fill="none" stroke="#1e1a2b" stroke-opacity=".45" stroke-width="1"/>`
   );
 }

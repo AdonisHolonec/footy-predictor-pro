@@ -1,7 +1,7 @@
 import { useLocale } from "../../context/LocaleContext";
 import StatusBadge from "../../design-system/StatusBadge";
 import MarketFamilyIcon from "../icons/MarketFamilyIcon";
-import TeamShirt from "../match/TeamShirt";
+import { TeamMark } from "../match/MatchTeams";
 import {
   formatConfidencePercent,
   formatDateTime,
@@ -93,8 +93,10 @@ export default function GlobalSpecialBetSelectionRow({
       <div className="flex items-start gap-3">
         {teams && (
           <span className="flex shrink-0 gap-0.5 pt-0.5" data-slot="leg-shirts">
-            {teams.map((team) => (
-              <TeamShirt key={team} team={team} className="w-7" />
+            {teams.map((team, i) => (
+              <span key={team} className="w-7">
+                <TeamMark team={team} logo={i === 0 ? label.logos?.home : label.logos?.away} />
+              </span>
             ))}
           </span>
         )}

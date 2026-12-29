@@ -209,8 +209,8 @@ describe("MatchListRow · fallbacks and settled", () => {
   });
 
   it("[13] a club without a known shirt shows its crest, and the neutral shirt when that fails to load", () => {
-    const { li } = renderRow(row({ teams: { home: "Luton", away: "Chelsea" } }));
-    const crest = li.querySelector("[data-crest='Luton']") as HTMLImageElement;
+    const { li } = renderRow(row({ teams: { home: "Unlisted Rovers", away: "Chelsea" } }));
+    const crest = li.querySelector("[data-crest='Unlisted Rovers']") as HTMLImageElement;
     expect(crest.src).toContain("arsenal");
     expect(li.querySelectorAll("[data-crest]")).toHaveLength(1);
     fireEvent.error(crest);

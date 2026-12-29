@@ -2,6 +2,7 @@
  * LeagueStandingsTable — moved verbatim from MatchModal.tsx (Sprint 7). Behavior unchanged.
  */
 
+import { TeamMark } from "../match/MatchTeams";
 import { useLocale } from "../../context/LocaleContext";
 import type { LeagueStandingEntry } from "../../types";
 
@@ -39,7 +40,7 @@ export default function LeagueStandingsTable({
                 <td className="px-2 py-1.5 font-semibold tabular-nums text-[var(--fp-text)]">{r.rank ?? "—"}</td>
                 <td className="px-2 py-1.5">
                   <span className="flex items-center gap-2">
-                    {r.logo ? <img src={r.logo} alt="" className="h-5 w-5 shrink-0 object-contain" /> : null}
+                    <span className="w-6 shrink-0"><TeamMark team={r.teamName ?? ""} logo={r.logo ?? undefined} /></span>
                     <span className={`font-semibold ${hi ? "text-[var(--fp-accent)]" : "text-[var(--fp-text)]"}`}>
                       {r.teamName}
                     </span>

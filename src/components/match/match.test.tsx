@@ -19,7 +19,6 @@ const show = (node: React.ReactNode) => render(<LocaleProvider>{node}</LocalePro
 
 describe("team shirts", () => {
   it("holds valid colours and patterns only", () => {
-    expect(Object.keys(TEAM_KITS)).toHaveLength(136);
     for (const [team, [base, pattern, second, trim]] of Object.entries(TEAM_KITS)) {
       expect(SHIRT_PATTERNS, team).toContain(pattern);
       for (const c of [base, second, trim]) expect(c, team).toMatch(/^#[0-9a-f]{6}$/);
@@ -30,8 +29,23 @@ describe("team shirts", () => {
     expect(kitFor("Unlisted FC").known).toBe(false);
   });
 
+  it("knows the clubs of the leagues people follow, not only the seven biggest", () => {
+    const seen = ["Casa Pia", "Famalicao", "Benfica", "Sporting CP", "Ajax", "Anderlecht", "Celtic", "Galatasaray", "FC Thun", "Malmo FF", "Bodo/Glimt", "Inter Miami", "Maccabi Haifa", "Linfield", "Doncaster", "VfL Bochum", "Girona", "Romania"];
+    expect(seen.filter((team) => !kitFor(team).known)).toEqual([]);
+  });
+
+  it("dresses a youth, women's or second side like its club, and nobody else", () => {
+    expect(kitFor("Arsenal U21")).toEqual(kitFor("Arsenal"));
+    expect(kitFor("Everton W")).toEqual(kitFor("Everton"));
+    expect(kitFor("Real Sociedad II")).toEqual(kitFor("Real Sociedad"));
+    expect(kitFor("Unlisted FC U21").known).toBe(false);
+  });
+
   it("keeps every pairing legible: numbers read on their ground and the two grounds differ", () => {
-    const teams = Object.keys(TEAM_KITS);
+    // One club for each different shirt: the same colours give the same grounds.
+    const teams = [...new Map(Object.entries(TEAM_KITS).map(([team, kit]) => [kit.join(), team])).values()];
+    const same = Object.keys(TEAM_KITS).find((team) => team !== "Liverpool" && kitFor(team).base === kitFor("Liverpool").base);
+    if (same) expect(pitchFields("Liverpool", same).home.field).not.toBe(pitchFields("Liverpool", same).away.field);
     for (const h of teams) {
       for (const a of teams) {
         if (h === a) continue;

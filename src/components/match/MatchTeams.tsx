@@ -11,7 +11,7 @@ const SIDES = ["home", "draw", "away"] as const;
 export function TeamMark({ team, logo }: { team: string; logo?: string }) {
   const [broken, setBroken] = useState(false);
   if (logo && !broken && !kitFor(team).known) {
-    return <img src={logo} alt="" loading="lazy" data-crest={team} onError={() => setBroken(true)} className="mx-auto h-7 w-7 object-contain" />;
+    return <img src={logo} alt="" loading="lazy" data-crest={team} onError={() => setBroken(true)} className="mx-auto aspect-square w-full max-w-7 object-contain" />;
   }
   return <TeamShirt team={team} className="w-full" />;
 }
