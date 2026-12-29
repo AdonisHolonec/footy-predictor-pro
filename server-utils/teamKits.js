@@ -64,7 +64,100 @@ export const TEAM_KITS = {
   "Le Mans": plain("#c4122d", YELLOW), Lens: stripes("#f6c51e", RED), Lille: plain(RED, NAVY), Lorient: plain("#f47a1c", K),
   Lyon: plain(W, "#1b3a8c"), Marseille: plain(W, "#4fb3e4"), Monaco: [W, "diagonal", RED, RED], Nice: stripes(RED, K),
   "Paris FC": plain("#14306e", "#8fcbee"), "Paris Saint Germain": ["#12284f", "centre", "#d3122e", W], Rennes: plain("#d3122e", K),
-  "Stade Brestois 29": plain("#dc1a2c"), Strasbourg: plain("#1c86d1"), Toulouse: plain("#5c3a94")
+  "Stade Brestois 29": plain("#dc1a2c"), Strasbourg: plain("#1c86d1"), Toulouse: plain("#5c3a94"),
+  // Eredivisie, Eerste Divisie
+  "ADO Den Haag": plain(YELLOW, GREEN), Ajax: [W, "centre", RED, RED], "AZ Alkmaar": plain(RED), Cambuur: plain(YELLOW, BLUE), Excelsior: plain(K, RED),
+  Feyenoord: halves(RED, W, K), "Fortuna Sittard": plain(YELLOW, GREEN), "GO Ahead Eagles": plain(RED, YELLOW), Groningen: plain(W, GREEN),
+  Heerenveen: stripes(BLUE, W), "NEC Nijmegen": plain("#c8102e", GREEN), "PEC Zwolle": plain("#1c5fb8"), "PSV Eindhoven": stripes(RED, W),
+  "Sparta Rotterdam": stripes(RED, W, K), Telstar: plain(W, BLUE), Twente: plain(RED), Utrecht: halves(RED, W, NAVY), "Willem II": stripes(W, RED, NAVY),
+  "De Graafschap": [BLUE, "hoops", W, W], "Den Bosch": plain(BLUE), Emmen: plain(RED), "FC Eindhoven": stripes(BLUE, W), MVV: plain(RED),
+  Roda: plain(YELLOW, K), Vitesse: stripes(YELLOW, K), "VVV Venlo": plain(YELLOW, K), Waalwijk: plain(YELLOW, BLUE),
+  // Jupiler Pro League
+  Anderlecht: plain("#4b2a8c"), Antwerp: plain(RED), "Cercle Brugge": plain(GREEN, K), Charleroi: stripes(W, K), "Club Brugge KV": stripes(BLUE, K),
+  Genk: plain("#1c50b4"), Gent: plain(BLUE), Kortrijk: plain(RED), "KV Mechelen": stripes(YELLOW, RED), "KVC Westerlo": plain(YELLOW, BLUE),
+  "Lommel United": plain(GREEN), "OH Leuven": plain(W, GREEN), "RAAL La Louvière": plain(GREEN), "SK Beveren": plain(YELLOW, BLUE), "St. Truiden": plain(YELLOW, BLUE),
+  "Standard Liege": plain(RED), "Union St. Gilloise": plain(YELLOW, BLUE), "Zulte Waregem": plain("#8f1a2b", GREEN),
+  // Primeira Liga
+  "Academico Viseu": plain(K), Alverca: plain(RED, BLUE), Arouca: plain(YELLOW, BLUE), Benfica: plain("#d3122e"), "Casa Pia": plain(K), Estoril: plain(YELLOW, BLUE),
+  Estrela: stripes(GREEN, RED, W), Famalicao: plain(W, BLUE), "FC Porto": stripes(W, "#1b57b5"), "GIL Vicente": plain(RED, BLUE), Maritimo: stripes(GREEN, RED),
+  Moreirense: plain(W, GREEN), Nacional: stripes(W, K), "Rio Ave": stripes(GREEN, W), "Santa Clara": plain(RED), "SC Braga": sleeves(RED, W),
+  "Sporting CP": [W, "hoops", GREEN, GREEN], Torreense: halves("#7a1f2b", "#17408f"), "Vitória SC": plain(W, K),
+  // Scotland
+  Aberdeen: plain(RED), Celtic: [W, "hoops", GREEN, GREEN], Dundee: plain(NAVY), "Dundee Utd": plain("#f2781e", K), Falkirk: plain(NAVY), "Heart Of Midlothian": plain(CLARET),
+  Hibernian: sleeves(GREEN, W), Kilmarnock: stripes(BLUE, W), Motherwell: band("#f5a81c", CLARET), Rangers: plain("#1b4bb5"), "ST Johnstone": plain("#1c56c0"), "ST Mirren": stripes(W, K),
+  // Türkiye
+  Alanyaspor: plain("#f47a1c", GREEN), Amed: plain(GREEN, RED), Başakşehir: plain("#f06a1c", NAVY), Beşiktaş: stripes(W, K), "Çorum FK": stripes(RED, K), "Erzurumspor FK": stripes(BLUE, W),
+  Eyüpspor: plain("#6b2f91", YELLOW), Fenerbahçe: stripes("#14285c", YELLOW), Galatasaray: halves("#f5a81c", "#a5122f"), "Gaziantep FK": stripes(RED, K), "Gençlerbirliği S.K.": stripes(RED, K),
+  Göztepe: stripes(YELLOW, RED), Kasımpaşa: plain(NAVY), Kocaelispor: stripes(GREEN, K), Konyaspor: plain(GREEN), Rizespor: plain(GREEN, BLUE), Samsunspor: plain(RED), Trabzonspor: stripes(CLARET, "#3aa0d8"),
+  Antalyaspor: plain(RED), Bandırmaspor: plain(CLARET), "Bodrum FK": plain(GREEN), Boluspor: plain(RED), Bursaspor: plain(GREEN), "Fatih Karagümrük": stripes(RED, K), İstanbulspor: stripes(YELLOW, K),
+  Kayserispor: stripes(YELLOW, RED), Keçiörengücü: plain("#6b2f91"), Pendikspor: plain(RED), Sarıyer: plain(NAVY), Sivasspor: plain(RED), Ümraniyespor: plain(RED),
+  // Switzerland, Austria
+  "BSC Young Boys": plain(YELLOW, K), "FC Basel 1893": halves("#c4122d", "#1b3a8c"), "FC Lugano": plain(K), "FC Luzern": plain("#1c4fae"), "FC Sion": plain(W, RED), "FC ST. Gallen": plain(GREEN),
+  "FC Thun": plain(RED), "FC Vaduz": plain(RED), "FC Zurich": plain(W, "#1b4a9c"), Grasshoppers: halves("#1c50b4", W), Lausanne: plain("#1c56c0"), "Servette FC": plain(CLARET),
+  "Austria Vienna": plain("#5b2a91"), "Lask Linz": stripes(K, W), "Rapid Vienna": plain(GREEN), "Red Bull Salzburg": plain(W, RED), "SCR Altach": plain(W, K), "Sturm Graz": plain(K), "TSV Hartberg": plain(BLUE),
+  // Sweden, Norway, Denmark
+  "AIK Stockholm": plain(K, YELLOW), "BK Hacken": stripes(YELLOW, K), "Degerfors IF": plain(RED), Gais: stripes(GREEN, K), Halmstad: plain("#1c56c0"), "Hammarby FF": plain(GREEN),
+  Helsingborg: plain(RED, BLUE), "IF Brommapojkarna": stripes(K, RED), "IF Elfsborg": plain(YELLOW, K), "IFK Goteborg": stripes(BLUE, W), "IFK Norrkoping": plain(W, BLUE), "Kalmar FF": plain(RED),
+  "Malmo FF": plain("#7cc0ea"), "Mjallby AIF": plain(YELLOW, K), "Orgryte IS": plain("#c4122d", NAVY), Sirius: stripes(BLUE, K),
+  "Bodo/Glimt": plain(YELLOW, K), Brann: plain(RED), Bryne: plain(RED), "Ham-Kam": plain(GREEN), Haugesund: plain(W, K), "Kristiansund BK": plain("#1b3f8b"), Lillestrom: plain(YELLOW, K), Molde: plain("#1c56c0"),
+  Rosenborg: plain(W, K), "Sarpsborg 08 FF": plain("#1c56c0"), Stabaek: plain("#1b4bb5", K), Start: plain(YELLOW, K), Stromsgodset: plain("#1b3a8c"), Tromso: plain(RED), Viking: plain("#1b3a8c"),
+  Aalborg: stripes(RED, W), Aarhus: plain(W, "#1b3a8c"), "AC Horsens": plain(YELLOW, K), Brondby: plain(YELLOW, BLUE), Esbjerg: stripes(BLUE, W), "FC Copenhagen": plain(W, "#1b57b5"),
+  "FC Midtjylland": plain(K, RED), "FC Nordsjaelland": plain(RED, YELLOW), Lyngby: plain("#1b4bb5"), Odense: stripes(BLUE, W), "Randers FC": plain("#2f6fc4"), Silkeborg: plain(RED), Sonderjyske: plain("#7cb8e6"), Viborg: plain(GREEN),
+  // Israel, Northern Ireland
+  "Beitar Jerusalem": plain(YELLOW, K), "Bnei Sakhnin": plain(RED), "Hapoel Beer Sheva": plain(RED), "Hapoel Haifa": plain(RED), "Hapoel Katamon": plain(RED, K), "Hapoel Petah Tikva": plain(BLUE),
+  "Hapoel Ramat Gan": plain(RED), "Hapoel Tel Aviv": plain(RED), "Ironi Kiryat Shmona": plain(BLUE), "Ironi Tiberias": plain("#4fa3dc"), "Maccabi Haifa": plain(GREEN), "Maccabi Netanya": plain(YELLOW, K),
+  "Maccabi Petah Tikva": plain("#1c56c0"), "Maccabi Tel Aviv": plain(YELLOW, BLUE),
+  "Ballymena United": plain("#7cc0ea"), Bangor: plain(YELLOW, BLUE), "Carrick Rangers": plain("#f5a81c", K), "Cliftonville FC": plain(RED), "Coleraine FC": stripes(BLUE, W), "Crusaders FC": stripes(RED, K),
+  "Dungannon Swifts": plain("#1c56c0"), Glentoran: plain(GREEN, RED), Larne: plain(RED), Linfield: plain("#1b4bb5"), Portadown: plain(RED),
+  // Major League Soccer
+  "Atlanta United FC": stripes("#9c1b2f", K), Austin: stripes("#00a040", K), "CF Montreal": stripes("#1b57b5", K), Charlotte: plain("#2a86d1", K), "Chicago Fire": plain("#c4122d"),
+  "Colorado Rapids": plain(CLARET, "#7cc0ea"), "Columbus Crew": plain(YELLOW, K), "DC United": plain(K), "FC Cincinnati": plain("#1b3f94", "#f06a1c"), "FC Dallas": plain("#c4122d"), "Houston Dynamo": plain("#f47a1c", K),
+  "Inter Miami": plain("#f4b5cd", K), "Los Angeles FC": plain(K, "#c9a227"), "Los Angeles Galaxy": [W, "sash", NAVY, NAVY], "Minnesota United FC": plain("#4b5560", "#8fcbee"), "Nashville SC": plain(YELLOW, NAVY),
+  "New England Revolution": plain(NAVY, RED), "New York City FC": plain("#7cb8e6", NAVY), "New York Red Bulls": plain(W, RED), "Orlando City SC": plain("#5b2a91"), "Philadelphia Union": [NAVY, "centre", "#c9a227", "#c9a227"],
+  "Portland Timbers": plain("#0f5a32", YELLOW), "Real Salt Lake": plain("#a8122a", BLUE), "San Jose Earthquakes": plain("#1b57b5", K), "Seattle Sounders": plain("#5a9e32", "#1b57a5"),
+  "Sporting Kansas City": plain("#8fbfe6", NAVY), "St. Louis City": plain("#d8124f", NAVY), "Toronto FC": plain("#c4122d"), "Vancouver Whitecaps": plain(W, NAVY),
+  // League One, League Two, National League
+  "AFC Wimbledon": plain(BLUE, YELLOW), Barnsley: plain(RED), Blackpool: plain("#f2691e"), Bradford: stripes(CLARET, "#f5a81c"), Bromley: plain(W, K), "Burton Albion": plain(YELLOW, K), "Cambridge United": plain("#f5a81c", K),
+  Doncaster: [RED, "hoops", W, W], Huddersfield: stripes(BLUE, W), Leicester: plain("#1b4bb5"), "Leyton Orient": plain(RED), Luton: plain("#f06a1c", NAVY), "Mansfield Town": plain("#f5a81c", BLUE), "Milton Keynes Dons": plain(W, K),
+  "Notts County": stripes(K, W), "Oxford United": plain(YELLOW, NAVY), Peterborough: plain("#1c56c0"), Plymouth: plain("#0f5a3c"), Reading: [BLUE, "hoops", W, W], "Sheffield Wednesday": stripes(BLUE, W), Stevenage: plain(W, RED),
+  "Stockport County": plain("#1b57b5"), Wigan: stripes(BLUE, W), Wycombe: halves(NAVY, "#7cc0ea"),
+  "Accrington ST": plain(RED), Barnet: stripes("#f5a81c", K), "Bristol Rovers": halves(BLUE, W), Cheltenham: plain(RED), Chesterfield: plain(BLUE), Colchester: stripes(BLUE, W), "Crawley Town": plain(RED), Crewe: plain(RED),
+  "Exeter City": stripes(RED, W), "Fleetwood Town": sleeves(RED, W), Gillingham: plain(BLUE), Grimsby: stripes(K, W), "Newport County": plain("#f5a81c", K), Northampton: plain(CLARET), Oldham: plain("#1b57b5"), "Port Vale": plain(W, K),
+  Rochdale: plain("#1b57b5", K), Rotherham: sleeves(RED, W), "Salford City": plain(RED), Shrewsbury: plain(BLUE, YELLOW), "Swindon Town": plain(RED), Tranmere: plain(W, BLUE), Walsall: plain(RED), York: plain(RED, NAVY),
+  "Aldershot Town": plain(RED, BLUE), Altrincham: stripes(RED, W), Barrow: plain(BLUE), "Boreham Wood": plain(W, K), "Boston United": plain("#f5a81c", K), Carlisle: plain(BLUE), "FC Halifax Town": plain(BLUE), "Forest Green": plain("#7ac943", K),
+  "Harrogate Town": plain(YELLOW, K), Hartlepool: stripes(BLUE, W), "Kidderminster Harriers": plain(RED), Scunthorpe: plain(CLARET, "#9cc8ec"), Southend: plain(NAVY), "Sutton Utd": plain("#f5a81c", "#5b2412"), Woking: halves(RED, W), "Yeovil Town": plain(GREEN),
+  // 2. Bundesliga, Segunda División, Serie B
+  "1. FC Heidenheim": plain("#c4122d", "#1b3a8c"), "1. FC Kaiserslautern": plain(RED), "1. FC Magdeburg": plain("#1b57b5"), "1. FC Nürnberg": plain("#9c1b2f"), "Arminia Bielefeld": plain(BLUE, K), "Dynamo Dresden": plain(YELLOW, K),
+  "Eintracht Braunschweig": plain(YELLOW, BLUE), "Energie Cottbus": plain(RED), "FC St. Pauli": plain("#5b3a22"), "Hannover 96": plain("#c4122d", K), "Hertha BSC": stripes(BLUE, W), "Holstein Kiel": plain(BLUE),
+  "Karlsruher SC": plain("#1b57b5"), "SpVgg Greuther Fürth": [W, "hoops", GREEN, GREEN], "SV Darmstadt 98": plain(BLUE), "VfL Bochum": plain("#1b4fa0"), "VfL Osnabrück": plain("#5b2a91"), "VfL Wolfsburg": plain("#65b32e"),
+  "AD Ceuta FC": plain(W, K), Albacete: plain(W, K), Almeria: stripes(RED, W), Burgos: stripes(W, K), Cadiz: plain(YELLOW, BLUE), Castellón: stripes(K, W), Cordoba: stripes(GREEN, W), Eibar: stripes("#1b3f94", "#a5122f"),
+  Eldense: stripes("#1b3f94", "#a5122f"), "FC Andorra": plain("#1b3f94", YELLOW), Girona: stripes(RED, W), "Granada CF": [RED, "hoops", W, W], "Las Palmas": plain(YELLOW, BLUE), Leganes: stripes(W, BLUE), Mallorca: plain(RED, K),
+  Mirandes: plain(RED, K), Oviedo: plain("#1b4bb5"), Sabadell: halves("#3f8fd6", W), "Sporting Gijon": stripes(RED, W), Tenerife: plain(W, BLUE), Valladolid: stripes("#5b2a91", W),
+  Avellino: plain(GREEN), "Juve Stabia": plain(YELLOW, BLUE),
+  // Liga II
+  "ASA Targu Mures": plain("#1b57b5", RED), "Bihor Oradea": stripes(RED, BLUE), "Chindia Targoviste": plain(RED, BLUE), "CSA Steaua Bucureşti": plain(RED, BLUE), "CSM Reşiţa": stripes(RED, K),
+  "FC Politehnica Timisoara": plain("#5b2a91"), "Gloria Bistriţa": plain("#1b57b5"), "Unirea Slobozia": plain(YELLOW, BLUE),
+  // European cups and smaller leagues
+  "AEK Athens FC": plain(YELLOW, K), "AEK Larnaca": plain(YELLOW, GREEN), AEL: plain(YELLOW, BLUE), Anorthosis: plain("#1b57b5"), "Apoel Nicosia": plain(YELLOW, BLUE), "Apollon Limassol": plain("#1b57b5"), Aris: plain(GREEN),
+  "Omonia Nicosia": plain(GREEN), Pafos: plain("#1b57b5"), "Olympiakos Piraeus": stripes(RED, W), Panathinaikos: plain(GREEN), PAOK: stripes(K, W), OFI: plain(K),
+  "Dinamo Zagreb": plain("#1b57b5"), "HNK Hajduk Split": plain(W, BLUE), "HNK Rijeka": plain(W, "#3f8fd6"), "FK Crvena Zvezda": stripes(RED, W), "FK Partizan": stripes(K, W), "OFK Beograd": plain("#3f8fd6"), "Borac Banja Luka": plain(RED, BLUE),
+  Celje: plain(YELLOW, BLUE), "Ferencvarosi TC": plain(GREEN), "Debreceni VSC": plain(RED), "Gyori ETO FC": plain(GREEN), "Budapest Honved": plain(RED, K), Ujpest: plain("#5b2a91"),
+  "Sparta Praha": plain("#8e1f2f"), "Slavia Praha": halves(RED, W), Plzen: halves("#c4122d", "#1b3f94"), "FK Jablonec": plain(GREEN), "Hradec Králové": plain(K), "Slovan Bratislava": plain("#7cc0ea"), "Dunajska Streda": plain(YELLOW, BLUE), "Spartak Trnava": stripes(RED, K),
+  "Shakhtar Donetsk": plain("#f2781e", K), "Dynamo Kyiv": plain(W, "#1b57b5"), "CSKA Sofia": plain(RED), "CSKA 1948": plain(RED), "Levski Sofia": plain("#1b57b5"),
+  "Gornik Zabrze": plain(W, BLUE), Jagiellonia: stripes(YELLOW, RED), "Lech Poznan": plain("#1b57b5"), "Raków Częstochowa": plain(RED, BLUE), "GKS Katowice": plain(YELLOW, K),
+  "Shamrock Rovers": [GREEN, "hoops", W, W], Bohemians: stripes(RED, K), Shelbourne: plain(RED), "St Patrick's Athl.": plain(RED), "Derry City": stripes(RED, W), "Cork City": plain(GREEN), Dundalk: plain(W, K), "Drogheda United": plain(CLARET, "#7cc0ea"),
+  "Galway United": plain(CLARET), "Sligo Rovers": plain(RED), Waterford: plain("#1b57b5"), "The New Saints": plain(GREEN), "Lincoln Red Imps FC": plain(RED, K),
+  "HJK Helsinki": stripes(BLUE, W), KuPS: plain(YELLOW, K), "Inter Turku": stripes(BLUE, K), Ilves: plain(YELLOW, GREEN), "Flora Tallinn": plain(GREEN), "FK Zalgiris Vilnius": plain(GREEN), "Kauno Žalgiris": plain(GREEN),
+  "KI Klaksvik": plain("#1b57b5"), "Valur Reykjavik": plain(RED), "Vikingur Reykjavik": stripes(RED, K), "Kairat Almaty": plain(YELLOW, K), "Sheriff Tiraspol": plain(YELLOW, K), Shkendija: plain(RED, K), "Vardar Skopje": plain(RED, K),
+  "Dinamo Minsk": plain("#1b57b5"), "Dinamo Tirana": plain(BLUE), "AL Masry": plain(GREEN), "Zamalek SC": band(W, RED), "Smouha SC": plain(BLUE),
+  // National teams
+  Albania: plain(RED, K), Argentina: stripes(W, "#7cc0ea"), Armenia: plain(RED), Austria: plain(RED), Belgium: plain("#c4122d", K), "Bosnia & Herzegovina": plain("#1b3f94", YELLOW), "Bosnia-Herzegovina": plain("#1b3f94", YELLOW),
+  Bulgaria: plain(W, GREEN), Croatia: stripes(W, RED), Cyprus: plain(BLUE), Czechia: plain(RED, BLUE), "Czech Republic": plain(RED, BLUE), Denmark: plain(RED), Egypt: plain(RED), England: plain(W, NAVY), Estonia: plain(BLUE, K),
+  "Faroe Islands": plain(W, BLUE), Finland: [W, "cross", BLUE, BLUE], France: plain("#1b2f6b"), Georgia: plain(W, RED), Germany: plain(W, K), Gibraltar: plain(RED), Greece: plain(W, BLUE), Hungary: plain(RED, GREEN), Iceland: plain(BLUE, RED),
+  Israel: plain("#1b57b5"), Italy: plain("#1b57b5"), Kosovo: plain("#1b3f94", YELLOW), Latvia: plain("#8e1f2f"), Liechtenstein: plain(BLUE, RED), Lithuania: plain(YELLOW, GREEN), Luxembourg: plain(RED), "FYR Macedonia": plain(RED, YELLOW),
+  "North Macedonia": plain(RED, YELLOW), Malta: plain(RED), Mexico: plain(GREEN), Moldova: plain(BLUE, YELLOW), Montenegro: plain(RED, "#c9a227"), Netherlands: plain("#f2781e"), "Northern Ireland": plain(GREEN), Norway: plain(RED, NAVY),
+  Poland: plain(W, RED), Portugal: plain("#a8122a", GREEN), "Rep. Of Ireland": plain(GREEN), "Republic of Ireland": plain(GREEN), Romania: plain(YELLOW, BLUE), "San Marino": plain("#5aa9e0"), Scotland: plain(NAVY), Serbia: plain("#c4122d"),
+  Slovakia: plain(BLUE), Slovenia: plain(W, "#2f8fd0"), Spain: plain("#c4122d", YELLOW), Sweden: plain(YELLOW, BLUE), Switzerland: plain(RED), Türkiye: plain(RED), Turkey: plain(RED), Ukraine: plain(YELLOW, BLUE), USA: plain(W, NAVY), Wales: plain(RED, GREEN)
 };
 
 const INK = K;
@@ -94,10 +187,14 @@ export const contrast = (a, b) => {
 const distance = (a, b) => Math.hypot(...channels(a).map((v, i) => v - channels(b)[i]));
 const inkOn = (field) => (contrast(field, W) >= contrast(field, INK) ? W : INK);
 
+/** "Arsenal U21", "Everton W" and "Real Sociedad II" wear their club's shirt. */
+const OTHER_SIDE = / (?:U\d{2}|W|II)$/;
+
 /** A club without an entry gets a neutral shirt, never an invented colour. */
 export function kitFor(team) {
-  const [base, pattern, second, trim] = TEAM_KITS[team] ?? ["#c9c3d9", "plain", "#8d84a6", "#8d84a6"];
-  return { base, pattern, second, trim, known: Object.hasOwn(TEAM_KITS, team) };
+  const name = [team, String(team).replace(OTHER_SIDE, "")].find((n) => Object.hasOwn(TEAM_KITS, n));
+  const [base, pattern, second, trim] = name ? TEAM_KITS[name] : ["#c9c3d9", "plain", "#8d84a6", "#8d84a6"];
+  return { base, pattern, second, trim, known: Boolean(name) };
 }
 
 /** The club colour that carries the ground: the first one that is not near white. */

@@ -95,3 +95,8 @@
 @keyframes fp-bump {
   30% { transform: scale(1.35); }
 }
+
+/* A shirt's outline in the ink of the theme: a white shirt shows on white, a black one on dark. */
+.fp-shirt-edge {
+  stroke: var(--fp-text);
+}
