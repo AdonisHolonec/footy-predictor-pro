@@ -4,7 +4,7 @@ import { getVapidConfig } from "../../server-utils/push/vapidConfig.js";
 import { getSupabaseAdmin } from "../../server-utils/supabaseAdmin.js";
 import { shiftCalendarDate, todayCalendarEuropeBucharest } from "../../server-utils/fixtureCalendarDateKey.js";
 import { assertAdmin } from "../../server-utils/authAdmin.js";
-import { MORNING_SOURCE, parseMorningDay, predictDay } from "../../server-utils/morningRun.js";
+import { MORNING_SOURCE, morningLeagueIds, parseMorningDay, predictDay } from "../../server-utils/morningRun.js";
 import { cronLeagueIds } from "../../server-utils/cronLeagueIds.js";
 import { getApiUsage, getWithCache } from "../../server-utils/fetcher.js";
 import { TTL_CAP_HEADER } from "../../server-utils/cacheTtlCap.js";
@@ -398,7 +398,7 @@ async function handlerImpl(req, res) {
   );
   // Processing ORDER, not the supported set — see cronLeagueIds.js. Unset or malformed
   // falls back to the canonical list in full, so the cron can never be narrowed by a typo.
-  const leagueIds = cronLeagueIds();
+  const leagueIds = morning ? await morningLeagueIds(getSupabaseAdmin()) : cronLeagueIds();
   const season = Number(req.query.season || process.env.PREWARM_SEASON || inferSeason(dateRaw));
   const syncDays = Math.max(1, Math.min(Number(req.query.syncDays || process.env.CRON_HISTORY_SYNC_DAYS || 45), 120));
   const base = resolvePublicBaseUrl();
