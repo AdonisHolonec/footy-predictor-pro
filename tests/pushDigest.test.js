@@ -70,9 +70,10 @@ test("the payload names matches only — no pick, no probability", () => {
 });
 
 test("one pick reads in the singular, and long lists are summarised", () => {
-  assert.match(buildDigestPayload([row()]).title, /^1 /);
+  assert.equal(buildDigestPayload([row()]).title, "⚽ Un meci cu încredere ridicată");
   const many = Array.from({ length: 5 }, (_, i) => row({ fixture_id: i, home_team: `H${i}`, away_team: `A${i}` }));
-  assert.match(buildDigestPayload(many).body, /și încă 2/);
+  assert.equal(buildDigestPayload(many).title, "⚽ 5 meciuri cu încredere ridicată");
+  assert.equal(buildDigestPayload(many).body, "H0 – A0\nH1 – A1\nH2 – A2\nși încă 2");
 });
 
 // ---- dispatch ----

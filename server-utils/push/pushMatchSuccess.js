@@ -17,6 +17,7 @@ import { recommendedOdd } from "../matchTicket/marketPicks.js";
 import { listSpecialBetCandidates, pickSpecialBetLegs } from "../matchTicket/specialBet.js";
 import { pickSayer, pickWords } from "../pickWords.js";
 import { mapDbRowToHistoryEntry } from "../predictionsHistory.js";
+import { roCount } from "../publicPages/publicPageText.js";
 import { read } from "./pushRecipients.js";
 import { broadcastPush } from "./pushTicketEvents.js";
 
@@ -70,11 +71,25 @@ export function matchSuccess(entry) {
   };
 }
 
+/** What a locked phone still shows of a title on one line. */
+const TITLE_ROOM = 42;
+
+/**
+ * The title is the only part a phone draws in bold, so it carries what came out and at
+ * what odds; each other fact has a line of its own.
+ */
 export function buildMatchSuccessPayload(s) {
   const pick = pickWords(s.recommended, s.teams, pickSayer("ro"));
+  const odd = `cota ${s.odd.toFixed(2)}`;
+  const title = `✅ ${pick}, ${odd}`;
   return {
-    title: `Am ales inspirat: ${s.teams.home} – ${s.teams.away} ${s.score.home}–${s.score.away}`,
-    body: `A ieșit „${pick}”, la cota ${s.odd.toFixed(2)}, și toate cele ${s.legs} selecții din biletul meciului. Pronosticuri corecte: ${s.won}.`,
+    // A long pick would push the odds off the line: then they go first.
+    title: title.length <= TITLE_ROOM ? title : `✅ C${odd.slice(1)}: ${pick}`,
+    body: [
+      `Am ales inspirat: ${s.teams.home} – ${s.teams.away} ${s.score.home}–${s.score.away}`,
+      `🎯 ${roCount(s.won, "predicție reușită", "predicții reușite")} la acest meci`,
+      `🎟️ Bilet din ${s.legs} selecții, câștigător`
+    ].join("\n"),
     url: `/workspace/today?match=${s.fixtureId}`,
     tag: "match-success"
   };

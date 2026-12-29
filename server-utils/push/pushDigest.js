@@ -39,10 +39,10 @@ export function selectDigestPicks({ favoriteLeagues, rows, alreadySent, now }) {
 
 export function buildDigestPayload(picks) {
   const n = picks.length;
-  const title = n === 1 ? "1 meci cu încredere ridicată" : `${n} meciuri cu încredere ridicată`;
+  const title = n === 1 ? "⚽ Un meci cu încredere ridicată" : `⚽ ${n} meciuri cu încredere ridicată`;
   const names = picks.slice(0, BODY_MATCHES).map((p) => `${p.home_team} – ${p.away_team}`);
   const rest = n - names.length;
-  const body = rest > 0 ? `${names.join(", ")} și încă ${rest}` : names.join(", ");
+  const body = [...names, ...(rest > 0 ? [`și încă ${rest}`] : [])].join("\n");
   return { title, body, url: "/", tag: "daily-picks" };
 }
 
