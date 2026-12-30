@@ -34,6 +34,7 @@ import { computeCardTotals } from "../server-utils/fixtureCardTotals.js";
 import { USER_TIERS } from "../server-utils/accessTier.js";
 import { tierAllowance } from "../server-utils/dayAllowance.js";
 import { todayCalendarEuropeBucharest } from "../server-utils/fixtureCalendarDateKey.js";
+import { logFixtureDetails } from "../server-utils/fixtureDetailSurvey.js";
 import { FIXTURE_IDS_PER_CALL } from "../server-utils/fixtureIdBatches.js";
 import { loadEntitlement } from "../server-utils/entitlement.js";
 import { buildTierStatusPayload } from "../server-utils/tierStatusPayload.js";
@@ -568,6 +569,7 @@ async function handleLive(req, res) {
       return res.status(502).json({ ok: false, error: typeof r.error === "string" ? r.error : "Eroare upstream la fixtures." });
     }
     const rows = r.data?.response || [];
+    if (r.fromCache !== true) logFixtureDetails("live", rows);
     /*
       Live Predictor Lab (Phase 1, capture only). Identity for a snapshot comes straight
       from the provider rows and lives in this side map — never on `baseFixtures`, whose
