@@ -14,6 +14,8 @@ type Props = {
   className?: string;
   /** The bottom part of a card that already has a frame: no border or shadow of its own. */
   flush?: boolean;
+  /** What a press does, in words, where the title alone reads as information. */
+  action?: { open: string; close: string };
 };
 
 /** Progressive disclosure — compact header for secondary analysis. */
@@ -26,7 +28,8 @@ export default function CollapsiblePanel({
   compact = false,
   badge,
   className = "",
-  flush = false
+  flush = false,
+  action
 }: Props) {
   const [open, setOpen] = useState(defaultOpen);
   const [mounted, setMounted] = useState(defaultOpen || !lazy);
@@ -75,14 +78,32 @@ export default function CollapsiblePanel({
             </p>
           )}
         </div>
-        <span
-          className={`shrink-0 text-[var(--fp-text-muted)] transition-transform duration-fp ease-fp ${
-            compact ? "text-base" : "text-lg"
-          } ${open ? "rotate-180" : ""}`}
-          aria-hidden
-        >
-          ⌄
-        </span>
+        {action ? (
+          <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--fp-accent)] bg-[var(--fp-bg-card)] px-3 py-1.5 text-sm font-semibold text-[var(--fp-accent-text)]">
+            {open ? action.close : action.open}
+            <svg
+              aria-hidden
+              viewBox="0 0 12 12"
+              className={`h-3 w-3 transition-transform duration-fp ease-fp ${open ? "rotate-180" : ""}`}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
+            </svg>
+          </span>
+        ) : (
+          <span
+            className={`shrink-0 text-[var(--fp-text-muted)] transition-transform duration-fp ease-fp ${
+              compact ? "text-base" : "text-lg"
+            } ${open ? "rotate-180" : ""}`}
+            aria-hidden
+          >
+            ⌄
+          </span>
+        )}
       </button>
       <div
         id={panelId}

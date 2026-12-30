@@ -999,6 +999,8 @@ export const en: Dict = {
     liveTitle: "Live",
     eventsTitle: "Events",
     showLess: "Show less",
+    seeStats: "See stats",
+    hideStats: "Hide",
     showAllCount: "Show all ({n})",
     statsTitle: "Live stats",
     marketsTitle: "Markets",
