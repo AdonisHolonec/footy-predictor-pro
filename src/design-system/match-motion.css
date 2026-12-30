@@ -1,7 +1,8 @@
 /**
  * Motion of the match visuals. Each one shows a fact: which side gains ground,
- * how the ten matches split, that the score has just changed. Plays once, never
- * loops, and every time value derives from a token that reduced motion sets to 0.
+ * how the ten matches split, that the score has just changed. Plays once and never
+ * loops, except .fp-live-pulse, whose fact is "this is still going on". Every time
+ * value derives from a token that reduced motion sets to 0.
  */
 .fp-zone {
   flex: var(--share) 1 0;
@@ -39,6 +40,34 @@
 
 .fp-bump {
   animation: fp-bump var(--fp-dur-scene) var(--fp-ease-out);
+}
+
+/*
+ * A ring that keeps leaving what is live: the point the match has reached, the count so far.
+ * Only transform and opacity move, so a list full of live matches stays smooth.
+ */
+.fp-live-pulse {
+  position: relative;
+}
+
+.fp-live-pulse::after {
+  --pulse-x: 1.12;
+  --pulse-y: 1.45;
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--fp-live);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  animation: fp-live-pulse var(--fp-dur-pulse) var(--fp-ease-out) infinite;
+}
+
+/* A small dot sends out a full disc, seen further. */
+.fp-live-pulse[data-pulse="dot"]::after {
+  background: var(--fp-live);
+  --pulse-x: 3.6;
+  --pulse-y: 3.6;
 }
 
 /* A card whose time is up closes the gap it leaves instead of vanishing under a finger. */
@@ -104,6 +133,11 @@
 
 @keyframes fp-wave-in {
   from { clip-path: inset(-10% 100% -10% 0); }
+}
+
+@keyframes fp-live-pulse {
+  from { opacity: 0.75; transform: scale(1); }
+  70%, to { opacity: 0; transform: scale(var(--pulse-x), var(--pulse-y)); }
 }
 
 @keyframes fp-bump {

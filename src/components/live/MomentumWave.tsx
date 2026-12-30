@@ -68,9 +68,11 @@ export default function MomentumWave({ match, readings }: { match: PredictionRow
             <span
               aria-hidden
               data-slot="wave-now"
-              className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--fp-live)] ring-2 ring-[var(--fp-bg-card)]"
+              className="absolute -translate-x-1/2 -translate-y-1/2"
               style={{ left: at(now.minute), top: `${y(now.value)}%` }}
-            />
+            >
+              <span data-pulse="dot" className="fp-live-pulse block h-3 w-3 rounded-full bg-[var(--fp-live)] ring-2 ring-[var(--fp-bg-card)]" />
+            </span>
           )}
         </div>
         {goals.map((goal, i) => (
