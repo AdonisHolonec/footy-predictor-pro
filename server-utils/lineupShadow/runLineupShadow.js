@@ -9,6 +9,7 @@
  * Rules: docs/audits/CH-015-lineup-refresh-shadow-preregistration.md
  */
 
+import { fixtureIdBatches } from "../fixtureIdBatches.js";
 import { consensusMatchWinnerOdds } from "../marketOdds.js";
 import { logInfo, logWarn } from "../observability/logger.js";
 import { passesMinDisplayOdds } from "../predictionDisplayGate.js";
@@ -26,7 +27,6 @@ const WINDOW_MIN = 45;
 const TOO_LATE_MIN = 3;
 /** From here on, a fixture the batch shows without lineups is asked for directly. */
 const SINGLE_LOOKUP_MIN = 30;
-const IDS_PER_CALL = 20;
 /** Worst case for one fixture when its cached team inputs have all expired. */
 const CALLS_PER_FIXTURE = 10;
 /** Leaves room to finish inside the function's 300 s limit. */
@@ -126,8 +126,7 @@ async function loadDue(supabase, now) {
 /** One batched read, in chunks; a failed chunk is reported as missing, not empty. */
 async function fetchByIds(getWithCache, endpoint, ids) {
   const out = [];
-  for (let i = 0; i < ids.length; i += IDS_PER_CALL) {
-    const chunk = ids.slice(i, i + IDS_PER_CALL);
+  for (const chunk of fixtureIdBatches(ids)) {
     const rows = rowsOf(await getWithCache(endpoint, { ids: chunk.join("-") }, 60, { fresh: true }));
     out.push({ ids: new Set(chunk), rows });
   }

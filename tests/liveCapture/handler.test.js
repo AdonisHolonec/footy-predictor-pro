@@ -261,6 +261,14 @@ test("6. statistics refused by the budget circuit: the widget hides momentum as 
   );
 });
 
+test("6b. a list longer than the provider accepts is cut to its limit, never refused whole", async () => {
+  scenario(651, 652, 653);
+  const ids = Array.from({ length: 27 }, (_, i) => 651 + i);
+  const { res, calls } = await livePoll(ids, { enabled: false });
+  assert.equal(res.statusCode, 200);
+  assert.equal(calls[0], `/fixtures?${JSON.stringify({ ids: ids.slice(0, 20).join("-") })}`);
+});
+
 // ------------------------------------------------------------------ wiring that must not drift
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
