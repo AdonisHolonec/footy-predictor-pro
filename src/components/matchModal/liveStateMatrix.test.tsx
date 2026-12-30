@@ -63,17 +63,10 @@ function mount(r: PredictionRow) {
       <MatchModal match={r} logoColors={{}} onClose={() => {}} hashColor={() => "rgb(120,120,120)"} />
     </LocaleProvider>
   );
-  // UX-D: Momentum, events and stats sit behind the Live layer's disclosures;
-  // open whichever exist so the slots can be observed (their presence is the
-  // assertion, never the disclosure itself).
-  for (const key of ["momentum"]) {
-    const btn = screen.queryAllByRole("button", { name: either("card", key) })[0];
-    if (btn) fireEvent.click(btn);
-  }
-  for (const key of ["eventsTitle", "statsTitle"]) {
-    const btn = screen.queryAllByRole("button", { name: either("detail", key) })[0];
-    if (btn) fireEvent.click(btn);
-  }
+  // Momentum, events and stats sit in one live card; open it so the parts can be
+  // observed (their presence is the assertion, never the disclosure itself).
+  const btn = document.querySelector('[data-layer="live"] button[aria-expanded]');
+  if (btn) fireEvent.click(btn);
 }
 
 const q = (sel: string) => document.querySelector(sel);

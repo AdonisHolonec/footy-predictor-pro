@@ -13,6 +13,7 @@ import { pickActual } from "../../utils/pickActual";
 import PickCount from "../match/PickCount";
 import MarketFamilyIcon from "../icons/MarketFamilyIcon";
 import { chancesSpoken, readChances } from "../../utils/matchChances";
+import LiveStrip from "../live/LiveStrip";
 import ChangeBump from "../match/ChangeBump";
 import MatchTeams from "../match/MatchTeams";
 import { useSeen } from "../match/useSeen";
@@ -22,7 +23,9 @@ import { useSeen } from "../match/useSeen";
  *
  * LIST = scan + selection. The first line answers "who has the better chance"
  * without reading: shirts, names, the split bar. The second line holds our pick
- * with its confidence and price, and the time at its right edge. Everything else lives in Match Detail.
+ * with its confidence and price, and the time at its right edge. In play the card has a third part,
+ * a strip with the last event that opens events, statistics and momentum in place (LiveStrip).
+ * Everything else lives in Match Detail.
  *
  * ONE structure for pre-match, live and settled; only the data changes. In play
  * there is no bar: those were the chances before kickoff. From `lg` the two
@@ -175,7 +178,7 @@ export default function MatchListRow({
     <li
       ref={ref}
       data-seen={seen}
-      className="fp-scene flex items-stretch gap-1 border-b border-[var(--fp-border)] last:border-b-0"
+      className="fp-scene flex flex-wrap items-stretch gap-x-1 border-b border-[var(--fp-border)] last:border-b-0"
       data-match-row={live ? "live" : finished ? "final" : "upcoming"}
     >
       <button
@@ -298,6 +301,11 @@ export default function MatchListRow({
             ★
           </span>
         </button>
+      )}
+      {live && (
+        <div className="min-w-0 basis-full">
+          <LiveStrip match={row} inRow />
+        </div>
       )}
     </li>
   );

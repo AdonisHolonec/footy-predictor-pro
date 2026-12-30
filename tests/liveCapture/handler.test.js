@@ -27,6 +27,8 @@ const ctl = { scores: null, stats: () => null, events: () => null, delayMs: 0, s
 const narration = { delayMs: 0, finishedAt: [] };
 const sleep = (ms) => (ms ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve());
 let fakeKv = createFakeKv();
+const hashReads = [];
+let storedHashes = (key) => Object.fromEntries(fakeKv.hashes.get(key) ?? []);
 
 mock.module("@vercel/kv", {
   namedExports: {
@@ -59,7 +61,7 @@ mock.module("../../server-utils/fetcher.js", {
     getLocalCacheStats: () => ({}),
     recordObservation: async () => null,
     // A stable proxy, so each test can swap the store underneath it.
-    kv: { pipeline: () => fakeKv.pipeline() }
+    kv: { pipeline: () => fakeKv.pipeline(), hgetall: async (key) => (hashReads.push(key), storedHashes(key)) }
   }
 });
 mock.module("../../server-utils/momentum/narrateMatchState.js", {
@@ -308,6 +310,64 @@ test("6d. one-sided or empty statistics in the row are asked for separately", as
     assert.equal(calls.length, 3);
     assert.ok(res.body.fixtures[0].momentum);
   }
+});
+
+const askHistory = async (query, headers = { "x-cron-secret": "test-cron-secret" }) => {
+  const res = mockRes();
+  await handler({ method: "GET", query: { view: "live-history", ...query }, headers }, res);
+  return res;
+};
+
+test("11. live history: what polls recorded comes back as readings, for one read and no provider call", async () => {
+  for (const [elapsed, home] of [[31, 0], [34, 1], [37, 1]]) {
+    scenario(1201, 1202, 1203);
+    ctl.scores.data.response[0] = providerFixture(1201, { elapsed, home });
+    await livePoll([1201, 1202, 1203], { enabled: true });
+  }
+  providerCalls.length = 0;
+  hashReads.length = 0;
+  const res = await askHistory({ id: "1201" });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.points.map((p) => p.minute), [31, 34, 37]);
+  assert.deepEqual([res.body.points[0].raw.home.shotsTotal, res.body.points[0].raw.away.shotsTotal, res.body.points[0].raw.home.possession], [5, 3, 58]);
+  assert.deepEqual(hashReads, ["footy_live_capture:v1:fx:1201"]);
+  assert.equal(providerCalls.length, 0);
+});
+
+test("12. live history: nothing recorded, a broken store and a bad id each have a quiet answer", async () => {
+  assert.deepEqual((await askHistory({ id: "999" })).body, { ok: true, points: [] });
+  assert.equal((await askHistory({ id: "x" })).statusCode, 400);
+  const healthy = storedHashes;
+  storedHashes = () => {
+    throw new Error("kv down");
+  };
+  assert.deepEqual((await askHistory({ id: "1201" })).body, { ok: true, points: [] });
+  storedHashes = healthy;
+});
+
+test("13. substitutions, reasons and the extra statistics reach the client", async () => {
+  scenario(1301, 1302, 1303);
+  const row = ctl.scores.data.response[0];
+  row.statistics = statsOk().data.response.map((block) => ({ ...block, statistics: [...block.statistics, { type: "Fouls", value: 9 }, { type: "expected_goals", value: "1.24" }] }));
+  row.lineups = [{ startXI: [{ player: { id: 1, name: "H. One" } }, { player: { id: 2, name: "H. Two" } }] }];
+  const sub = (elapsed, player, assist) => ({ time: { elapsed }, team: { id: HOME }, player, assist, type: "subst", detail: "Substitution 1" });
+  row.events = [
+    { time: { elapsed: 20 }, team: { id: AWAY }, player: { id: 9, name: "A. Nine" }, assist: {}, type: "Card", detail: "Yellow Card", comments: "Foul" },
+    { time: { elapsed: 40 }, team: { id: HOME }, player: { id: 1, name: "H. One" }, assist: {}, type: "Var", detail: "Goal cancelled", comments: null },
+    // The two names come in either order: the one on the pitch is the one leaving.
+    sub(60, { id: 1, name: "H. One" }, { id: 11, name: "H. Eleven" }),
+    sub(70, { id: 12, name: "H. Twelve" }, { id: 11, name: "H. Eleven" }),
+    sub(75, { id: 30, name: "X" }, { id: 31, name: "Y" })
+  ];
+  const { res } = await livePoll([1301], { enabled: false });
+  const [fx] = res.body.fixtures;
+  const [card, decision, first, second, unknown] = fx.liveEvents;
+  assert.equal(card.reason, "Foul");
+  assert.equal(decision.detail, "Goal cancelled");
+  assert.deepEqual([first.playerIn, first.playerOut], ["H. Eleven", "H. One"]);
+  assert.deepEqual([second.playerIn, second.playerOut], ["H. Twelve", "H. Eleven"]);
+  assert.equal("playerIn" in unknown, false, "never guessed");
+  assert.deepEqual([fx.momentum.raw.home.fouls, fx.momentum.raw.home.expectedGoals, fx.momentum.raw.home.offsides], [9, 1.24, null]);
 });
 
 // ------------------------------------------------------------------ wiring that must not drift

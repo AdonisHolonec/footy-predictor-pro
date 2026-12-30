@@ -338,8 +338,6 @@ export default function MatchModal({
               match={match}
               tr={tr}
               hasLiveScore={hasLiveScore}
-              recommendedPick={recommendedLabel.label}
-              confidenceLabel={hasExactConfidence ? `${confPct}%` : confidenceCategory || tr("match.locked")}
             />
           )}
 
@@ -488,9 +486,8 @@ export default function MatchModal({
                 homeColor={homeColor} awayColor={awayColor}
                 hasLiveScore={hasLiveScore} hasExactConfidence={hasExactConfidence}
                 isFreeLike={isFreeLike} isPremiumLike={isPremiumLike}
-                confPct={confPct} confidenceCategory={confidenceCategory}
+                confPct={confPct}
                 dq={dq} edgeScore={edgeScore}
-                recommendedLabel={recommendedLabel}
                 showStandingsBlock={showStandingsBlock} standingsRows={standingsRows}
                 onUpgradeRequired={onUpgradeRequired}
                 hideLiveStrip
@@ -542,9 +539,8 @@ export default function MatchModal({
                 homeColor={homeColor} awayColor={awayColor}
                 hasLiveScore={hasLiveScore} hasExactConfidence={hasExactConfidence}
                 isFreeLike={isFreeLike} isPremiumLike={isPremiumLike}
-                confPct={confPct} confidenceCategory={confidenceCategory}
+                confPct={confPct}
                 dq={dq} edgeScore={edgeScore}
-                recommendedLabel={recommendedLabel}
                 showStandingsBlock={showStandingsBlock} standingsRows={standingsRows}
                 onUpgradeRequired={onUpgradeRequired}
                 hideLiveStrip

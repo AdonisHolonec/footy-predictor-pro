@@ -60,7 +60,7 @@ export function useNavigateAndReveal<View>(
       offset and let the sticky header cover what we just revealed.
 
       Reduced motion reuses the matchMedia check the rest of the app already
-      makes (MatchMomentumTimeline, Login) rather than introducing a second
+      makes (Login) rather than introducing a second
       motion system.
     */
     const reduce =

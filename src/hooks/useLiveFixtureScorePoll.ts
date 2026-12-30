@@ -38,30 +38,22 @@ export const MAX_MOMENTUM_HISTORY_POINTS = 160;
 /**
  * Append one observed momentum reading to the row's sample history. Pure: returns a new
  * array. A reading is recorded only when its minute is known and differs from the last
- * recorded one (the poll fires more often than the clock advances), and only when both
- * momentum numbers are finite, so no NaN/Infinity ever reaches the chart geometry.
+ * recorded one (the poll fires more often than the clock advances), and only when it
+ * carries the statistics the wave is drawn from.
  */
 export function appendMomentumHistory(
   previous: MomentumHistoryPoint[] | undefined,
   minute: number | null | undefined,
-  momentum: Pick<Momentum, "homeMomentum" | "awayMomentum" | "raw">
+  momentum: Pick<Momentum, "raw">
 ): MomentumHistoryPoint[] {
   const base = Array.isArray(previous) ? previous : [];
   if (minute == null || !Number.isFinite(minute)) return base;
-  if (!Number.isFinite(momentum.homeMomentum) || !Number.isFinite(momentum.awayMomentum)) return base;
+  if (!momentum.raw) return base;
   const last = base[base.length - 1];
   if (last && last.minute === minute) return base;
   // The raw snapshot rides along: consecutive snapshots differ by exactly the action of
   // the interval between them, which is the only per-interval signal upstream affords.
-  const next = [
-    ...base,
-    {
-      minute,
-      homeMomentum: momentum.homeMomentum,
-      awayMomentum: momentum.awayMomentum,
-      ...(momentum.raw ? { raw: momentum.raw } : {})
-    }
-  ];
+  const next = [...base, { minute, raw: momentum.raw }];
   return next.length > MAX_MOMENTUM_HISTORY_POINTS ? next.slice(next.length - MAX_MOMENTUM_HISTORY_POINTS) : next;
 }
 

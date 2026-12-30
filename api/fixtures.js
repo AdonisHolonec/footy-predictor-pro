@@ -19,7 +19,8 @@ import {
   getApiUsage,
   getApiUsageHistory,
   getDailyCacheStats,
-  getLocalCacheStats
+  getLocalCacheStats,
+  kv
 } from "../server-utils/fetcher.js";
 import { attachRequestMonitor } from "../server-utils/observability/requestMonitor.js";
 import { narrateMatchState } from "../server-utils/momentum/narrateMatchState.js";
@@ -48,6 +49,8 @@ import {
 import { buildMomentumEngine } from "../server-utils/momentum/MomentumEngine.js";
 import { withObservationScope } from "../server-utils/observability/metricsStore.js";
 import { captureLivePoll, noteLivePollDenied } from "../server-utils/liveCapture/liveCaptureStore.js";
+import { readLiveHistory } from "../server-utils/liveCapture/liveCaptureHistory.js";
+import { substitutionReader } from "../server-utils/liveSubstitutions.js";
 
 async function requireUserOrCron(req, res) {
   if (isAuthorizedCronOrInternalRequest(req)) return { ok: true, cron: true };
@@ -385,6 +388,18 @@ function extractMomentumTeamStats(statistics) {
   };
 }
 
+/** Shown beside the ones above, never scored: the engine's inputs stay the six it was built on. */
+function extractShownTeamStats(statistics) {
+  return {
+    shotsInsideBox: readMomentumStat(statistics, ["Shots insidebox"]),
+    fouls: readMomentumStat(statistics, ["Fouls"]),
+    offsides: readMomentumStat(statistics, ["Offsides"]),
+    saves: readMomentumStat(statistics, ["Goalkeeper Saves"]),
+    passAccuracy: readMomentumStat(statistics, ["Passes %"]),
+    expectedGoals: readMomentumStat(statistics, ["expected_goals"])
+  };
+}
+
 /**
  * What the Live Predictor Lab capture layer needs from a getWithCache result: where it
  * came from and the raw `response`. Capture reads the RAW payload on purpose — the
@@ -447,7 +462,7 @@ function buildMomentumFromStats(statsReq, homeTeamId, awayTeamId) {
     for (const block of resp) {
       const tid = Number(block?.team?.id);
       if (!Number.isFinite(tid)) continue;
-      byTeamId.set(tid, extractMomentumTeamStats(block?.statistics));
+      byTeamId.set(tid, block?.statistics);
     }
 
     let home =
@@ -460,15 +475,22 @@ function buildMomentumFromStats(statsReq, homeTeamId, awayTeamId) {
         : null;
 
     // Fallback: API usually returns [home, away], but order is not contractually guaranteed.
-    if (!home) home = extractMomentumTeamStats(resp[0]?.statistics);
-    if (!away) away = extractMomentumTeamStats(resp[1]?.statistics);
+    if (!home) home = resp[0]?.statistics;
+    if (!away) away = resp[1]?.statistics;
 
-    const engine = buildMomentumEngine({ home, away });
+    const inputs = { home: extractMomentumTeamStats(home), away: extractMomentumTeamStats(away) };
+    const engine = buildMomentumEngine(inputs);
     if (!engine) return null;
     // Raw per-team stats were already fetched/computed above for the engine — surface
     // them too so the client can render possession/shots/corners/cards, not just the
     // composite momentum %. Additive only: engine output/shape is unchanged.
-    return { ...engine, raw: { home, away } };
+    return {
+      ...engine,
+      raw: {
+        home: { ...inputs.home, ...extractShownTeamStats(home) },
+        away: { ...inputs.away, ...extractShownTeamStats(away) }
+      }
+    };
   } catch {
     return null;
   }
@@ -503,8 +525,9 @@ function mapLiveEventKind(type, detail) {
 }
 
 /** Only events attributable to a known side (home/away by team.id) are kept — never guessed. */
-function extractLiveEvents(events, homeTeamId, awayTeamId) {
+function extractLiveEvents(events, homeTeamId, awayTeamId, lineups) {
   if (!Array.isArray(events) || (!homeTeamId && !awayTeamId)) return [];
+  const readSubstitution = substitutionReader(lineups);
   const out = [];
   for (const ev of events) {
     const kind = mapLiveEventKind(ev?.type, ev?.detail);
@@ -521,7 +544,10 @@ function extractLiveEvents(events, homeTeamId, awayTeamId) {
       team,
       type: kind,
       player: ev?.player?.name || null,
-      assist: ev?.assist?.name || null
+      assist: ev?.assist?.name || null,
+      ...(kind === "substitution" ? readSubstitution(ev) : {}),
+      ...(kind === "var" && ev?.detail ? { detail: String(ev.detail) } : {}),
+      ...(ev?.comments ? { reason: String(ev.comments) } : {})
     });
   }
   return out.slice(0, 60);
@@ -531,11 +557,11 @@ function extractLiveEvents(events, homeTeamId, awayTeamId) {
  * Live events only make sense for matches currently in play — never fetched for NS/FT rows.
  * Returns the widget's event list exactly as before, plus the request result for capture.
  */
-async function fetchLiveEventsForFixture(fixtureId, homeTeamId, awayTeamId, inRow = null) {
+async function fetchLiveEventsForFixture(fixtureId, homeTeamId, awayTeamId, inRow = null, lineups = null) {
   try {
     const evReq = inRow ?? await getWithCache("/fixtures/events", { fixture: fixtureId }, LIVE_EVENTS_CACHE_TTL_SEC);
     return {
-      liveEvents: evReq.ok ? extractLiveEvents(evReq.data?.response, homeTeamId, awayTeamId) : [],
+      liveEvents: evReq.ok ? extractLiveEvents(evReq.data?.response, homeTeamId, awayTeamId, lineups) : [],
       eventsResult: captureResultOf(evReq)
     };
   } catch {
@@ -588,7 +614,7 @@ async function handleLive(req, res) {
         }
       ])
     );
-    const detailsById = new Map(rows.map((fx) => [fx?.fixture?.id, detailsInRow(fx, r.fromCache)]));
+    const detailsById = new Map(rows.map((fx) => [fx?.fixture?.id, { ...detailsInRow(fx, r.fromCache), lineups: fx?.lineups }]));
     const captureRows = [];
     const baseFixtures = rows.map((fx) => {
       const firstHalfGoals = parseHalftimeGoals(fx);
@@ -654,7 +680,7 @@ async function handleLive(req, res) {
         const inRow = detailsById.get(f.id);
         const [{ momentum, statsResult }, { liveEvents, eventsResult }] = await Promise.all([
           fetchMomentumForFixture(f.id, homeTeamId, awayTeamId, inRow?.stats),
-          fetchLiveEventsForFixture(f.id, homeTeamId, awayTeamId, inRow?.events)
+          fetchLiveEventsForFixture(f.id, homeTeamId, awayTeamId, inRow?.events, inRow?.lineups)
         ]);
         captureRows.push({ ...captureRow, statsResult, eventsResult });
         // Narration needs momentum to describe — skip cleanly when momentum itself is unavailable.
@@ -687,6 +713,23 @@ async function handleLive(req, res) {
     });
   } catch (e) {
     return res.status(500).json({ ok: false, error: e?.message || "Eroare internă." });
+  }
+}
+
+// -------------------- Live history handler --------------------
+
+/** GET /api/fixtures?view=live-history&id=123 → the readings already recorded for one match. */
+async function handleLiveHistory(req, res) {
+  if (req.method !== "GET") return res.status(405).json({ ok: false, error: "Metodă nepermisă." });
+  const gate = await requireUserOrCron(req, res);
+  if (!gate.ok) return;
+  const id = Number(req.query.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ ok: false, error: "Meci invalid." });
+  try {
+    return res.status(200).json({ ok: true, points: await readLiveHistory(kv, id) });
+  } catch {
+    // The card still draws what this person's own readings bring in.
+    return res.status(200).json({ ok: true, points: [] });
   }
 }
 
@@ -870,6 +913,7 @@ async function handlerImpl(req, res) {
   attachRequestMonitor(req, res, { route: "fixtures" });
   const view = String(req.query.view || "").toLowerCase();
   if (view === "live") return handleLive(req, res);
+  if (view === "live-history") return handleLiveHistory(req, res);
   if (view === "xg") return handleXg(req, res);
   if (view === "leagues") return handleLeagues(req, res);
   return handleDay(req, res);

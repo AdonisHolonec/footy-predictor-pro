@@ -241,8 +241,8 @@ describe("UX-C · Live layer", () => {
     const order = layers();
     expect(order.indexOf("live")).toBe(1);
     expect(screen.queryAllByTestId("momentum-root")).toHaveLength(0);
-    // UX-D: Momentum, events and stats are separate disclosures; Momentum is the one holding the timeline.
-    const details = disclosure("card", "momentum");
+    // One live card holds momentum, events and statistics.
+    const details = disclosure("detail", "liveTitle");
     expect(details.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(details);
     expect(layer("live")!.querySelector("[data-testid='momentum-root']")).toBeTruthy();
