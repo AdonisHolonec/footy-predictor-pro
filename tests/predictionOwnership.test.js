@@ -113,6 +113,55 @@ test("ownership: multi-device logins link per user, never across users", async (
   assert.deepEqual(currentClient.calls[1].rows, [{ user_id: OTHER_USER_ID, fixture_id: 101 }]);
 });
 
+/** The database as it behaves: one unsaved match refuses the whole list. */
+function makeStrictClient(savedIds, { knownUser = true } = {}) {
+  const linked = [];
+  let writes = 0;
+  return {
+    linked,
+    writes: () => writes,
+    from(table) {
+      return {
+        upsert(rows) {
+          writes += 1;
+          if (!knownUser || rows.some((row) => !savedIds.includes(row.fixture_id))) {
+            return Promise.resolve({ error: { code: "23503", message: "violates foreign key constraint" } });
+          }
+          linked.push(...rows.map((row) => row.fixture_id));
+          return Promise.resolve({ error: null });
+        },
+        select: () => ({
+          in: (_column, ids) => {
+            assert.equal(table, "predictions_history");
+            return Promise.resolve({ data: ids.filter((id) => savedIds.includes(id)).map((id) => ({ fixture_id: id })), error: null });
+          }
+        })
+      };
+    }
+  };
+}
+
+test("ownership: a match that was never saved does not cost the user the others", async () => {
+  currentClient = makeStrictClient([101, 103]);
+  const result = await linkUserPredictionFixtures(USER_ID, [101, 102, 103]);
+  assert.deepEqual(result, { ok: true, linked: 2 });
+  assert.deepEqual(currentClient.linked, [101, 103]);
+});
+
+test("ownership: when no match was saved there is nothing to link, and that is not a failure", async () => {
+  currentClient = makeStrictClient([]);
+  assert.deepEqual(await linkUserPredictionFixtures(USER_ID, [101, 102]), { ok: true, linked: 0, reason: "not_saved" });
+  assert.equal(currentClient.writes(), 1);
+});
+
+test("ownership: a refusal that is not about the matches is still reported", async () => {
+  currentClient = makeStrictClient([101], { knownUser: false });
+  const result = await linkUserPredictionFixtures(USER_ID, [101]);
+  assert.equal(result.ok, false);
+  assert.match(result.error, /foreign key/);
+  assert.equal(currentClient.writes(), 1, "no retry");
+});
+
 test("ownership: a failed write never throws, so the prediction response still goes out", async () => {
   currentClient = makeClient({ error: { message: "insert or update violates foreign key constraint" } });
   const result = await linkUserPredictionFixtures(USER_ID, [101]);

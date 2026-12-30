@@ -36,6 +36,33 @@ import { attemptQualificationForUser } from "./referralRewards.js";
 import { getSupabaseAdmin } from "./supabaseAdmin.js";
 
 const OWNERSHIP_TABLE = "user_prediction_fixtures";
+/** Postgres: a row points at something that is not there. */
+const FOREIGN_KEY_VIOLATION = "23503";
+
+const writeLinks = (supabase, userId, fixtureIds) =>
+  supabase.from(OWNERSHIP_TABLE).upsert(
+    fixtureIds.map((fixtureId) => ({ user_id: userId, fixture_id: fixtureId })),
+    { onConflict: "user_id,fixture_id", ignoreDuplicates: true }
+  );
+
+/**
+ * A match that had already started when it was asked for is shown but never saved, so there is
+ * nothing to link it to, and one such match makes the database refuse the whole list. Then only
+ * the saved ones are linked. Read on refusal alone: an ordinary run costs one write, as before.
+ */
+async function linkFixtures(supabase, userId, fixtureIds) {
+  const { error } = await writeLinks(supabase, userId, fixtureIds);
+  if (error?.code !== FOREIGN_KEY_VIOLATION) return { error, linked: fixtureIds.length };
+
+  const found = await supabase.from("predictions_history").select("fixture_id").in("fixture_id", fixtureIds);
+  if (found.error) return { error: found.error };
+  const saved = new Set((found.data ?? []).map((row) => Number(row.fixture_id)));
+  const linkable = fixtureIds.filter((id) => saved.has(id));
+  // Every match is there, so it is the user that is not: nothing to retry.
+  if (linkable.length === fixtureIds.length) return { error };
+  if (linkable.length === 0) return { error: null, linked: 0 };
+  return { error: (await writeLinks(supabase, userId, linkable)).error, linked: linkable.length };
+}
 
 /**
  * Idempotent ownership upsert. Safe to call repeatedly for the same
@@ -61,15 +88,12 @@ export async function linkUserPredictionFixtures(userId, fixtureIds) {
   const supabase = getSupabaseAdmin();
   if (!supabase) return { ok: false, linked: 0, error: "supabase_unavailable" };
 
-  const rows = uniqueIds.map((fixtureId) => ({ user_id: userId, fixture_id: fixtureId }));
-  const { error } = await supabase.from(OWNERSHIP_TABLE).upsert(rows, {
-    onConflict: "user_id,fixture_id",
-    ignoreDuplicates: true
-  });
+  const { error, linked } = await linkFixtures(supabase, userId, uniqueIds);
   if (error) {
     console.error("[user_prediction_fixtures]", error?.message || error);
     return { ok: false, linked: 0, error: error?.message || String(error) };
   }
+  if (linked === 0) return { ok: true, linked: 0, reason: "not_saved" };
 
   /*
     Post-persistence referral qualification (PR3c). Only reached once ownership is
@@ -94,7 +118,7 @@ export async function linkUserPredictionFixtures(userId, fixtureIds) {
     console.error("[referral] hook_escaped_contract", referralError?.message || referralError);
   }
 
-  return { ok: true, linked: rows.length };
+  return { ok: true, linked };
 }
 
 export default { linkUserPredictionFixtures };
