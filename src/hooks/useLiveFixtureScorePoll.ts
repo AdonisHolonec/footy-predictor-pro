@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from "react";
 import type { MatchLiveEvent, MomentumHistoryPoint, MomentumRawStats, PredictionRow } from "../types";
 import { isFixtureInPlay, isTerminalOrAbandonedStatus } from "../utils/appUtils";
+import { fixtureIdBatches } from "../../server-utils/fixtureIdBatches.js";
 import { fetchWithAuth } from "../utils/apiAuth";
 import { useLocale } from "../context/LocaleContext";
 
@@ -144,11 +145,18 @@ export function useLiveFixtureScorePoll(preds: PredictionRow[], setPreds: SetPre
   useEffect(() => {
     if (!enabled || !liveIdsKey) return;
 
+    // Each group is merged as it arrives: one that fails leaves the others up to date.
+    const batches = fixtureIdBatches(liveIdsKey.split(",")).map((ids) => ids.join(","));
+
     const fetchAndMerge = async () => {
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      await Promise.all(batches.map(fetchAndMergeBatch));
+    };
+
+    const fetchAndMergeBatch = async (ids: string) => {
       try {
         const res = await fetchWithAuth(
-          `/api/fixtures?view=live&ids=${encodeURIComponent(liveIdsKey)}&locale=${encodeURIComponent(locale)}`
+          `/api/fixtures?view=live&ids=${encodeURIComponent(ids)}&locale=${encodeURIComponent(locale)}`
         );
         const json = (await res.json()) as {
           ok?: boolean;

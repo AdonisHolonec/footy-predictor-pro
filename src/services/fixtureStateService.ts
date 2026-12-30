@@ -1,3 +1,4 @@
+import { fixtureIdBatches } from "../../server-utils/fixtureIdBatches.js";
 import { fetchWithAuth } from "../utils/apiAuth";
 
 /**
@@ -22,9 +23,6 @@ import { fetchWithAuth } from "../utils/apiAuth";
  * caches upstream (45-180 s), so a reopened panel costs a cache hit, not a fetch
  * for every leg.
  */
-
-/** Upstream `/fixtures` cap. A Global ticket holds at most 8 legs, so chunking is defence, not routine. */
-export const FIXTURE_STATE_BATCH_LIMIT = 40;
 
 export type FixtureState = {
   id: number;
@@ -74,12 +72,6 @@ export function normalizeFixtureIds(ids: readonly unknown[]): number[] {
   return out;
 }
 
-function chunk<T>(items: readonly T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
-  return out;
-}
-
 /**
  * Fetch fixture state for a set of ids.
  *
@@ -97,7 +89,7 @@ export async function fetchFixtureStates(ids: readonly unknown[]): Promise<Map<n
   const out = new Map<number, FixtureState>();
   if (!unique.length) return out;
 
-  for (const batch of chunk(unique, FIXTURE_STATE_BATCH_LIMIT)) {
+  for (const batch of fixtureIdBatches(unique)) {
     const res = await fetchWithAuth(`/api/fixtures?view=live&ids=${encodeURIComponent(batch.join(","))}`);
     if (!res.ok) continue;
     let body: LiveFixturePayload;

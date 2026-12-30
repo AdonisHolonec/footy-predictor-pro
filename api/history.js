@@ -5,6 +5,7 @@ import { USER_TIERS, maskPredictionForTier } from "../server-utils/accessTier.js
 import { loadEntitlement } from "../server-utils/entitlement.js";
 import { isWarmPredictQuotaExempt } from "../server-utils/userDailyWarmPredictUsage.js";
 import { calendarDateKeyEuropeBucharest } from "../server-utils/fixtureCalendarDateKey.js";
+import { fixtureIdBatches } from "../server-utils/fixtureIdBatches.js";
 import { isAuthorizedCronOrInternalRequest } from "../server-utils/cronRequestAuth.js";
 import { getWithCache, kv } from "../server-utils/fetcher.js";
 import { isProviderRateLimited } from "../server-utils/upstreamGate.js";
@@ -981,7 +982,6 @@ export async function handleHistorySync(req, res, timing = null) {
     const dayLeagueTtl = Math.max(60, Math.min(Number(process.env.HISTORY_SYNC_DAY_LEAGUE_TTL_SEC || 300), 7200));
     // Longer TTL for ids= chunks — same FT rows are polled often by client + cron.
     const idsTtl = Math.max(60, Math.min(Number(process.env.HISTORY_SYNC_IDS_TTL_SEC || 300), 1800));
-    const IDS_CHUNK = 20;
     const allPendingIds = [
       ...new Set(
         candidates.map((row) => Number(row.fixture_id)).filter((id) => Number.isFinite(id) && id > 0)
@@ -991,7 +991,7 @@ export async function handleHistorySync(req, res, timing = null) {
     const fixtureById = new Map();
     // Prefer batched /fixtures?ids= when cheaper than date×league fan-out
     // (typical: few pending fixtures across many leagues → ids wins).
-    const idsOnlyCalls = Math.ceil(allPendingIds.length / IDS_CHUNK);
+    const idsOnlyCalls = fixtureIdBatches(allPendingIds).length;
     const preferIdsFirst =
       String(process.env.HISTORY_SYNC_PREFER_IDS || "1") !== "0" &&
       (idsOnlyCalls <= groupMap.size || allPendingIds.length <= 80);
@@ -1006,8 +1006,7 @@ export async function handleHistorySync(req, res, timing = null) {
     // not see at all — the single largest blind spot in the old event.
     await phase("providerFixtureMs", "provider_fixtures", async () => {
     if (preferIdsFirst) {
-      for (let i = 0; i < allPendingIds.length; i += IDS_CHUNK) {
-        const chunk = allPendingIds.slice(i, i + IDS_CHUNK);
+      for (const chunk of fixtureIdBatches(allPendingIds)) {
         const resp = await getWithCache("/fixtures", { ids: chunk.join("-") }, idsTtl);
         idsFetchCalls += 1;
         if (!providerTally.record(resp)) continue;
@@ -1028,8 +1027,7 @@ export async function handleHistorySync(req, res, timing = null) {
         }
       }
       const missingIds = allPendingIds.filter((id) => !fixtureById.has(id));
-      for (let i = 0; i < missingIds.length; i += IDS_CHUNK) {
-        const chunk = missingIds.slice(i, i + IDS_CHUNK);
+      for (const chunk of fixtureIdBatches(missingIds)) {
         const resp = await getWithCache("/fixtures", { ids: chunk.join("-") }, idsTtl);
         idsFetchCalls += 1;
         if (!providerTally.record(resp)) continue;
