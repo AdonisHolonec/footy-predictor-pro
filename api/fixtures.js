@@ -400,15 +400,27 @@ function captureResultOf(req) {
   };
 }
 
+/**
+ * `/fixtures?ids=` answers with each match's statistics and events inside its row, in the same
+ * shape as the two dedicated endpoints. Returned here as if those endpoints had answered, so a
+ * match in play costs no call of its own; null means the row came without statistics (a league
+ * that has none, or too early in the match) and both are asked for separately, as before.
+ */
+function detailsInRow(fx, fromCache) {
+  if (!Array.isArray(fx?.statistics) || fx.statistics.length < 2 || !Array.isArray(fx.events)) return null;
+  const answer = (response) => ({ ok: true, fromCache: fromCache === true, data: { response } });
+  return { stats: answer(fx.statistics), events: answer(fx.events) };
+}
+
 const CAPTURE_RESULT_THREW = Object.freeze({ ok: false, fromCache: false, reason: "exception", response: null });
 
 /**
  * Momentum only makes sense for matches currently in play — never fetched for NS/FT rows.
  * Returns the widget's momentum exactly as before, plus the request result for capture.
  */
-async function fetchMomentumForFixture(fixtureId, homeTeamId = null, awayTeamId = null) {
+async function fetchMomentumForFixture(fixtureId, homeTeamId = null, awayTeamId = null, inRow = null) {
   try {
-    const statsReq = await getWithCache(
+    const statsReq = inRow ?? await getWithCache(
       "/fixtures/statistics",
       { fixture: fixtureId },
       MOMENTUM_STATS_CACHE_TTL_SEC,
@@ -518,9 +530,9 @@ function extractLiveEvents(events, homeTeamId, awayTeamId) {
  * Live events only make sense for matches currently in play — never fetched for NS/FT rows.
  * Returns the widget's event list exactly as before, plus the request result for capture.
  */
-async function fetchLiveEventsForFixture(fixtureId, homeTeamId, awayTeamId) {
+async function fetchLiveEventsForFixture(fixtureId, homeTeamId, awayTeamId, inRow = null) {
   try {
-    const evReq = await getWithCache("/fixtures/events", { fixture: fixtureId }, LIVE_EVENTS_CACHE_TTL_SEC);
+    const evReq = inRow ?? await getWithCache("/fixtures/events", { fixture: fixtureId }, LIVE_EVENTS_CACHE_TTL_SEC);
     return {
       liveEvents: evReq.ok ? extractLiveEvents(evReq.data?.response, homeTeamId, awayTeamId) : [],
       eventsResult: captureResultOf(evReq)
@@ -574,6 +586,7 @@ async function handleLive(req, res) {
         }
       ])
     );
+    const detailsById = new Map(rows.map((fx) => [fx?.fixture?.id, detailsInRow(fx, r.fromCache)]));
     const captureRows = [];
     const baseFixtures = rows.map((fx) => {
       const firstHalfGoals = parseHalftimeGoals(fx);
@@ -617,8 +630,8 @@ async function handleLive(req, res) {
 
     const locale = req.query.locale === "en" ? "en" : "ro";
 
-    // Momentum/events each need a second upstream call — only pay for them on fixtures
-    // actually in play right now, never for NS/FT rows in the batch.
+    // Momentum/events come with the row; when they do not, each needs a second upstream call —
+    // only pay for them on fixtures actually in play right now, never for NS/FT rows in the batch.
     const fixtures = await Promise.all(
       baseFixtures.map(async ({ inPlay, homeTeamId, awayTeamId, homeTeamName, awayTeamName, ...f }) => {
         const captureRow = {
@@ -636,9 +649,10 @@ async function handleLive(req, res) {
           captureRows.push(captureRow);
           return { ...f, momentum: null, liveEvents: [], momentumNarrative: null };
         }
+        const inRow = detailsById.get(f.id);
         const [{ momentum, statsResult }, { liveEvents, eventsResult }] = await Promise.all([
-          fetchMomentumForFixture(f.id, homeTeamId, awayTeamId),
-          fetchLiveEventsForFixture(f.id, homeTeamId, awayTeamId)
+          fetchMomentumForFixture(f.id, homeTeamId, awayTeamId, inRow?.stats),
+          fetchLiveEventsForFixture(f.id, homeTeamId, awayTeamId, inRow?.events)
         ]);
         captureRows.push({ ...captureRow, statsResult, eventsResult });
         // Narration needs momentum to describe — skip cleanly when momentum itself is unavailable.

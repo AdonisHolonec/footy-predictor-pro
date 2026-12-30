@@ -269,13 +269,54 @@ test("6b. a list longer than the provider accepts is cut to its limit, never ref
   assert.equal(calls[0], `/fixtures?${JSON.stringify({ ids: ids.slice(0, 20).join("-") })}`);
 });
 
+/** What the provider really sends for `ids=`: the row carries its own statistics and events. */
+function carryDetails(id) {
+  const row = ctl.scores.data.response.find((fx) => fx.fixture.id === id);
+  row.statistics = statsOk().data.response;
+  row.events = eventsOk().data.response;
+}
+
+test("6c. a row that carries its statistics and events costs one call for the whole poll, with the same answer", async () => {
+  scenario(671, 672, 673);
+  const separate = await livePoll([671, 672, 673], { enabled: true });
+  const stored = fakeKv.hashes.get("footy_live_capture:v1:fx:671");
+
+  fakeKv = createFakeKv();
+  scenario(681, 682, 683);
+  carryDetails(681);
+  const inRow = await livePoll([681, 682, 683], { enabled: true });
+
+  assert.deepEqual(inRow.calls, ['/fixtures?{"ids":"681-682-683"}']);
+  const withoutId = (fixtures) => fixtures.map(({ id: _id, ...rest }) => rest);
+  assert.deepEqual(withoutId(inRow.res.body.fixtures), withoutId(separate.res.body.fixtures), "the client cannot tell the difference");
+  assert.equal(inRow.res.body.fixtures[0].liveEvents.length, 1);
+
+  const snap = fakeKv.hashes.get("footy_live_capture:v1:fx:681").get("M:1:15");
+  const before = stored.get("M:1:15");
+  assert.deepEqual(
+    [snap.statsSource, snap.cornersHome, snap.cornersAway, snap.shotsTotalHome],
+    [before.statsSource, before.cornersHome, before.cornersAway, before.shotsTotalHome],
+    "and neither can the capture"
+  );
+});
+
+test("6d. one-sided or empty statistics in the row are asked for separately", async () => {
+  for (const [id, statistics] of [[691, []], [692, statsOk().data.response.slice(0, 1)]]) {
+    scenario(id, 698, 699);
+    Object.assign(ctl.scores.data.response[0], { statistics, events: [] });
+    const { res, calls } = await livePoll([id], { enabled: false });
+    assert.equal(calls.length, 3);
+    assert.ok(res.body.fixtures[0].momentum);
+  }
+});
+
 // ------------------------------------------------------------------ wiring that must not drift
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const FIXTURES_SOURCE = readFileSync(join(ROOT, "api/fixtures.js"), "utf8");
 const codeOnly = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*/g, "");
 
-test("7. the live handler still makes exactly its three provider calls, and the hook sits after them", () => {
+test("7. the live handler has exactly three places that call the provider, and the hook sits after them", () => {
   const live = codeOnly(
     FIXTURES_SOURCE.slice(
       FIXTURES_SOURCE.indexOf("// -------------------- Live-scores handler"),
