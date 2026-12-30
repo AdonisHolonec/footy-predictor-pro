@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Button from "../../../design-system/Button";
+import { UpdateCard } from "../../news/AppNews";
 import { ADMIN_TABS, type AdminTab } from "./adminNav";
 
 const ICON_PATHS: Record<AdminTab, ReactNode> = {
@@ -81,6 +82,7 @@ export default function AdminLayout({ tab, onTab, onOpenApp, waitingMessages, ch
       </header>
 
       <main className="mx-auto max-w-[var(--fp-container)] px-4 py-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-10">
+        <UpdateCard />
         {children}
       </main>
 

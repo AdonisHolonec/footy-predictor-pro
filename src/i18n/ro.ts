@@ -81,6 +81,15 @@ export const ro: Dict = {
     langEn: "EN",
     switchLang: "Schimbă limba"
   },
+  news: {
+    updateTitle: "E gata o versiune nouă",
+    updateBody: "Se încarcă în câteva secunde, pe aceeași pagină.",
+    update: "Actualizează",
+    updateLater: "Mai târziu",
+    whatsNew: "Ce e nou",
+    gotIt: "Am înțeles",
+    close: "Închide"
+  },
   dash: {
     language: "Limba",
     readPrivacy: "Citește politica de confidențialitate",
