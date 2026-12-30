@@ -54,7 +54,7 @@
     "test:unit": "vitest run src",
     "test:e2e-unit": "vitest run tests/e2e",
     "test:golden": "vitest run tests/pipeline/goldenFixture.test.js",
-    "test:live-capture": "node --test --experimental-test-module-mocks tests/liveCapture/*.test.js tests/fixtureDetailSurvey.test.js",
+    "test:live-capture": "node --test --experimental-test-module-mocks tests/liveCapture/*.test.js tests/fixtureDetailSurvey.test.js tests/matchXg.test.js",
     "test:competition": "node --test --experimental-test-module-mocks tests/competition/*.test.js",
     "test:e2e": "playwright test",
     "test:golden:record": "node scripts/record-golden-fixture.mjs",

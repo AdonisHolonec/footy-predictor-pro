@@ -443,7 +443,6 @@ export const ro: Dict = {
     reasonViolent: "joc violent",
     reasonUnsporting: "comportament nesportiv",
     reasonFoul: "fault",
-    statExpectedGoals: "Goluri așteptate",
     statShotsInsideBox: "Din careu",
     statFouls: "Faulturi",
     statOffsides: "Ofsaiduri",

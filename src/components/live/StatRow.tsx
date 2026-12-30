@@ -3,12 +3,15 @@ export default function StatRow({
   label,
   home,
   away,
-  suffix = ""
+  suffix = "",
+  digits = 0
 }: {
   label: string;
   home: number | null;
   away: number | null;
   suffix?: string;
+  /** Decimals shown; expected goals need two. */
+  digits?: number;
 }) {
   if (home == null && away == null) return null;
   const h = home ?? 0;
@@ -20,7 +23,7 @@ export default function StatRow({
   return (
     <div className="flex items-center gap-2 text-sm">
       <span className="w-10 shrink-0 text-right font-semibold tabular-nums text-[var(--fp-accent)]">
-        {home != null ? `${home}${suffix}` : "—"}
+        {home != null ? `${home.toFixed(digits)}${suffix}` : "—"}
       </span>
       <div className="flex h-2 flex-1 overflow-hidden rounded-full bg-[var(--fp-border)]">
         <div
@@ -38,7 +41,7 @@ export default function StatRow({
         />
       </div>
       <span className="w-10 shrink-0 font-semibold tabular-nums text-[var(--fp-danger)]">
-        {away != null ? `${away}${suffix}` : "—"}
+        {away != null ? `${away.toFixed(digits)}${suffix}` : "—"}
       </span>
     </div>
   );

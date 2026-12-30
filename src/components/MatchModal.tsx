@@ -182,6 +182,12 @@ export default function MatchModal({
   }
 
   const isInPlay = isFixtureInPlay(match.status);
+  // In play the live poll has the newer figure; `xgData` was read once, when the sheet opened.
+  const liveRaw = isInPlay ? match.momentum?.raw : undefined;
+  const liveXg =
+    liveRaw?.home.expectedGoals != null && liveRaw.away.expectedGoals != null
+      ? { homeXG: liveRaw.home.expectedGoals, awayXG: liveRaw.away.expectedGoals }
+      : null;
   // The clock counts too: a late status must not present pre-match chances and odds as current.
   const started = isInPlay || hasFinalScore || hasLiveScore || kickoffDate.getTime() <= Date.now();
   const estimate = readChances(match.probs);
@@ -369,7 +375,7 @@ export default function MatchModal({
 
           {/* 6 · xG: only when there is an estimate. */}
           <div data-layer="xg" className="empty:hidden">
-            <XgCard match={match} tr={tr} xgData={xgData} />
+            <XgCard match={match} tr={tr} xgData={liveXg ?? xgData} />
           </div>
 
           {/* 7 · DETAILS: markets, explanation, ticket, context, model. */}
