@@ -13,7 +13,7 @@ import {
 } from "../../utils/appUtils";
 import { applyLiveStateCarryForward, demoteStaleLiveStatus } from "../../utils/liveState";
 import { projectPredictionsByUserForStorage } from "../../utils/predictionListProjection";
-import { outdatedPredictionsKey } from "../../utils/stalePredictions";
+import { missingPredictionsKey, outdatedPredictionsKey } from "../../utils/stalePredictions";
 import { hasLegacyPredictionShape } from "./helpers";
 
 type AuthUser = ReturnType<typeof useAuth>["user"];
@@ -320,15 +320,24 @@ export function usePredictionsCache({
   // A match recalculated since this device kept it is read again, once per recalculation:
   // the detail always comes from the server, and the list must show the same pick.
   const outdated = useMemo(() => outdatedPredictionsKey(preds, history), [preds, history]);
+  // The same for a match this device never received. Past days are filled from history itself.
+  const held = user?.id ? predictionsByUser[user.id] : undefined;
+  const missing = useMemo(() => {
+    const today = localCalendarDateKey();
+    const days = new Set(normalizeSelectedDates(selectedDates.length ? selectedDates : [date]).filter((d) => d >= today));
+    const leagues = new Set(selectedLeagueIds.map(Number));
+    return missingPredictionsKey(held ?? [], history, (row) => days.has(kickoffLocalDateKey(row.kickoff)) && leagues.has(Number(row.leagueId)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the arrays are compared by content
+  }, [held, history, selectedLeagueIds.join("|"), selectedDates.join("|"), date]);
   const refreshedRef = useRef("");
   useEffect(() => {
-    if (!outdated || !accessToken || !selectedLeagueIds.length) return;
-    const key = `${user?.id}|${outdated}`;
+    if ((!outdated && !missing) || !accessToken || !selectedLeagueIds.length) return;
+    const key = `${user?.id}|${outdated}|${missing}`;
     if (refreshedRef.current === key) return;
     refreshedRef.current = key;
     void rehydratePredictionsFromHistory({ silent: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the hydration reads the current selection itself
-  }, [outdated, accessToken, user?.id, selectedLeagueIds.length]);
+  }, [outdated, missing, accessToken, user?.id, selectedLeagueIds.length]);
 
   // Drop free-masked localStorage rows when the user is promoted (tierStatus / admin grant).
   const prevEffectiveTierRef = useRef<string | undefined>(undefined);

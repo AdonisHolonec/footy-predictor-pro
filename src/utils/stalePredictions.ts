@@ -30,3 +30,21 @@ export function outdatedPredictionsKey(
     .sort()
     .join("|");
 }
+
+/**
+ * Names the account's matches of the days and leagues on screen that this device never
+ * received: predicted on another device, or in a league followed only since. Same use as
+ * above; without it a device that already holds some matches never asks for the rest.
+ */
+export function missingPredictionsKey(
+  held: readonly PredictionRow[],
+  history: readonly PredictionRow[],
+  isOnScreen: (row: PredictionRow) => boolean
+): string {
+  const ids = new Set(held.map((row) => Number(row.id)));
+  return history
+    .filter((row) => !ids.has(Number(row.id)) && isOnScreen(row))
+    .map((row) => Number(row.id))
+    .sort((a, b) => a - b)
+    .join("|");
+}
