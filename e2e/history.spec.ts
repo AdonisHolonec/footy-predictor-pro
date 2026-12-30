@@ -48,7 +48,8 @@ test.describe("history", () => {
       scope; the old assertion had the same blind spot, and worse, since "nicio"
       matched the loading state too.
     */
-    const anyEntry = page.getByRole("listitem").first();
+    // A match row, not any list item: cards above the page ("Ce e nou") have lists of their own.
+    const anyEntry = page.locator("li[data-match-row]").first();
     const emptyStateTitle = page.getByRole("heading", { level: 3 }).first();
     await expect(
       anyEntry.or(emptyStateTitle),
