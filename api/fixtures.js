@@ -34,6 +34,7 @@ import { computeCardTotals } from "../server-utils/fixtureCardTotals.js";
 import { USER_TIERS } from "../server-utils/accessTier.js";
 import { tierAllowance } from "../server-utils/dayAllowance.js";
 import { todayCalendarEuropeBucharest } from "../server-utils/fixtureCalendarDateKey.js";
+import { FIXTURE_IDS_PER_CALL } from "../server-utils/fixtureIdBatches.js";
 import { loadEntitlement } from "../server-utils/entitlement.js";
 import { buildTierStatusPayload } from "../server-utils/tierStatusPayload.js";
 import { checkAnonymousRateLimit } from "../server-utils/anonymousRateLimit.js";
@@ -322,7 +323,8 @@ function parseIds(raw) {
     const n = Number(p);
     if (Number.isFinite(n) && n > 0) nums.push(n);
   }
-  return [...new Set(nums)].slice(0, 24);
+  // An app version from before the client split its own list still gets its first matches.
+  return [...new Set(nums)].slice(0, FIXTURE_IDS_PER_CALL);
 }
 
 function parseRefereeName(raw) {
@@ -537,9 +539,6 @@ async function handleLive(req, res) {
   const ids = parseIds(req.query.ids);
   if (!ids.length) {
     return res.status(400).json({ ok: false, error: "Parametrul ids lipsește sau e invalid (ex: ?ids=123,456)." });
-  }
-  if (ids.length > 40) {
-    return res.status(400).json({ ok: false, error: "Prea multe ids (max 40)." });
   }
   const idsParam = ids.join("-");
   try {

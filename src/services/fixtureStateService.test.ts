@@ -1,9 +1,10 @@
+import { FIXTURE_IDS_PER_CALL } from "../../server-utils/fixtureIdBatches.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const fetchWithAuth = vi.fn();
 vi.mock("../utils/apiAuth", () => ({ fetchWithAuth: (...a: unknown[]) => fetchWithAuth(...a) }));
 
-const { FIXTURE_STATE_BATCH_LIMIT, fetchFixtureStates, normalizeFixtureIds } = await import("./fixtureStateService");
+const { fetchFixtureStates, normalizeFixtureIds } = await import("./fixtureStateService");
 
 /**
  * The batching contract.
@@ -107,9 +108,9 @@ describe("fetchFixtureStates", () => {
 
   it("chunks beyond the upstream id cap without becoming N+1", async () => {
     fetchWithAuth.mockResolvedValue(ok([]));
-    const many = Array.from({ length: FIXTURE_STATE_BATCH_LIMIT + 5 }, (_, i) => 1000 + i);
+    const many = Array.from({ length: FIXTURE_IDS_PER_CALL + 5 }, (_, i) => 1000 + i);
     await fetchFixtureStates(many);
-    // 45 ids => two requests, not 45.
+    // 25 ids => two requests, not 25.
     expect(fetchWithAuth).toHaveBeenCalledTimes(2);
   });
 });
