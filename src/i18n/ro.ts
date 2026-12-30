@@ -995,6 +995,8 @@ export const ro: Dict = {
     liveTitle: "Live",
     eventsTitle: "Evenimente",
     showLess: "Arată mai puțin",
+    seeStats: "Vezi statistici",
+    hideStats: "Ascunde",
     showAllCount: "Arată toate ({n})",
     statsTitle: "Statistici live",
     marketsTitle: "Piețe",

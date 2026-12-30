@@ -21,7 +21,13 @@ export default function LiveStrip({ match, inRow = false }: { match: PredictionR
   if (!summary) return null;
   const line = summary.icon ? `${summary.icon} ${summary.text}` : summary.text;
   return (
-    <CollapsiblePanel compact flush={inRow} title={inRow ? line : t("detail.liveTitle")} subtitle={inRow ? undefined : line}>
+    <CollapsiblePanel
+      compact
+      flush={inRow}
+      title={inRow ? line : t("detail.liveTitle")}
+      subtitle={inRow ? undefined : line}
+      action={{ open: t("detail.seeStats"), close: t("detail.hideStats") }}
+    >
       <LiveDetails match={match} wide={inRow} />
     </CollapsiblePanel>
   );

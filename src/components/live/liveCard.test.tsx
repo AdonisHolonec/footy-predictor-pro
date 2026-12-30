@@ -66,6 +66,13 @@ describe("the live card under a match in the list", () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
+  it("says what a press does, beside the news and not in place of it", async () => {
+    mount();
+    expect(strip()!.textContent).toMatch(/D\. Four.*Vezi statistici$/);
+    await open();
+    expect(strip()!.textContent).toMatch(/D\. Four.*Ascunde$/);
+  });
+
   it("only a match being played has one, and only when there is something to say", () => {
     for (const over of [{ status: "NS" }, { status: "FT" }, { momentum: null, liveEvents: [] }] as Partial<PredictionRow>[]) {
       mount(row(over));
