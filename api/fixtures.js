@@ -30,7 +30,7 @@ import {
   peekWarmPredictUsage,
   resolveAuthenticatedUsageContext
 } from "../server-utils/userDailyWarmPredictUsage.js";
-import { calculateSyntheticXG } from "../server-utils/advancedMath.js";
+import { matchXg } from "../server-utils/matchXg.js";
 import { computeCardTotals } from "../server-utils/fixtureCardTotals.js";
 import { USER_TIERS } from "../server-utils/accessTier.js";
 import { tierAllowance } from "../server-utils/dayAllowance.js";
@@ -395,8 +395,7 @@ function extractShownTeamStats(statistics) {
     fouls: readMomentumStat(statistics, ["Fouls"]),
     offsides: readMomentumStat(statistics, ["Offsides"]),
     saves: readMomentumStat(statistics, ["Goalkeeper Saves"]),
-    passAccuracy: readMomentumStat(statistics, ["Passes %"]),
-    expectedGoals: readMomentumStat(statistics, ["expected_goals"])
+    passAccuracy: readMomentumStat(statistics, ["Passes %"])
   };
 }
 
@@ -481,14 +480,15 @@ function buildMomentumFromStats(statsReq, homeTeamId, awayTeamId) {
     const inputs = { home: extractMomentumTeamStats(home), away: extractMomentumTeamStats(away) };
     const engine = buildMomentumEngine(inputs);
     if (!engine) return null;
+    const xg = matchXg(home, away);
     // Raw per-team stats were already fetched/computed above for the engine — surface
     // them too so the client can render possession/shots/corners/cards, not just the
     // composite momentum %. Additive only: engine output/shape is unchanged.
     return {
       ...engine,
       raw: {
-        home: { ...inputs.home, ...extractShownTeamStats(home) },
-        away: { ...inputs.away, ...extractShownTeamStats(away) }
+        home: { ...inputs.home, ...extractShownTeamStats(home), expectedGoals: xg?.home ?? null },
+        away: { ...inputs.away, ...extractShownTeamStats(away), expectedGoals: xg?.away ?? null }
       }
     };
   } catch {
@@ -821,8 +821,7 @@ async function handleXg(req, res) {
 
     const homeStats = result.response[0].statistics;
     const awayStats = result.response[1].statistics;
-    const xGHome = calculateSyntheticXG(homeStats);
-    const xGAway = calculateSyntheticXG(awayStats);
+    const xg = matchXg(homeStats, awayStats);
     const cornersHome = parseNumericStat(homeStats, ["Corner Kicks"]);
     const cornersAway = parseNumericStat(awayStats, ["Corner Kicks"]);
     const shotsOnTargetHome = parseNumericStat(homeStats, ["Shots on Goal", "Shots on Target"]);
@@ -835,8 +834,8 @@ async function handleXg(req, res) {
 
     return res.status(200).json({
       fixtureId: fid,
-      homeXG: xGHome,
-      awayXG: xGAway,
+      homeXG: xg?.home ?? null,
+      awayXG: xg?.away ?? null,
       marketResults: {
         cornersTotal: cornersHome != null && cornersAway != null ? cornersHome + cornersAway : null,
         shotsOnTargetTotal:

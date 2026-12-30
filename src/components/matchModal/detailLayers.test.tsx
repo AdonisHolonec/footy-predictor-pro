@@ -195,6 +195,18 @@ describe("UX-C · order and defaults", () => {
     expect(document.querySelectorAll("[data-slot='xg-card']")).toHaveLength(1);
   });
 
+  it("in play the xG card follows the live figure, the same one the live card shows", () => {
+    const side = (expectedGoals: number) => ({ possession: 50, shotsTotal: 9, shotsOnTarget: 3, corners: 4, yellowCards: 0, redCards: 0, expectedGoals });
+    renderDetail({
+      ...LIVE,
+      luckStats: { hG: 0, aG: 0, hXG: 0.1, aXG: 0.1 },
+      momentum: { homeMomentum: 60, awayMomentum: 40, dominantTeam: "home", trend: "up", confidence: 70, raw: { home: side(1.2), away: side(0.83) } }
+    });
+    expect(document.querySelector("[data-slot='xg-card']")!.textContent).toMatch(/1\.20.*0\.83/);
+    fireEvent.click(disclosure("detail", "liveTitle"));
+    expect(document.querySelector("[data-slot='live-stats']")!.firstElementChild!.textContent).toMatch(/1\.20.*xG.*0\.83/);
+  });
+
   it("shows no xG card, rather than 0.00 – 0.00, when there is no estimate", () => {
     renderDetail();
     expect(document.querySelector("[data-slot='xg-card']")).toBeNull();

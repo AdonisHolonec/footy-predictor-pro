@@ -11,13 +11,13 @@ import StatRow from "./StatRow";
 const FIRST_EVENTS = 5;
 const FIRST_STATS = 6;
 /** A compile error here until a new statistic gets a name. */
-const STATS: Record<keyof MomentumRawStats, { key: string; suffix?: string }> = {
+const STATS: Record<keyof MomentumRawStats, { key: string; suffix?: string; digits?: number }> = {
+  expectedGoals: { key: "match.xgTitle", digits: 2 },
   possession: { key: "match.momentumPossession", suffix: "%" },
   shotsTotal: { key: "match.momentumShots" },
   shotsOnTarget: { key: "match.momentumShotsOnTarget" },
   shotsInsideBox: { key: "match.statShotsInsideBox" },
   corners: { key: "match.momentumCorners" },
-  expectedGoals: { key: "match.statExpectedGoals" },
   yellowCards: { key: "match.momentumYellowCards" },
   redCards: { key: "match.momentumRedCards" },
   fouls: { key: "match.statFouls" },
@@ -101,7 +101,7 @@ export default function LiveDetails({ match, wide = false }: { match: Prediction
             {(shown) => (
               <div data-slot="live-stats" className="space-y-1.5">
                 {shown.map((key) => (
-                  <StatRow key={key} label={t(STATS[key].key)} home={raw.home[key] ?? null} away={raw.away[key] ?? null} suffix={STATS[key].suffix} />
+                  <StatRow key={key} label={t(STATS[key].key)} home={raw.home[key] ?? null} away={raw.away[key] ?? null} suffix={STATS[key].suffix} digits={STATS[key].digits} />
                 ))}
               </div>
             )}
