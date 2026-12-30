@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { appendMomentumHistory, MAX_MOMENTUM_HISTORY_POINTS, mergeLiveMomentum } from "./useLiveFixtureScorePoll";
 
+const raw = (home: number, away: number) => {
+  const side = (shotsTotal: number) => ({ possession: 50, shotsTotal, shotsOnTarget: 0, corners: 0, yellowCards: 0, redCards: 0 });
+  return { home: side(home), away: side(away) };
+};
+
 const sample = (home: number, away: number) => ({
   homeMomentum: home,
   awayMomentum: away,
@@ -9,7 +14,8 @@ const sample = (home: number, away: number) => ({
     | "away"
     | "balanced",
   trend: "stable" as const,
-  confidence: 80
+  confidence: 80,
+  raw: raw(home, away)
 });
 
 describe("mergeLiveMomentum", () => {
@@ -33,12 +39,12 @@ describe("mergeLiveMomentum", () => {
 
   it("accumulates one history point per observed minute on the row, carried across polls", () => {
     const first = mergeLiveMomentum(null, sample(50, 50), "1H", 12);
-    expect(first?.history).toEqual([{ minute: 12, homeMomentum: 50, awayMomentum: 50 }]);
+    expect(first?.history).toEqual([{ minute: 12, raw: raw(50, 50) }]);
     const same = mergeLiveMomentum(first, sample(55, 45), "1H", 12);
     expect(same?.history).toHaveLength(1);
     const later = mergeLiveMomentum(same, sample(62, 38), "2H", 63);
     expect(later?.history?.map((p) => p.minute)).toEqual([12, 63]);
-    expect(later?.history?.[1]).toEqual({ minute: 63, homeMomentum: 62, awayMomentum: 38 });
+    expect(later?.history?.[1]).toEqual({ minute: 63, raw: raw(62, 38) });
   });
 
   it("a transient null poll keeps the history with the preserved momentum", () => {
@@ -46,15 +52,14 @@ describe("mergeLiveMomentum", () => {
     expect(mergeLiveMomentum(prev, null, "2H")?.history).toHaveLength(1);
   });
 
-  it("never records a reading without a minute or with non-finite momentum", () => {
+  it("never records a reading without a minute or without statistics", () => {
     expect(appendMomentumHistory(undefined, null, sample(50, 50))).toEqual([]);
     expect(appendMomentumHistory([], Number.NaN, sample(50, 50))).toEqual([]);
-    expect(appendMomentumHistory([], 10, { homeMomentum: Number.NaN, awayMomentum: 50 })).toEqual([]);
-    expect(appendMomentumHistory([], 10, { homeMomentum: 50, awayMomentum: Number.POSITIVE_INFINITY })).toEqual([]);
+    expect(appendMomentumHistory([], 10, { raw: undefined })).toEqual([]);
   });
 
   it("caps the history and does not mutate the previous array", () => {
-    const previous = Array.from({ length: MAX_MOMENTUM_HISTORY_POINTS }, (_, i) => ({ minute: i, homeMomentum: 50, awayMomentum: 50 }));
+    const previous = Array.from({ length: MAX_MOMENTUM_HISTORY_POINTS }, (_, i) => ({ minute: i, raw: raw(i, i) }));
     const next = appendMomentumHistory(previous, 999, sample(60, 40));
     expect(next).toHaveLength(MAX_MOMENTUM_HISTORY_POINTS);
     expect(next[next.length - 1].minute).toBe(999);

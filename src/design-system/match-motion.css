@@ -27,6 +27,11 @@
   animation: fp-grow var(--fp-dur-scene) var(--fp-ease-emphasized) backwards;
 }
 
+/* The momentum wave is drawn once, from kickoff to now. */
+.fp-wave-in {
+  animation: fp-wave-in var(--fp-dur-scene) var(--fp-ease-out) backwards;
+}
+
 .fp-bump {
   animation: fp-bump var(--fp-dur-scene) var(--fp-ease-out);
 }
@@ -90,6 +95,10 @@
 
 @keyframes fp-grow {
   from { transform: scaleY(0); }
+}
+
+@keyframes fp-wave-in {
+  from { clip-path: inset(-10% 100% -10% 0); }
 }
 
 @keyframes fp-bump {

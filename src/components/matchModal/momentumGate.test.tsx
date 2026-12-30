@@ -20,7 +20,7 @@ import type { PredictionRow } from "../../types";
  * only observable when both predicates are derived rather than injected.
  *
  * Momentum mathematics and visual design are out of scope here — see
- * MatchMomentumTimeline.test.tsx and tests/momentumEngine.test.js.
+ * momentumWave.test.ts and tests/momentumEngine.test.js.
  */
 
 afterEach(cleanup);
@@ -74,10 +74,8 @@ function renderModal(overrides: Partial<PredictionRow> = {}) {
       hashColor={() => "rgb(120,120,120)"}
     />
   );
-  // UX-C: Momentum lives behind the Live layer's one disclosure. The gate under
-  // test is unchanged (OverviewHero still decides on isFixtureInPlay); the tests
-  // open the disclosure when the layer exists so the slot can be observed.
-  const card = (d: typeof en) => (d.card as unknown as Record<string, string>).momentum;
+  // Momentum lives inside the live card; the tests open it when it exists so the slot can be observed.
+  const card = (d: typeof en) => (d.detail as unknown as Record<string, string>).liveTitle;
   const momentumTitle = new RegExp(`^(${card(en)}|${card(ro as unknown as typeof en)})`);
   const liveDetails = screen.queryAllByRole("button", { name: momentumTitle })[0];
   if (liveDetails) fireEvent.click(liveDetails);
@@ -256,10 +254,7 @@ describe("Momentum gate is independent of score availability", () => {
 
   it("opens the Momentum slot in-play even with no score object at all", () => {
     // No score means hasLiveScore is false outright, so the old gate closed the slot.
-    // Asserted via the unavailable note: MatchMomentumTimeline has its own separate
-    // `!history.length` return (it needs a minute to accumulate history), which this
-    // PR deliberately does not touch — so the note is the observable proof the slot
-    // itself is open on status alone.
+    // The unavailable note is the observable proof the slot is open on status alone.
     renderModal({ status: "2H", score: undefined, momentum: null });
     expect(
       screen.queryAllByText(eitherLocale("match", "momentumUnavailable")).length,

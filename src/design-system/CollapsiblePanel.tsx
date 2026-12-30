@@ -12,6 +12,8 @@ type Props = {
   /** Optional badge next to the title (e.g. lock). */
   badge?: ReactNode;
   className?: string;
+  /** The bottom part of a card that already has a frame: no border or shadow of its own. */
+  flush?: boolean;
 };
 
 /** Progressive disclosure — compact header for secondary analysis. */
@@ -23,19 +25,26 @@ export default function CollapsiblePanel({
   lazy = true,
   compact = false,
   badge,
-  className = ""
+  className = "",
+  flush = false
 }: Props) {
   const [open, setOpen] = useState(defaultOpen);
   const [mounted, setMounted] = useState(defaultOpen || !lazy);
   const panelId = useId();
+  // Inside a list row the title is a line of news, not a heading of the page.
+  const Title = flush ? "span" : "h2";
 
   return (
     <section
-      className={`overflow-hidden rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] shadow-fp-sm ${className}`}
+      className={`overflow-hidden ${
+        flush
+          ? "border-t border-[var(--fp-border)] bg-[var(--fp-bg-muted)]"
+          : "rounded-[var(--fp-radius)] border border-[var(--fp-border)] bg-[var(--fp-bg-card)] shadow-fp-sm"
+      } ${className}`}
     >
       <button
         type="button"
-        className={`flex min-h-[var(--fp-touch)] w-full items-center justify-between gap-2 text-left transition-colors duration-fp ease-fp hover-fine:bg-[var(--fp-bg-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)] ${
+        className={`flex min-h-[var(--fp-touch)] w-full items-center justify-between gap-2 text-left transition-colors duration-fp ease-fp hover-fine:bg-[var(--fp-bg-muted)] focus-visible:outline focus-visible:outline-2 ${flush ? "focus-visible:-outline-offset-2" : "focus-visible:outline-offset-2"} focus-visible:outline-[var(--fp-accent)] ${
           compact ? "px-3 py-2" : "px-3 py-2.5"
         }`}
         aria-expanded={open}
@@ -47,15 +56,17 @@ export default function CollapsiblePanel({
       >
         <div className="min-w-0">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h2
+            <Title
               className={
-                compact
+                flush
+                  ? "line-clamp-2 text-sm font-medium text-[var(--fp-text)]"
+                  : compact
                   ? "text-base font-semibold text-[var(--fp-text)]"
                   : "font-display text-base font-semibold text-[var(--fp-text)] sm:text-[length:var(--fp-section)]"
               }
             >
               {title}
-            </h2>
+            </Title>
             {badge}
           </div>
           {subtitle && (

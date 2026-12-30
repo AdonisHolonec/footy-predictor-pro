@@ -152,7 +152,7 @@ describe("live detail integration", () => {
     expect(status()).toMatch(/57'/);
     openMomentum();
     await waitFor(() => expect(screen.queryAllByTestId("momentum-root").length).toBe(1));
-    expect(document.querySelector('[data-slot="live-recent"]')).toBeTruthy();
+    expect(document.querySelector('[data-layer="live"] [data-slot="live-events"]')?.textContent).toMatch(/Saka/);
   });
 
   it("18 · a fresh poll after opening updates the modal's live state", async () => {

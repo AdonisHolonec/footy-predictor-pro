@@ -18,8 +18,9 @@ import { readWorkspaceSource } from "../../pages/userDashboard/workspaceSource";
 /**
  * UX-D — the live experience at three depths, one grammar:
  *   Today ticker (rows) → Matches › Live (rows) → Match Detail › Live layer
- *   (summary · lean · Momentum · events · stats · story, progressively disclosed).
- * No live analytics in a row; no Live destination; the Matches segment never
+ *   (chances · the live card · story).
+ * The live card is the same in both places: closed it says the last event, open it holds
+ * events, statistics and momentum. No Live destination; the Matches segment never
  * resets; a finished match is not "live" anywhere.
  */
 
@@ -114,7 +115,7 @@ describe("UX-D · Today live ticker", () => {
     expect(screen.getByTestId("today-live")).toBeTruthy();
   });
 
-  it("[2][18] uses MatchListRow rows — minute, score, prediction, confidence, odds, and nothing live-analytic", () => {
+  it("[2][18] uses MatchListRow rows — minute, score, prediction, confidence, odds, and a closed live strip", () => {
     renderHome([...PRE, ...LIVE]);
     const ticker = screen.getByTestId("today-live");
     const rows = ticker.querySelectorAll("li[data-match-row='live']");
@@ -126,6 +127,8 @@ describe("UX-D · Today live ticker", () => {
     expect(r.querySelector("[data-slot='confidence']")?.textContent).toMatch(/%/);
     expect(r.querySelector("[data-slot='odds']")?.textContent).toMatch(/ 1\.80$/);
     expect(ticker.querySelector("[data-testid='momentum-root'], table, [aria-label*='robab']")).toBeNull();
+    // Closed, the strip says the last event and nothing else.
+    expect(ticker.textContent).toMatch(/64'.*Enzo/);
     expect(ticker.textContent).not.toMatch(/Saka|Havertz|possession|Posesie/i);
   });
 
@@ -164,7 +167,6 @@ describe("UX-D · Matches › Live", () => {
     for (const slot of ["prediction", "confidence", "odds"]) {
       expect(live.querySelector(`[data-slot='${slot}']`)?.textContent?.trim().length).toBeGreaterThan(0);
     }
-    expect(src("components/ux/MatchListRow.tsx")).not.toMatch(/Momentum|LiveWinProbability|liveEvents|momentum\./);
   });
 
   it("[20] Live is a segment, never a destination; the count badge hides at zero", () => {
@@ -248,58 +250,41 @@ const layer = (name: string) => document.querySelector(`[data-layer="${name}"]`)
 const disclosure = (ns: string, key: string) => screen.getByRole("button", { name: startsWith(ns, key) });
 
 describe("UX-D · Match Detail › Live layer", () => {
-  it("[10][11] opens with the Live layer first and the summary visible: minute, momentum direction, recent events", () => {
+  const card = () => layer("live")!.querySelector("button[aria-expanded]") as HTMLElement;
+
+  it("[10][11] opens with the Live layer first; the closed card says the last event", () => {
     renderDetail(LIVE[0]);
     const order = [...document.querySelectorAll("[data-layer]")].map((e) => e.getAttribute("data-layer"));
     expect(order.slice(0, 3)).toEqual(["header", "live", "decision"]);
-    const summary = layer("live")!.querySelector("[data-slot='live-summary']")!;
-    expect(summary.textContent).toMatch(/67'/);
-    expect(summary.querySelector("[data-slot='live-dominant']")?.textContent).toBe("Rayo");
-    const recent = summary.querySelector("[data-slot='live-recent']")!;
-    expect(recent.querySelectorAll("[role='img']")).toHaveLength(2);
-    expect(recent.textContent).toMatch(/64'/);
-    expect(recent.textContent).toMatch(/61'/);
-    expect(recent.textContent).not.toMatch(/23'/);
-  });
-
-  it("[12][13][14] Momentum, events and stats are separate, collapsed disclosures", () => {
-    renderDetail(LIVE[0]);
-    for (const [ns, key] of [
-      ["card", "momentum"],
-      ["detail", "eventsTitle"],
-      ["detail", "statsTitle"]
-    ] as const) {
-      expect(disclosure(ns, key).getAttribute("aria-expanded"), key).toBe("false");
-    }
+    expect(card().getAttribute("aria-expanded")).toBe("false");
+    expect(card().textContent).toMatch(/64'.*Rayo Away, Enzo/);
     expect(screen.queryAllByTestId("momentum-root")).toHaveLength(0);
-    expect(layer("live")!.querySelector("[data-slot='live-events']")).toBeNull();
-    expect(layer("live")!.querySelector("[data-slot='live-stats']")).toBeNull();
+    expect(document.querySelector("[data-slot='live-events'], [data-slot='live-stats']")).toBeNull();
   });
 
-  it("[15][16][17] each disclosure reveals the full Momentum timeline, the full event list, the full stats — once", () => {
+  it("[15][16][17] one press shows events, statistics and momentum together, each once", () => {
     renderDetail(LIVE[0]);
-    fireEvent.click(disclosure("card", "momentum"));
+    fireEvent.click(card());
     expect(screen.getAllByTestId("momentum-root")).toHaveLength(1);
-    // The timeline's own nested "Full timeline & stats" panel is off: events and stats are not stated twice.
-    expect(screen.queryByRole("button", { name: startsWith("match", "momentumDetails") })).toBeNull();
-    fireEvent.click(disclosure("detail", "eventsTitle"));
-    const events = layer("live")!.querySelector("[data-slot='live-events']")!;
-    expect(events.querySelectorAll("li")).toHaveLength(4);
-    expect(events.textContent).toMatch(/Saka/);
-    fireEvent.click(disclosure("detail", "statsTitle"));
-    const stats = layer("live")!.querySelector("[data-slot='live-stats']")!;
-    expect(stats.textContent).toMatch(/58/);
-    expect(stats.textContent).toMatch(/42/);
-    expect(document.querySelectorAll("[data-slot='live-stats']")).toHaveLength(1);
+    const events = document.querySelectorAll("[data-slot='live-events']");
+    expect(events).toHaveLength(1);
+    expect([...events[0].querySelectorAll("li")].map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/64'.*Enzo/),
+      expect.stringMatching(/61'.*Havertz/),
+      expect.stringMatching(/41'.*James/),
+      expect.stringMatching(/23'.*Saka/)
+    ]);
+    const stats = document.querySelectorAll("[data-slot='live-stats']");
+    expect(stats).toHaveLength(1);
+    expect(stats[0].textContent).toMatch(/58%.*42%/);
   });
 
-  it("omits levels whose data is absent — no 'n/a', no waiting copy", () => {
+  it("omits parts whose data is absent — no 'n/a', no waiting copy", () => {
     renderDetail(row(7, "Genoa", "2H", { momentum: { ...MOMENTUM, raw: undefined }, liveEvents: [] }));
-    const live = layer("live")!;
-    expect(screen.queryByRole("button", { name: startsWith("detail", "eventsTitle") })).toBeNull();
-    expect(screen.queryByRole("button", { name: startsWith("detail", "statsTitle") })).toBeNull();
-    expect(live.querySelector("[data-slot='live-recent']")).toBeNull();
-    expect(live.textContent).not.toMatch(/n\/a|unavailable|waiting|așteapt/i);
+    fireEvent.click(card());
+    expect(document.querySelector("[data-slot='live-events'], [data-slot='live-stats']")).toBeNull();
+    expect(screen.getAllByTestId("momentum-root")).toHaveLength(1);
+    expect(layer("live")!.textContent).not.toMatch(/n\/a|unavailable|waiting|așteapt/i);
   });
 
   it("Match Story sits after the raw facts, collapsed", () => {
@@ -307,8 +292,7 @@ describe("UX-D · Match Detail › Live layer", () => {
     expect(disclosure("match", "storyTitle").getAttribute("aria-expanded")).toBe("false");
     const titles = [...layer("live")!.querySelectorAll("button[aria-expanded]")].map((b) => b.textContent || "");
     const storyAt = titles.findIndex((t) => startsWith("match", "storyTitle").test(t));
-    const eventsAt = titles.findIndex((t) => startsWith("detail", "eventsTitle").test(t));
-    expect(storyAt).toBeGreaterThan(eventsAt);
+    expect(storyAt).toBeGreaterThan(0);
   });
 
   it("[22] a finished match carries no Live layer; the header keeps the final score and outcome", () => {
@@ -318,14 +302,13 @@ describe("UX-D · Match Detail › Live layer", () => {
     expect(header.textContent).toMatch(/2–1/);
     expect(header.textContent).toMatch(new RegExp(`${esc(E.list.fullTimeShort)}|${esc(R.list.fullTimeShort)}`));
     expect(header.textContent).toMatch(new RegExp(`${esc(E.history.win)}|${esc(R.history.win)}`));
-    expect(document.querySelector("[data-slot='live-summary']")).toBeNull();
   });
 
-  it("[23] accessibility: the live heading names the state, event icons carry labels, disclosures are wired", () => {
+  it("[23] accessibility: event icons carry labels, disclosures are wired", () => {
     renderDetail(LIVE[0]);
     const live = layer("live")!;
     expect(live.getAttribute("aria-label")).toBeTruthy();
-    expect(live.querySelector("[data-slot='live-summary'] h2")!.textContent).toMatch(/67'/);
+    fireEvent.click(card());
     for (const img of live.querySelectorAll("[role='img']")) {
       expect(img.getAttribute("aria-label")?.length).toBeGreaterThan(0);
     }
@@ -347,9 +330,8 @@ describe("UX-D · live-state predicates are documented, not changed", () => {
   it("score strip follows hasLiveScore, Momentum/events/stats follow isFixtureInPlay, polling follows shouldPollFixtureScore", () => {
     const live = src("components/matchModal/LiveLayer.tsx");
     expect(live).toMatch(/hasLiveScore && <LiveWinProbabilityStrip/);
-    expect(live).toMatch(/inPlay && momentum &&/);
-    expect(live).toMatch(/inPlay && events\.length > 0/);
-    expect(live).toMatch(/inPlay && raw && hasStats/);
+    expect(live).toMatch(/inPlay && <LiveStrip/);
+    expect(src("components/live/LiveStrip.tsx")).toMatch(/!isFixtureInPlay\(match\.status\)\) return null/);
     expect(src("hooks/useLiveFixtureScorePoll.ts")).toMatch(/export function shouldPollFixtureScore/);
     expect(src("components/MatchModal.tsx")).toMatch(/\(hasLiveScore \|\| isInPlay\) && \(/);
   });

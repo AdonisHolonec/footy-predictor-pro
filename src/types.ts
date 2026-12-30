@@ -483,19 +483,23 @@ export type MomentumRawStats = {
   corners: number | null;
   yellowCards: number | null;
   redCards: number | null;
+  /** Shown, never scored; absent where the league does not have them. */
+  shotsInsideBox?: number | null;
+  fouls?: number | null;
+  offsides?: number | null;
+  saves?: number | null;
+  passAccuracy?: number | null;
+  expectedGoals?: number | null;
 };
 
 /**
- * One observed momentum reading at a match minute. `raw` is the cumulative statistics
- * snapshot the reading came from: the difference between two consecutive snapshots is
- * what actually happened in between, which is how the match-flow series gets a per-interval
- * signal out of counters that are otherwise only ever totals (see utils/matchFlow.ts).
+ * The cumulative statistics at one match minute. The difference between two consecutive
+ * readings is what happened in between, which is the only per-minute signal the provider's
+ * totals allow (see utils/momentumWave.ts).
  */
 export type MomentumHistoryPoint = {
   minute: number;
-  homeMomentum: number;
-  awayMomentum: number;
-  raw?: { home: MomentumRawStats; away: MomentumRawStats };
+  raw: { home: MomentumRawStats; away: MomentumRawStats };
 };
 
 export type MatchLiveEventType =
@@ -515,6 +519,12 @@ export type MatchLiveEvent = {
   type: MatchLiveEventType;
   player?: string | null;
   assist?: string | null;
+  /** Substitutions, only when the starting elevens say who left. */
+  playerIn?: string;
+  playerOut?: string;
+  /** The provider's own words: a VAR decision, and why (a card, a decision). */
+  detail?: string;
+  reason?: string;
 };
 
 export type PredictionRow = {
@@ -544,15 +554,14 @@ export type PredictionRow = {
     raw?: { home: MomentumRawStats; away: MomentumRawStats };
     /**
      * Client-side sample history, one point per distinct minute observed by the live poll
-     * (useLiveFixtureScorePoll). The server is stateless and never sends this; it is what
-     * the momentum timeline draws, so the series exists from the first poll after page load
-     * rather than from the moment Match Detail was opened.
+     * (useLiveFixtureScorePoll). The live poll never sends this; the momentum wave joins it
+     * with the readings the server recorded (useLiveHistory).
      */
     history?: MomentumHistoryPoint[];
   } | null;
-  /** Real match events from /fixtures/events (in-play only) — absent/empty means the timeline falls back to inference. */
+  /** Real match events from /fixtures/events (in-play only) — absent/empty means nothing happened yet or the league has none. */
   liveEvents?: MatchLiveEvent[];
-  /** Real AI-generated one-sentence narration of the current state (opt-in, server-side) — null/absent falls back to the deterministic buildMatchStory() sentence on the client. */
+  /** Real AI-generated one-sentence narration of the current state (opt-in, server-side) — null/absent is normal. */
   momentumNarrative?: string | null;
   /** Merged from history when available — drives WIN/LOSS on the card. */
   cardMarketValidations?: CardMarketValidations | null;
