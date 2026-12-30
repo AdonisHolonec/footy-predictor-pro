@@ -2,6 +2,8 @@ import Button from "../../../design-system/Button";
 import Banner from "../../../design-system/Banner";
 import { hasLegacyPredictionShape } from "../helpers";
 import { predictSurfaceProps } from "../../../components/ux/predictState";
+import AppNews from "../../../components/news/AppNews";
+import { useAuth } from "../../../hooks/useAuth";
 import { PredictDone, PredictProgress } from "../../../components/ux/PredictNotices";
 import { useWorkspace } from "./WorkspaceContext";
 
@@ -23,11 +25,14 @@ export default function WorkspaceBanners() {
     predictAction
   } = useWorkspace();
 
+  const { session } = useAuth();
+
   // The Account card states the end of the free days itself, in full.
   const saidByAccountCard = navView === "profile" && !predictAction.bubble && status === predictAction.reason;
 
   return (
     <>
+    <AppNews accountCreatedAt={session?.user.created_at} />
     {predictRun && <PredictProgress run={predictRun} />}
     {accountBusy && !predictRun && (
       <span className="mb-3 inline-flex items-center gap-1 rounded-full border border-fp-accent/30 bg-[var(--fp-accent-muted)] px-2 py-1 tabular-nums text-sm text-[var(--fp-accent)]">

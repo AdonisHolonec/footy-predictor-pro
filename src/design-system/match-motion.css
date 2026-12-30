@@ -32,6 +32,11 @@
   animation: fp-wave-in var(--fp-dur-scene) var(--fp-ease-out) backwards;
 }
 
+/* News about the app arrives once, from just below its place. */
+.fp-arrive {
+  animation: fp-rise var(--fp-dur-slow) var(--fp-ease-out) backwards;
+}
+
 .fp-bump {
   animation: fp-bump var(--fp-dur-scene) var(--fp-ease-out);
 }

@@ -81,6 +81,15 @@ export const en: Dict = {
     langEn: "EN",
     switchLang: "Switch language"
   },
+  news: {
+    updateTitle: "A new version is ready",
+    updateBody: "It loads in a few seconds, on the same page.",
+    update: "Update",
+    updateLater: "Later",
+    whatsNew: "What’s new",
+    gotIt: "Got it",
+    close: "Close"
+  },
   dash: {
     language: "Language",
     readPrivacy: "Read the privacy policy",
