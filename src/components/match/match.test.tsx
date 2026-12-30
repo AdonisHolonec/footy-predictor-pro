@@ -91,11 +91,12 @@ describe("motion", () => {
     expect(bumps()).toBe("1");
   });
 
-  it("times everything from tokens, so reduced motion stops it, and never loops", () => {
+  it("times everything from tokens, so reduced motion stops it; only what is live loops", () => {
     const css = readFileSync(join(__dirname, "../../design-system/match-motion.css"), "utf8");
     for (const rule of css.match(/animation: [^;]+;/g)!) {
       expect(rule).toMatch(/var\(--fp-dur/);
-      expect(rule).not.toMatch(/\d(ms|s)\b|infinite/);
+      expect(rule).not.toMatch(/\d(ms|s)\b/);
+      expect(/infinite/.test(rule), rule).toBe(rule.includes("fp-live-pulse"));
     }
   });
 });

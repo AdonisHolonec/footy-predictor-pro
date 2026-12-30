@@ -126,6 +126,8 @@
   --fp-dur-scene: 640ms;
   /* How long a passing card stays; SINCE_VISIT_SHOWN_MS is the clock, this draws it. */
   --fp-dur-dwell: 15000ms;
+  /* One beat of something live. */
+  --fp-dur-pulse: 1800ms;
   --fp-ease-out: cubic-bezier(0.33, 1, 0.68, 1);
   --fp-ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
   --fp-touch: 44px;
@@ -503,6 +505,7 @@ html.fp-theme-switching *::after {
     --fp-dur-slow: 0ms;
     --fp-dur-scene: 0ms;
     --fp-dur-dwell: 0ms;
+    --fp-dur-pulse: 0ms;
   }
 }
 
