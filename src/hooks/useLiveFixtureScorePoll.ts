@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from "react";
-import type { MatchLiveEvent, MomentumHistoryPoint, MomentumRawStats, PredictionRow } from "../types";
+import type { MatchLiveEvent, MomentumHistoryPoint, MomentumRawStats, PredictionRow, TopPlayers } from "../types";
 import { isFixtureInPlay, isTerminalOrAbandonedStatus } from "../utils/appUtils";
 import { fixtureIdBatches } from "../../server-utils/fixtureIdBatches.js";
 import { fetchWithAuth } from "../utils/apiAuth";
@@ -168,6 +168,7 @@ export function useLiveFixtureScorePoll(preds: PredictionRow[], setPreds: SetPre
               raw?: { home: MomentumRawStats; away: MomentumRawStats };
             } | null;
             liveEvents?: MatchLiveEvent[];
+            topPlayers?: TopPlayers | null;
             /** Real AI-generated one-sentence narration (opt-in, server-side) — null/absent means the client's own deterministic sentence applies. */
             momentumNarrative?: string | null;
             score: {
@@ -218,6 +219,7 @@ export function useLiveFixtureScorePoll(preds: PredictionRow[], setPreds: SetPre
               momentum,
               // Real match events from upstream — absent/empty means the timeline falls back to inference.
               liveEvents: u.liveEvents && u.liveEvents.length ? u.liveEvents : p.liveEvents,
+              topPlayers: u.topPlayers ?? p.topPlayers,
               // AI narration is opt-in server-side; null/absent means the widget uses its own deterministic sentence.
               momentumNarrative: u.momentumNarrative ?? null,
               // Additive-only: base confidence/overall/scores are untouched, this only adds liveAdjustment.

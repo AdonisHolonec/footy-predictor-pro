@@ -85,8 +85,9 @@ describe("UX-0 · Home: header date follows the browsed date, not the wall clock
   });
 
   it("moves with the selection", () => {
-    renderHome({ selectedDate: "2026-12-31" });
-    expect(screen.getByText(/(joi, 31 decembrie|Thursday, December 31)/)).toBeTruthy();
+    // A past day: a future one comes true some day, and then the header rightly says "today".
+    renderHome({ selectedDate: "2026-08-27" });
+    expect(screen.getByText(/(joi, 27 august|Thursday, August 27)/)).toBeTruthy();
   });
 });
 

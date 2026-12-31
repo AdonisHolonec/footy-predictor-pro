@@ -33,6 +33,7 @@ export const CARRIED_LIVE_FIELDS = Object.freeze([
   "score",
   "momentum",
   "liveEvents",
+  "topPlayers",
   "confidenceEngine.liveAdjustment"
 ] as const);
 
@@ -103,6 +104,7 @@ export function carryForwardLiveState(
     score: previous.score ?? incoming.score,
     momentum: previous.momentum ?? incoming.momentum,
     liveEvents: previous.liveEvents ?? incoming.liveEvents,
+    topPlayers: previous.topPlayers ?? incoming.topPlayers,
     // liveAdjustment is a carried live field; it lives inside confidenceEngine.
     // A persisted row (history detail, hydration) carries no engine object at
     // all, so the previous one is kept whole — the same rule as momentum/events.

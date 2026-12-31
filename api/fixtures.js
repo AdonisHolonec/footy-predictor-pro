@@ -35,7 +35,7 @@ import { computeCardTotals } from "../server-utils/fixtureCardTotals.js";
 import { USER_TIERS } from "../server-utils/accessTier.js";
 import { tierAllowance } from "../server-utils/dayAllowance.js";
 import { todayCalendarEuropeBucharest } from "../server-utils/fixtureCalendarDateKey.js";
-import { logFixtureDetails } from "../server-utils/fixtureDetailSurvey.js";
+import { topPlayers } from "../server-utils/topPlayers.js";
 import { FIXTURE_IDS_PER_CALL } from "../server-utils/fixtureIdBatches.js";
 import { loadEntitlement } from "../server-utils/entitlement.js";
 import { buildTierStatusPayload } from "../server-utils/tierStatusPayload.js";
@@ -595,7 +595,6 @@ async function handleLive(req, res) {
       return res.status(502).json({ ok: false, error: typeof r.error === "string" ? r.error : "Eroare upstream la fixtures." });
     }
     const rows = r.data?.response || [];
-    if (r.fromCache !== true) logFixtureDetails("live", rows);
     /*
       Live Predictor Lab (Phase 1, capture only). Identity for a snapshot comes straight
       from the provider rows and lives in this side map — never on `baseFixtures`, whose
@@ -614,7 +613,7 @@ async function handleLive(req, res) {
         }
       ])
     );
-    const detailsById = new Map(rows.map((fx) => [fx?.fixture?.id, { ...detailsInRow(fx, r.fromCache), lineups: fx?.lineups }]));
+    const detailsById = new Map(rows.map((fx) => [fx?.fixture?.id, { ...detailsInRow(fx, r.fromCache), lineups: fx?.lineups, topPlayers: topPlayers(fx) }]));
     const captureRows = [];
     const baseFixtures = rows.map((fx) => {
       const firstHalfGoals = parseHalftimeGoals(fx);
@@ -675,7 +674,7 @@ async function handleLive(req, res) {
         if (!inPlay || !Number.isFinite(Number(f.id))) {
           // No statistics / events were fetched for this row, and capture will not fetch them.
           captureRows.push(captureRow);
-          return { ...f, momentum: null, liveEvents: [], momentumNarrative: null };
+          return { ...f, momentum: null, liveEvents: [], topPlayers: null, momentumNarrative: null };
         }
         const inRow = detailsById.get(f.id);
         const [{ momentum, statsResult }, { liveEvents, eventsResult }] = await Promise.all([
@@ -695,7 +694,7 @@ async function handleLive(req, res) {
               recentEvents: liveEvents
             })
           : null;
-        return { ...f, momentum, liveEvents, momentumNarrative };
+        return { ...f, momentum, liveEvents, topPlayers: inRow?.topPlayers ?? null, momentumNarrative };
       })
     );
 

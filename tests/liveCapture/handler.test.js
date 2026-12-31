@@ -170,7 +170,7 @@ test.beforeEach(() => {
   fakeKv = createFakeKv();
 });
 
-const LIVE_FIXTURE_KEYS = ["elapsed", "extra", "firstHalfGoals", "id", "liveEvents", "momentum", "momentumNarrative", "referee", "score", "status"];
+const LIVE_FIXTURE_KEYS = ["elapsed", "extra", "firstHalfGoals", "id", "liveEvents", "momentum", "momentumNarrative", "referee", "score", "status", "topPlayers"];
 
 test("1. dark: the live response is the documented contract, and KV is never touched", async () => {
   scenario(101, 102, 103);
@@ -375,6 +375,21 @@ test("13. substitutions, reasons and the extra statistics reach the client", asy
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const FIXTURES_SOURCE = readFileSync(join(ROOT, "api/fixtures.js"), "utf8");
 const codeOnly = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*/g, "");
+
+test("14. the best players reach the client only for a match in play, without another call", async () => {
+  const rated = (teamId, id, rating) => ({ team: { id: teamId }, players: [{ player: { id, name: `P${id}` }, statistics: [{ games: { rating, minutes: 16, substitute: false } }] }] });
+  scenario(8501, 8502, 8503);
+  for (const fx of ctl.scores.data.response) fx.players = [rated(HOME, 1, "7.2"), rated(AWAY, 2, "6.8")];
+  const { res, calls } = await livePoll([8501, 8502, 8503], { enabled: false });
+  const [live, finished] = res.body.fixtures;
+  assert.deepEqual(live.topPlayers, {
+    best: "home",
+    home: [{ name: "P1", rating: 7.2, goals: 0, assists: 0 }],
+    away: [{ name: "P2", rating: 6.8, goals: 0, assists: 0 }]
+  });
+  assert.equal(finished.topPlayers, null);
+  assert.equal(calls.filter((c) => c.includes("players")).length, 0);
+});
 
 test("7. the live handler has exactly three places that call the provider, and the hook sits after them", () => {
   const live = codeOnly(

@@ -127,6 +127,35 @@ describe("the live card under a match in the list", () => {
   });
 });
 
+describe("the players of the match", () => {
+  const player = (name: string, rating: number, goals = 0, assists = 0) => ({ name, rating, goals, assists });
+  const topPlayers = {
+    best: "away" as const,
+    home: [player("H. One", 7.9, 0, 1), player("H. Two", 7), player("H. Three", 6.95)],
+    away: [player("A. One", 8.7, 2, 2), player("A. Two", 7.2, 1), player("A. Three", 7.1)]
+  };
+  const section = () => document.querySelector("[data-slot='top-players']");
+
+  it("names the best one and the first three of each side, in words", async () => {
+    mount(row({ topPlayers }));
+    await open();
+    expect(section()!.firstElementChild!.textContent).toMatch(/A\. OneHarbour, 2 goluri, 2 pase decisive8\.7/);
+    expect([...section()!.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
+      "7.9H. One1 pasă decisivă", "7.0H. Two", "7.0H. Three", "8.7A. One2 goluri, 2 pase decisive", "7.2A. Two1 gol", "7.1A. Three"
+    ]);
+    expect(screen.getAllByRole("img", { name: "Nota 8.7" })).toHaveLength(2);
+  });
+
+  it("is left out where there are no ratings", async () => {
+    for (const none of [null, undefined]) {
+      mount(row({ topPlayers: none }));
+      await open();
+      expect(section()).toBeNull();
+      cleanup();
+    }
+  });
+});
+
 describe("events in words", () => {
   const t = (key: string, params?: Record<string, string | number>) => translate("ro", key, params);
   const lines = (event: Partial<MatchLiveEvent>) => eventLines({ minute: 1, team: "home", type: "goal", ...event } as MatchLiveEvent, t);
@@ -144,6 +173,7 @@ describe("events in words", () => {
 
   it("puts a reason in the reader's language and never shows one it does not recognise", () => {
     expect(lines({ type: "yellow", player: "A", reason: "Foul" })).toEqual({ main: "A", more: "fault" });
+    expect(lines({ type: "red", player: "A", reason: "Serious Foul" })).toEqual({ main: "A", more: "fault grav" });
     expect(lines({ type: "yellow", player: "A", reason: "Something odd" })).toEqual({ main: "A", more: null });
     expect(lines({ type: "var", detail: "Goal Disallowed - offside", player: "A" })).toEqual({ main: "Gol anulat", more: "A, ofsaid" });
     expect(lines({ type: "var", detail: "Penalty confirmed" })).toEqual({ main: "Penalty confirmat", more: null });
