@@ -43,6 +43,7 @@ const REASONS: ReadonlyArray<[RegExp, string]> = [
   [/tripping/i, "match.reasonTripping"],
   [/violent|fight/i, "match.reasonViolent"],
   [/unsport|unallowed|celebration/i, "match.reasonUnsporting"],
+  [/serious\s?foul/i, "match.reasonSeriousFoul"],
   [/foul/i, "match.reasonFoul"]
 ];
 const DECISIONS: ReadonlyArray<[RegExp, string]> = [

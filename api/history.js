@@ -5,7 +5,6 @@ import { USER_TIERS, maskPredictionForTier } from "../server-utils/accessTier.js
 import { loadEntitlement } from "../server-utils/entitlement.js";
 import { isWarmPredictQuotaExempt } from "../server-utils/userDailyWarmPredictUsage.js";
 import { calendarDateKeyEuropeBucharest } from "../server-utils/fixtureCalendarDateKey.js";
-import { logFixtureDetails } from "../server-utils/fixtureDetailSurvey.js";
 import { fixtureIdBatches } from "../server-utils/fixtureIdBatches.js";
 import { isAuthorizedCronOrInternalRequest } from "../server-utils/cronRequestAuth.js";
 import { getWithCache, kv } from "../server-utils/fetcher.js";
@@ -1040,8 +1039,6 @@ export async function handleHistorySync(req, res, timing = null) {
     }
 
     });
-
-    logFixtureDetails("sync", [...fixtureById.values()]);
 
     const providerHealth = providerTally.summary();
     if (!providerHealth.ok) {

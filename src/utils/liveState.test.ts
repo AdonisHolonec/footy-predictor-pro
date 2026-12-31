@@ -73,6 +73,11 @@ describe("history hydration lands on top of live state", () => {
     expect(merged.liveEvents).toEqual(LIVE_EVENTS);
   });
 
+  test("the best players survive", () => {
+    const topPlayers = { best: "home" as const, home: [{ name: "A", rating: 7.8, goals: 1, assists: 0 }], away: [{ name: "B", rating: 7, goals: 0, assists: 0 }] };
+    expect(applyLiveStateCarryForward([liveRow({ topPlayers })], [storedRow()])[0].topPlayers).toEqual(topPlayers);
+  });
+
   test("the live confidence adjustment survives", () => {
     const [merged] = applyLiveStateCarryForward([liveRow()], [storedRow()]);
     expect(merged.confidenceEngine?.liveAdjustment).toEqual({ delta: 3, reason: "aligned" });

@@ -527,6 +527,10 @@ export type MatchLiveEvent = {
   reason?: string;
 };
 
+/** The best three of each side so far; `best` is the side of the best of all. */
+export type TopPlayer = { name: string; rating: number; goals: number; assists: number };
+export type TopPlayers = { best: "home" | "away"; home: TopPlayer[]; away: TopPlayer[] };
+
 export type PredictionRow = {
   /** When the server calculated this prediction; a later one replaces it. */
   savedAt?: string;
@@ -561,6 +565,8 @@ export type PredictionRow = {
   } | null;
   /** Real match events from /fixtures/events (in-play only) — absent/empty means nothing happened yet or the league has none. */
   liveEvents?: MatchLiveEvent[];
+  /** In-play only; absent in the first minutes and in leagues without player ratings. */
+  topPlayers?: TopPlayers | null;
   /** Real AI-generated one-sentence narration of the current state (opt-in, server-side) — null/absent is normal. */
   momentumNarrative?: string | null;
   /** Merged from history when available — drives WIN/LOSS on the card. */

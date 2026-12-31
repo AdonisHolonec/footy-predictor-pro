@@ -6,6 +6,7 @@ import { eventIcon, eventLabel, eventLines, formatMinute } from "../../utils/liv
 import { mergeReadings } from "../../utils/momentumWave";
 import MomentumWave from "./MomentumWave";
 import StatRow from "./StatRow";
+import TopPlayersList from "./TopPlayersList";
 
 /** The first ones shown; the rest are one press away, in place. */
 const FIRST_EVENTS = 5;
@@ -26,9 +27,9 @@ const STATS: Record<keyof MomentumRawStats, { key: string; suffix?: string; digi
   passAccuracy: { key: "match.statPassAccuracy", suffix: "%" }
 };
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, className = "", children }: { title: string; className?: string; children: ReactNode }) {
   return (
-    <section className="min-w-0">
+    <section className={`min-w-0 ${className}`}>
       <h3 className="mb-2 text-base font-semibold text-[var(--fp-text)]">{title}</h3>
       {children}
     </section>
@@ -57,7 +58,7 @@ function Shortened<T>({ items, first, children }: { items: T[]; first: number; c
 }
 
 /**
- * What is happening in a match being played: events, statistics, momentum. One card, the same
+ * What is happening in a match being played: events, statistics, momentum, players. One card, the same
  * under a match in the list and in the match's own sheet. A part without data is left out.
  */
 export default function LiveDetails({ match, wide = false }: { match: PredictionRow; wide?: boolean }) {
@@ -111,6 +112,11 @@ export default function LiveDetails({ match, wide = false }: { match: Prediction
       {match.momentum && (
         <Section title={t("card.momentum")}>
           <MomentumWave match={match} readings={readings} />
+        </Section>
+      )}
+      {match.topPlayers && (
+        <Section title={t("match.playersTitle")} className={wide ? "lg:col-span-full" : ""}>
+          <TopPlayersList players={match.topPlayers} teams={match.teams} wide={wide} />
         </Section>
       )}
     </div>
