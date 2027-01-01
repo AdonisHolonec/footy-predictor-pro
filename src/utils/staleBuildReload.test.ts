@@ -50,7 +50,8 @@ it("never reloads when it could not remember having done so", () => {
 
 describe("the first file, watched from index.html", () => {
   const html = readFileSync(join(__dirname, "../../index.html"), "utf8");
-  const code = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((c) => c.includes("location.reload"))!;
+  const scripts = new DOMParser().parseFromString(html, "text/html").querySelectorAll("script:not([src])");
+  const code = [...scripts].map((script) => script.textContent!).find((text) => text.includes("location.reload"))!;
   const reloadPage = vi.fn();
   let time = 5_000_000;
   const at = { now: () => time };
