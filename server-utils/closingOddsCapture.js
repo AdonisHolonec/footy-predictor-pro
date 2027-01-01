@@ -117,7 +117,7 @@ export async function captureClosingOdds(options = {}) {
   const { data: rows, error } = await supabase
     .from(HISTORY_TABLE)
     .select(
-      "fixture_id, kickoff_at, match_status, closing_odds_captured_at, closing_odds_home, closing:raw_payload->closingOdds, odds_closing:raw_payload->oddsClosing"
+      "fixture_id, kickoff_at, match_status, closing_odds_captured_at, closing_odds_home, closing:payload_core->closingOdds, odds_closing:payload_core->oddsClosing"
     )
     .gte("kickoff_at", fromIso)
     .lte("kickoff_at", toIso)

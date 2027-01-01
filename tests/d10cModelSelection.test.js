@@ -112,7 +112,7 @@ function throughProjection(r) {
 
 const EXPECTED_SELECT =
   "fixture_id, league_id, kickoff_at, score_home, score_away, odds_home, odds_draw, odds_away, luck_hxg, luck_axg, " +
-  "evaluation:raw_payload->evaluation, modelMeta:raw_payload->modelMeta, luckStats:raw_payload->luckStats";
+  "evaluation:payload_core->evaluation, modelMeta:payload_core->modelMeta, luckStats:payload_core->luckStats";
 
 function supabaseStub(selects) {
   return {
@@ -231,8 +231,8 @@ test("[D][E] no ModelLab consumer selects the bare document or a wildcard", asyn
     for (const s of selects) {
       assert.ok(!/(^|,\s*)raw_payload(\s*,|$)/.test(s), `still selects the whole document: ${s}`);
       assert.ok(!s.includes("*"), `uses a wildcard: ${s}`);
-      for (const m of s.match(/raw_payload[^,]*/g) || []) {
-        assert.ok(m.startsWith("raw_payload->"), `unscoped document read: ${m}`);
+      for (const m of s.match(/(raw_payload|payload_core)[^,]*/g) || []) {
+        assert.ok(m.startsWith("payload_core->"), `unscoped document read: ${m}`);
       }
     }
   }
@@ -256,7 +256,7 @@ test("[F] the shared select carries every scalar column and exactly three blocks
   }
   assert.equal(modelSelectionSelect(), EXPECTED_SELECT);
   // exactly three block projections, each scoped
-  assert.equal((modelSelectionSelect().match(/raw_payload->/g) || []).length, 3);
+  assert.equal((modelSelectionSelect().match(/payload_core->/g) || []).length, 3);
 });
 
 /* ------------------------------------------------------------------ */
@@ -487,7 +487,7 @@ test("[O] the projected select names no full document, which is what removed the
   const s = modelSelectionSelect();
   assert.ok(!/(^|,\s*)raw_payload(\s*,|$)/.test(s));
   // production replay 2026-08-26: full document -> 57014 @ 19.85s; this select -> 200 in ~2.1-3.9s / 6.23 MB
-  assert.equal((s.match(/raw_payload->/g) || []).length, MODEL_SELECTION_PAYLOAD_BLOCKS.length);
+  assert.equal((s.match(/payload_core->/g) || []).length, MODEL_SELECTION_PAYLOAD_BLOCKS.length);
 });
 
 test("[P] D10b block lists are untouched by D10c", () => {

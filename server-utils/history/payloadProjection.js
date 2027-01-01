@@ -53,10 +53,25 @@
  * and the block lists are exported so tests can pin them against the source.
  */
 
+/** The arrays `payload_core` leaves out (migrations 079 and 080). */
+const NOT_IN_CORE = new Set(["markets", "positiveMarkets", "negativeMarkets"]);
+
+/**
+ * The column a projection reads from.
+ *
+ * `payload_core` is the same document without the market arrays, which are most of its
+ * weight, and Postgres unpacks the whole column to reach any path. So everything is read
+ * from there, except a projection that asks for those arrays, or for all of valueEngine.
+ */
+function sourceColumn(paths) {
+  const needsMarkets = paths.some(([block, key]) => block === "valueEngine" && (key === undefined || NOT_IN_CORE.has(key)));
+  return needsMarkets ? "raw_payload" : "payload_core";
+}
+
 /**
  * PostgREST projection for a set of top-level `raw_payload` keys.
  *
- * Produces `evaluation:raw_payload->evaluation, probs:raw_payload->probs`, which
+ * Produces `evaluation:payload_core->evaluation, probs:payload_core->probs`, which
  * returns each block as JSON under its own alias. `->` (not `->>`) is required:
  * `->>` would stringify the block and every consumer expects an object.
  *
@@ -65,7 +80,8 @@
  */
 export function payloadBlockSelect(blocks) {
   const list = Array.isArray(blocks) ? blocks : [];
-  return list.map((block) => `${block}:raw_payload->${block}`).join(", ");
+  const source = sourceColumn(list.map((block) => [block]));
+  return list.map((block) => `${block}:${source}->${block}`).join(", ");
 }
 
 /**
@@ -117,7 +133,7 @@ export function rehydratePayloadBlocks(row, blocks) {
  * A spec maps an alias to a path inside raw_payload:
  *
  *   { veBestMarket: ["valueEngine", "bestMarket"] }
- *   -> select fragment  veBestMarket:raw_payload->valueEngine->bestMarket
+ *   -> select fragment  veBestMarket:payload_core->valueEngine->bestMarket
  *   -> rehydrated as    raw_payload.valueEngine.bestMarket
  *
  * `->` (never `->>`) keeps JSON types: objects stay objects, numbers stay
@@ -140,8 +156,9 @@ export function rehydratePayloadBlocks(row, blocks) {
  * @returns {string} comma-separated select fragment ("" for an empty spec)
  */
 export function payloadPathSelect(spec) {
+  const source = sourceColumn(Object.values(spec || {}));
   return Object.entries(spec || {})
-    .map(([alias, path]) => `${alias}:raw_payload->${path.join("->")}`)
+    .map(([alias, path]) => `${alias}:${source}->${path.join("->")}`)
     .join(", ");
 }
 

@@ -23,6 +23,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  payloadBlockSelect,
   payloadPathSelect,
   selectWithPayloadPaths,
   rehydratePayloadPaths,
@@ -47,7 +48,7 @@ import { SCAN2_SELECT } from "../api/history.js";
 import { SCAN2_PAYLOAD_PATHS } from "../server-utils/history/scan2PayloadPaths.js";
 
 /**
- * Simulate what PostgREST returns for `alias:raw_payload->a->b`: walk with
+ * Simulate what PostgREST returns for `alias:payload_core->a->b`: walk with
  * jsonb `->` semantics (missing key or non-object -> null), then JSON
  * round-trip the whole row exactly like the wire does.
  */
@@ -70,7 +71,7 @@ function simulateProjectedRow(fullRow, spec) {
 const projectAndRehydrate = (fullRow, spec) =>
   rehydratePayloadPaths(simulateProjectedRow(fullRow, spec), spec);
 
-/** A select string may mention raw_payload only as a `raw_payload->` subpath. */
+/** A select string may mention raw_payload only as a `payload_core->` subpath. */
 function assertNoFullPayload(select, label) {
   const bare = select.match(/raw_payload(?!->)/g);
   assert.equal(bare, null, `${label} must not transport the full raw_payload column: ${select}`);
@@ -82,9 +83,9 @@ function assertNoFullPayload(select, label) {
 
 test("payloadPathSelect builds aliased subpath fragments", () => {
   const spec = { a: ["x"], deep: ["y", "z"] };
-  assert.equal(payloadPathSelect(spec), "a:raw_payload->x, deep:raw_payload->y->z");
+  assert.equal(payloadPathSelect(spec), "a:payload_core->x, deep:payload_core->y->z");
   assert.equal(payloadPathSelect({}), "");
-  assert.equal(selectWithPayloadPaths("c1, c2", spec), "c1, c2, a:raw_payload->x, deep:raw_payload->y->z");
+  assert.equal(selectWithPayloadPaths("c1, c2", spec), "c1, c2, a:payload_core->x, deep:payload_core->y->z");
   assert.equal(selectWithPayloadPaths("c1", {}), "c1");
 });
 
@@ -154,7 +155,7 @@ test("valueEngine is never selected as a whole block (267.7 KB/row)", () => {
     ALERTS_HISTORY_SELECT,
     SCAN2_SELECT
   ]) {
-    assert.ok(!/raw_payload->valueEngine(?!->)/.test(select), select);
+    assert.ok(!/payload_core->valueEngine(?!->)/.test(select), select);
   }
 });
 
@@ -327,4 +328,28 @@ test("the benchmark sweep and the closing-odds scan read the fields they use, ne
   const wholeReads = capture.match(/\.select\("[^"]*raw_payload"\)[\s\S]{0,80}/g) || [];
   assert.equal(wholeReads.length, 1);
   assert.match(wholeReads[0], /\.eq\("fixture_id", fixtureId\)/, "one match at a time");
+});
+
+test("everything is read from the light copy, unless it asks for the market arrays", () => {
+  assert.equal(payloadPathSelect({ a: ["valueEngine", "odds"], b: ["probs"] }), "a:payload_core->valueEngine->odds, b:payload_core->probs");
+  for (const heavy of [["valueEngine", "markets"], ["valueEngine", "positiveMarkets"], ["valueEngine", "negativeMarkets"], ["valueEngine"]]) {
+    assert.equal(payloadPathSelect({ x: heavy }), `x:raw_payload->${heavy.join("->")}`);
+  }
+  assert.equal(payloadPathSelect({ a: ["teams"], b: ["valueEngine", "markets"] }), "a:raw_payload->teams, b:raw_payload->valueEngine->markets", "one column per read");
+  assert.equal(payloadBlockSelect(["valueEngine"]), "valueEngine:raw_payload->valueEngine");
+});
+
+test("the arrays the readers avoid are exactly the ones the database leaves out", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/080_payload_core_without_dead_arrays.sql", import.meta.url), "utf8");
+  const body = migration.slice(migration.indexOf("as $$"), migration.indexOf("end;\n$$;"));
+  const dropped = [...body.matchAll(/#- '\{valueEngine,(\w+)\}'/g)].map((m) => m[1]);
+  assert.deepEqual(dropped, ["markets", "positiveMarkets", "negativeMarkets"]);
+  for (const key of dropped) assert.match(payloadPathSelect({ x: ["valueEngine", key] }), /raw_payload/);
+});
+
+test("nothing outside the backfills reads a path of the whole document", () => {
+  const files = ["../api/notifications/dispatch.js", "../api/backtest.js", "../api/alerts.js", "../api/history.js", "../server-utils/closingOddsCapture.js",
+    "../server-utils/globalSpecialBets.js", "../server-utils/lineupShadow/runLineupShadow.js", "../server-utils/predictionBenchmark/runBenchmarkSweep.js",
+    "../server-utils/publicPages/publicPageData.js", "../server-utils/context/refereeStatsFromHistory.js"];
+  for (const file of files) assert.ok(!/:raw_payload->/.test(readFileSync(new URL(file, import.meta.url), "utf8")), file);
 });

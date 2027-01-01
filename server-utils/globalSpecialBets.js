@@ -799,13 +799,13 @@ export async function listGlobalSpecialBets({
  * Columns settlement reads for a fixture. The totals are the PROMOTED columns
  * (migration 057) — the history sync writes them and no longer guarantees
  * `raw_payload.marketResults`. The legacy document is read only as a JSON path
- * (`raw_payload->marketResults`), never the 353 KB document, and only to cover
+ * (`payload_core->marketResults`), never the 353 KB document, and only to cover
  * rows written before 057 that were never backfilled.
  */
 export const FIXTURE_STATE_SELECT =
   "fixture_id, match_status, score_home, score_away, " +
   "corners_total, shots_total, shots_on_target_total, " +
-  "legacy_market_results:raw_payload->marketResults";
+  "legacy_market_results:payload_core->marketResults";
 
 /** The same facts without the document, for reading: a page of tickets can hold 160 matches. */
 const FIXTURE_RESULT_SELECT =
