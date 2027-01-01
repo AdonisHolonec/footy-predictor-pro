@@ -68,6 +68,13 @@ describe("match chances", () => {
     expect([...container.querySelectorAll(".fp-zone-number")].map((n) => n.textContent)).toEqual(["29%", "26%", "45%"]);
   });
 
+  it("counts each chance up to the number that is really printed there", () => {
+    const { container } = show(<MatchPitch match={match(28.6, 26.3, 45.1)} />);
+    const counts = [...container.querySelectorAll<HTMLElement>(".fp-tally .fp-count")];
+    expect(counts.map((n) => n.textContent)).toEqual(["29", "26", "45"]);
+    expect(counts.map((n) => n.closest<HTMLElement>(".fp-zone")!.style.getPropertyValue("--share"))).toEqual(["29", "26", "45"]);
+  });
+
   it("draws nothing when a chance is missing, never a zero", () => {
     const { container } = show(<><MatchPitch match={match(null, 26, 45)} /><TenMatches match={match(null, 26, 45)} /></>);
     expect(container.innerHTML).toBe("");

@@ -183,7 +183,7 @@ Motion is functional: it confirms an interaction, shows continuity between two s
 ### Match motion
 `match-motion.css`, one entrance token: `--fp-dur-scene` (640ms). Each movement states a fact.
 
-- **Opening the pitch:** zones go from equal thirds to their real share, so the favourite visibly gains ground; the shirts settle after them.
+- **Opening the pitch:** each number climbs from 0 to its chance while its zone goes from an equal third to the same share, so the favourite visibly gains ground; the shirts settle after them. It has its own token, `--fp-dur-tally` (1200ms), because a number has to be followed by eye.
 - **Ten matches:** the shirts appear one by one, in order.
 - **Goal:** the score bumps once when it changes, never on first render (`ChangeBump`).
 

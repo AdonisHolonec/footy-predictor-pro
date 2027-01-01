@@ -22,7 +22,8 @@ const SIDES = ["home", "draw", "away"] as const;
 
 /**
  * The pitch split by the three chances. The zones open from equal thirds to their
- * real share on entrance, so the favourite is visibly the side that gains ground.
+ * real share on entrance while the numbers climb from 0, so the favourite is visibly
+ * the side that gains ground.
  */
 export default function MatchPitch({ match, size = "card" }: Props) {
   const { t } = useLocale();
@@ -41,7 +42,7 @@ export default function MatchPitch({ match, size = "card" }: Props) {
       role="img"
       aria-label={chancesSpoken(match.teams, chances, t)}
       data-slot="match-pitch"
-      className={`flex w-full overflow-hidden ${look.box}`}
+      className={`fp-tally flex w-full overflow-hidden ${look.box}`}
     >
       {SIDES.map((side) => {
         const zone = side === "draw" ? { field: "var(--fp-draw)", ink: "var(--fp-on-draw)" } : fields[side];
@@ -57,7 +58,7 @@ export default function MatchPitch({ match, size = "card" }: Props) {
                 side === top ? look.top : look.number
               }`}
             >
-              {shown[side]}
+              <span className="fp-count">{shown[side]}</span>
               <span className="align-top text-[0.4em] leading-none">%</span>
             </span>
             <span className="flex w-full flex-col items-center gap-1.5">

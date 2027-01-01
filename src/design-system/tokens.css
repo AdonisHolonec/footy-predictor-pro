@@ -124,6 +124,8 @@
   --fp-dur-slow: 320ms;
   /* One entrance of the match pitch (DESIGN.md, Motion). Never a loop. */
   --fp-dur-scene: 640ms;
+  /* The three chances counting up from 0: long enough to be read as it climbs. */
+  --fp-dur-tally: 1200ms;
   /* How long a passing card stays; SINCE_VISIT_SHOWN_MS is the clock, this draws it. */
   --fp-dur-dwell: 15000ms;
   /* One beat of something live. */
@@ -504,6 +506,7 @@ html.fp-theme-switching *::after {
     --fp-dur: 0ms;
     --fp-dur-slow: 0ms;
     --fp-dur-scene: 0ms;
+    --fp-dur-tally: 0ms;
     --fp-dur-dwell: 0ms;
     --fp-dur-pulse: 0ms;
   }
