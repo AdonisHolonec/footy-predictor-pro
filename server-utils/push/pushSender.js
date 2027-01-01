@@ -43,7 +43,9 @@ export async function sendToSubscriptions({
   const body = JSON.stringify(payload);
   const options = {
     TTL: ttlSeconds,
-    urgency: "normal",
+    // Every message here is news for a person, shown on the lock screen. "normal" lets a
+    // phone hold it back to save power: on 2027-01-01 a new ticket showed minutes late.
+    urgency: "high",
     timeout: SEND_TIMEOUT_MS,
     vapidDetails: { subject: vapid.subject, publicKey: vapid.publicKey, privateKey: vapid.privateKey }
   };
