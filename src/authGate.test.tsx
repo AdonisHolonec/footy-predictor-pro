@@ -1,5 +1,5 @@
 import { Suspense, useEffect, type ReactNode } from "react";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
@@ -84,6 +84,7 @@ const SESSION = { access_token: "token-A" };
 afterEach(() => {
   cleanup();
   sessionStorage.clear();
+  localStorage.clear();
   mounts.dash = 0;
   mounts.admin = 0;
 });
@@ -281,6 +282,56 @@ describe("AuthGate - placeholder role is not authoritative", () => {
     // Still on /admin with an unread profile: neither the panel nor a guess, just a wait.
     await sequence([adminResolved, { session: SESSION, user: { ...USER, id: "u-2" }, authStatus: "profile-pending" }]);
     expect(screen.queryByTestId("admin")).toBeNull();
+  });
+
+  test("a returning admin signs in without the app starting first", async () => {
+    await sequence([adminResolved]);
+    cleanup();
+    mounts.admin = 0;
+    await sequence([adminPlaceholder, adminResolved]);
+    expect(await screen.findByTestId("admin")).toBeTruthy();
+    expect(mounts).toEqual({ dash: 0, admin: 1 });
+  });
+
+  test("the hint is about one account, and ends when the role or the profile read says otherwise", async () => {
+    await sequence([adminResolved]);
+    cleanup();
+    await sequence([{ ...userPlaceholder, user: { ...USER, id: "u-2" } }]);
+    expect(await screen.findByTestId("dash")).toBeTruthy();
+    cleanup();
+    await sequence([adminPlaceholder, { ...adminPlaceholder, authStatus: "auth-error" }]);
+    expect(await screen.findByTestId("dash"), "a failed read never leaves anyone waiting").toBeTruthy();
+    cleanup();
+    await sequence([userResolved]);
+    cleanup();
+    await sequence([userPlaceholder]);
+    expect(await screen.findByTestId("dash"), "no longer an admin").toBeTruthy();
+  });
+
+  test("an admin who chose the app goes straight into it", async () => {
+    await sequence([adminResolved]);
+    cleanup();
+    rememberAdminInApp(true);
+    await sequence([adminPlaceholder]);
+    expect(await screen.findByTestId("dash")).toBeTruthy();
+  });
+
+  test("a second tab in the background loads the panel only when it is looked at", async () => {
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    await sequence([adminResolved]);
+    expect(mounts).toEqual({ dash: 0, admin: 0 });
+
+    hidden.mockReturnValue(false);
+    fireEvent(document, new Event("visibilitychange"));
+    expect(await screen.findByTestId("admin")).toBeTruthy();
+
+    // Once opened it stays, whatever tab is in front.
+    hidden.mockReturnValue(true);
+    fireEvent(document, new Event("visibilitychange"));
+    hidden.mockReturnValue(false);
+    fireEvent(document, new Event("visibilitychange"));
+    expect(mounts.admin).toBe(1);
+    hidden.mockRestore();
   });
 
   test("only the literal admin role opens AdminDashboard - any other resolved role is a user", async () => {

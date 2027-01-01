@@ -53,10 +53,16 @@ export function useAdminPresence(enabled: boolean): UseAdminPresenceResult {
     };
 
     void load();
-    const timer = window.setInterval(() => void load(), REFRESH_MS);
+    // Nobody reads a hidden tab; the list is brought up to date when it is back on screen.
+    const refresh = () => {
+      if (!document.hidden) void load();
+    };
+    const timer = window.setInterval(refresh, REFRESH_MS);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [enabled]);
 
