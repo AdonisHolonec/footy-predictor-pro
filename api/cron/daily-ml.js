@@ -41,8 +41,7 @@ import { captureOpsSnapshot } from "../../server-utils/observability/opsSnapshot
 import { logError, logInfo } from "../../server-utils/observability/logger.js";
 import { runAndPromote } from "../../server-utils/modelLab/BlendRecipeSelection.js";
 import {
-  modelSelectionSelect,
-  rehydrateModelSelectionRows
+  loadModelSelectionRows
 } from "../../server-utils/modelLab/modelSelectionRows.js";
 import { extractRawTriple, extractStackerModelTriple } from "../../server-utils/ml/extractRawTriple.js";
 import {
@@ -558,16 +557,8 @@ async function handlerImpl(req, res) {
   // Auto model selection — every model competes over 30/90/365d; promote the best.
   if (mode === "model-selection" || mode === "model_select" || mode === "model-select") {
     try {
-      const cutoffIso = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
-      const { data, error } = await supabase
-        .from("predictions_history")
-        .select(modelSelectionSelect())
-        .gte("kickoff_at", cutoffIso)
-        .in("validation", ["win", "loss"])
-        .order("kickoff_at", { ascending: true })
-        .limit(12000);
-      if (error) throw error;
-      const result = await runAndPromote(rehydrateModelSelectionRows(data));
+      const { rows } = await loadModelSelectionRows(supabase, { days: 365, maxRows: 12000 });
+      const result = await runAndPromote(rows);
       logInfo("cron.model_selection", { promoted: result.promoted?.id, composite: result.promoted?.compositeScore });
       return res.status(200).json({ ok: true, mode, promoted: result.promoted, selected: result.selected });
     } catch (err) {
