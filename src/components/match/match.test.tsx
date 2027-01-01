@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LocaleProvider } from "../../context/LocaleContext";
@@ -68,11 +68,60 @@ describe("match chances", () => {
     expect([...container.querySelectorAll(".fp-zone-number")].map((n) => n.textContent)).toEqual(["29%", "26%", "45%"]);
   });
 
-  it("counts each chance up to the number that is really printed there", () => {
-    const { container } = show(<MatchPitch match={match(28.6, 26.3, 45.1)} />);
-    const counts = [...container.querySelectorAll<HTMLElement>(".fp-tally .fp-count")];
-    expect(counts.map((n) => n.textContent)).toEqual(["29", "26", "45"]);
-    expect(counts.map((n) => n.closest<HTMLElement>(".fp-zone")!.style.getPropertyValue("--share"))).toEqual(["29", "26", "45"]);
+  describe("counting up", () => {
+    let frames: FrameRequestCallback[] = [];
+    const tick = (time: number) => {
+      const due = frames;
+      frames = [];
+      due.forEach((run) => run(time));
+    };
+    const showing = (box: Element) =>
+      [...box.querySelectorAll(".fp-count")].map((n) => (n.hasAttribute("data-counting") ? n.lastElementChild : n.firstElementChild)!.textContent);
+    const withDuration = (value: string) =>
+      vi.spyOn(window, "getComputedStyle").mockReturnValue({ getPropertyValue: () => value } as unknown as CSSStyleDeclaration);
+
+    beforeEach(() => {
+      frames = [];
+      vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => frames.push(run));
+      vi.stubGlobal("cancelAnimationFrame", () => {});
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it("climbs from 0 to each chance, writing the digits as it goes", () => {
+      withDuration(" 1200ms");
+      const { container } = show(<MatchPitch match={match(28.6, 26.3, 45.1)} />);
+      expect(showing(container)).toEqual(["0", "0", "0"]);
+      tick(1000);
+      tick(1400);
+      const midway = showing(container).map(Number);
+      midway.forEach((n, i) => {
+        expect(n).toBeGreaterThan(0);
+        expect(n).toBeLessThan([29, 26, 45][i]);
+      });
+      tick(2200);
+      expect(container.querySelector("[data-counting]")).toBeNull();
+      expect([...container.querySelectorAll(".fp-zone-number")].map((n) => n.textContent)).toEqual(["29%", "26%", "45%"]);
+      expect(frames).toHaveLength(0);
+    });
+
+    it("waits for its card to be on screen", () => {
+      withDuration("1200ms");
+      const pitch = (seen: boolean) => <LocaleProvider><MatchPitch match={match(28.6, 26.3, 45.1)} seen={seen} /></LocaleProvider>;
+      const { container, rerender } = render(pitch(false));
+      expect(container.querySelector("[data-counting]")).toBeNull();
+      rerender(pitch(true));
+      expect(showing(container)).toEqual(["0", "0", "0"]);
+    });
+
+    it("shows the chances at once when motion is reduced", () => {
+      withDuration("0ms");
+      const { container } = show(<MatchPitch match={match(28.6, 26.3, 45.1)} />);
+      expect(showing(container)).toEqual(["29", "26", "45"]);
+      expect(frames).toHaveLength(0);
+    });
   });
 
   it("draws nothing when a chance is missing, never a zero", () => {
