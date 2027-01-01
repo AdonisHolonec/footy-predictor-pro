@@ -71,8 +71,7 @@ export function buildClosingOddsBlob(oddsApiResponse, capturedAt = new Date().to
 
 function alreadyCaptured(row) {
   if (row.closing_odds_captured_at) return true;
-  const payload = row.raw_payload && typeof row.raw_payload === "object" ? row.raw_payload : {};
-  const c = payload.closingOdds || payload.oddsClosing;
+  const c = row.closing || row.odds_closing;
   return Boolean(c && (c.home || c.capturedAt));
 }
 
@@ -118,7 +117,7 @@ export async function captureClosingOdds(options = {}) {
   const { data: rows, error } = await supabase
     .from(HISTORY_TABLE)
     .select(
-      "fixture_id, kickoff_at, match_status, closing_odds_captured_at, closing_odds_home, raw_payload"
+      "fixture_id, kickoff_at, match_status, closing_odds_captured_at, closing_odds_home, closing:raw_payload->closingOdds, odds_closing:raw_payload->oddsClosing"
     )
     .gte("kickoff_at", fromIso)
     .lte("kickoff_at", toIso)
@@ -162,7 +161,17 @@ export async function captureClosingOdds(options = {}) {
       continue;
     }
 
-    const prev = row.raw_payload && typeof row.raw_payload === "object" ? row.raw_payload : {};
+    // The document is read for one match at a time, and only when it is about to be written.
+    const { data: stored, error: readError } = await supabase
+      .from(HISTORY_TABLE)
+      .select("raw_payload")
+      .eq("fixture_id", fixtureId)
+      .maybeSingle();
+    if (readError || !stored) {
+      skipped += 1;
+      continue;
+    }
+    const prev = stored.raw_payload && typeof stored.raw_payload === "object" ? stored.raw_payload : {};
     const nextPayload = {
       ...prev,
       closingOdds: blob,
