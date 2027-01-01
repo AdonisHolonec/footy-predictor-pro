@@ -4,12 +4,15 @@ import { useLocale } from "../../context/LocaleContext";
 import { wholePercents } from "../../../server-utils/publicPages/publicPageFormat.js";
 import { pitchFields } from "../../../server-utils/teamKits.js";
 import { chancesSpoken, readChances } from "../../utils/matchChances";
+import CountUp from "./CountUp";
 import TeamShirt from "./TeamShirt";
 
 type Props = {
   match: Pick<PredictionRow, "teams" | "probs">;
   /** `card`: inside a card. `hero`: top of the match, with names. `poster`: the front page. */
   size?: keyof typeof SIZE;
+  /** False while the card waits off screen (useSeen): the numbers start when it arrives. */
+  seen?: boolean;
 };
 
 const SIZE = {
@@ -25,7 +28,7 @@ const SIDES = ["home", "draw", "away"] as const;
  * real share on entrance while the numbers climb from 0, so the favourite is visibly
  * the side that gains ground.
  */
-export default function MatchPitch({ match, size = "card" }: Props) {
+export default function MatchPitch({ match, size = "card", seen = true }: Props) {
   const { t } = useLocale();
   const chances = readChances(match.probs);
   if (!chances) return null;
@@ -58,7 +61,7 @@ export default function MatchPitch({ match, size = "card" }: Props) {
                 side === top ? look.top : look.number
               }`}
             >
-              <span className="fp-count">{shown[side]}</span>
+              <CountUp value={shown[side]} run={seen} />
               <span className="align-top text-[0.4em] leading-none">%</span>
             </span>
             <span className="flex w-full flex-col items-center gap-1.5">
