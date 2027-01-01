@@ -7,8 +7,11 @@
  * Once, because a file can also be missing for a reason a reload does not cure
  * (offline, a broken release). A second failure within the window is left to
  * surface as the error it is, instead of reloading for ever.
+ *
+ * The app's very first file cannot be watched from inside itself: index.html does
+ * that, with this same key and window.
  */
-const RELOADED_AT_KEY = "fp.build.reloadedAt";
+export const RELOADED_AT_KEY = "fp.build.reloadedAt";
 export const RELOAD_WINDOW_MS = 60_000;
 
 export function installStaleBuildReload(
