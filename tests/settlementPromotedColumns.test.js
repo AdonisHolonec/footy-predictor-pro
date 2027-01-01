@@ -471,6 +471,13 @@ test("the scan chunk default is small enough to commit", () => {
   );
 });
 
+test("the scan that reads the whole document takes at most 25 matches at a time", () => {
+  const scan1 = HISTORY_SOURCE.slice(HISTORY_SOURCE.indexOf('phase("scan1Ms"'), HISTORY_SOURCE.indexOf("counters.scanned = candidates.length"));
+  assert.match(HISTORY_SOURCE, /const documentChunkSize = Math\.min\(scanChunkSize, 25\);/);
+  assert.ok(scan1.includes("raw_payload") && scan1.includes("documentChunkSize"));
+  assert.ok(!scan1.includes("scanChunkSize"), "a document page sized for small columns");
+});
+
 test("has_first_half_probs is immutable and cannot be written by settlement", () => {
   assert.ok(IMMUTABLE_COLUMNS.includes("has_first_half_probs"));
   assert.equal(MUTABLE_COLUMNS.includes("has_first_half_probs"), false);

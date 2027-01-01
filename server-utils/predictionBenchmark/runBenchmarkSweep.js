@@ -80,7 +80,7 @@ export async function runBenchmarkSweep({ getWithCache }) {
   const { data: candidates, error: candidatesError } = await supabase
     .from(HISTORY_TABLE)
     .select(
-      "fixture_id, league_id, kickoff_at, recommended_pick, recommended_confidence, match_status, score_home, score_away, validation, raw_payload"
+      "fixture_id, league_id, kickoff_at, recommended_pick, recommended_confidence, match_status, score_home, score_away, validation, our_odd:raw_payload->recommended->odd, our_family:raw_payload->recommended->family"
     )
     .gte("kickoff_at", cutoffIso)
     .not("recommended_pick", "is", null)
@@ -126,8 +126,8 @@ export async function runBenchmarkSweep({ getWithCache }) {
       fetched += 1;
 
       const fixtureTeams = await resolveFixtureTeams(fixtureId, getWithCache);
-      const ourOdd = Number(row.raw_payload?.recommended?.odd) || null;
-      const ourFamily = row.raw_payload?.recommended?.family || null;
+      const ourOdd = Number(row.our_odd) || null;
+      const ourFamily = row.our_family || null;
       const ourRecommendation = {
         pick: row.recommended_pick,
         confidence: Number(row.recommended_confidence),

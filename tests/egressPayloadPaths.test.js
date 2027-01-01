@@ -18,6 +18,7 @@
  * fail before production silently reads `undefined` — this file is the pin the
  * payloadPaths.js "RULE" comments point at.
  */
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -316,4 +317,14 @@ test("meta-learning: projectMetaRows is identical on full vs projected rows", ()
       JSON.stringify(result, (key, value) => (key === "computed_at" ? "<clock>" : value))
     );
   assert.deepEqual(stripClock(projected), stripClock(full));
+});
+
+test("the benchmark sweep and the closing-odds scan read the fields they use, never whole documents", () => {
+  const sweep = readFileSync(new URL("../server-utils/predictionBenchmark/runBenchmarkSweep.js", import.meta.url), "utf8");
+  assert.ok(!/raw_payload(?!->)/.test(sweep), "a week of whole documents in one answer");
+
+  const capture = readFileSync(new URL("../server-utils/closingOddsCapture.js", import.meta.url), "utf8");
+  const wholeReads = capture.match(/\.select\("[^"]*raw_payload"\)[\s\S]{0,80}/g) || [];
+  assert.equal(wholeReads.length, 1);
+  assert.match(wholeReads[0], /\.eq\("fixture_id", fixtureId\)/, "one match at a time");
 });

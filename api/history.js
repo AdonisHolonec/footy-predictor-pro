@@ -914,12 +914,18 @@ export async function handleHistorySync(req, res, timing = null) {
     number — it is bounded by the projection, not by the chunk.
   */
   const scanChunkSize = Math.max(25, Math.min(Number(process.env.HISTORY_SYNC_SCAN_CHUNK || 100), 2000));
+  /*
+    Scan 1 reads the whole document, ~190 KB a row. The database builds each page in
+    memory before sending it, and its server has about 410 MB in all: 2027-01-01 it ran
+    out and stopped answering for six hours. The other scans read small columns.
+  */
+  const documentChunkSize = Math.min(scanChunkSize, 25);
   const scanMaxRows = Math.max(scanChunkSize, Math.min(Number(process.env.HISTORY_SYNC_SCAN_MAX_ROWS || 10000), 50000));
 
   try {
     const candidates = [];
     await phase("scan1Ms", "scan_pending", async () => {
-      for (let offset = 0; offset < scanMaxRows; offset += scanChunkSize) {
+      for (let offset = 0; offset < scanMaxRows; offset += documentChunkSize) {
         const { data: page, error: readError } = await supabase
           .from(HISTORY_TABLE)
           .select("fixture_id, league_id, kickoff_at, recommended_pick, match_status, score_home, score_away, validation, value_bet_validation, raw_payload")
@@ -927,11 +933,11 @@ export async function handleHistorySync(req, res, timing = null) {
           .or("validation.eq.pending,match_status.not.in.(FT,AET,PEN)")
           .order("kickoff_at", { ascending: false })
           .order("fixture_id", { ascending: false })
-          .range(offset, offset + scanChunkSize - 1);
+          .range(offset, offset + documentChunkSize - 1);
         if (readError) throw readError;
         if (!page?.length) break;
         candidates.push(...page);
-        if (page.length < scanChunkSize) break;
+        if (page.length < documentChunkSize) break;
       }
       /*
         Matches that left the window without ever reaching a final status. A provider
@@ -946,7 +952,7 @@ export async function handleHistorySync(req, res, timing = null) {
         .not("match_status", "in", "(FT,AET,PEN)")
         .order("kickoff_at", { ascending: false })
         .order("fixture_id", { ascending: false })
-        .limit(scanChunkSize);
+        .limit(documentChunkSize);
       if (strandedError) throw strandedError;
       candidates.push(...(stranded || []));
     });
