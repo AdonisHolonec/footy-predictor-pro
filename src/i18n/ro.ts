@@ -1011,7 +1011,7 @@ export const ro: Dict = {
     marketsTitle: "Piețe",
     marketsSub: "Goluri · Cornere · Șuturi · Cartonașe",
     oddsValue: "Cote pentru rezultat",
-    ticketTitle: "Construiește un bilet de 2–3 selecții",
+    ticketTitle: "Betbuilder 2 sau 3 selecții",
     ticketPreview: "{n} selecții · cotă totală {odd}",
     ticketSize: "Câte selecții",
     ticketNone: "Nu sunt destule semnale puternice pentru un bilet la acest meci.",
