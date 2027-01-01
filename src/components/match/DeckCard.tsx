@@ -29,7 +29,7 @@ export default function DeckCard({ match, onOpen }: { match: PredictionRow; onOp
         onClick={onOpen}
         className="flex h-full w-full flex-col overflow-hidden rounded-[var(--fp-radius-lg)] bg-[var(--fp-bg-card)] text-left shadow-fp focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-accent)]"
       >
-        <MatchPitch match={match} />
+        <MatchPitch match={match} seen={seen} />
         <span className="block px-4 pb-4 pt-3">
           <span className="flex justify-between gap-3 text-sm text-[var(--fp-text-muted)]">
             <span className="min-w-0 truncate">{match.league}</span>
