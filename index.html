@@ -51,6 +51,32 @@
         document.documentElement.classList.add("theme-" + theme);
       })();
     </script>
+    <script>
+      /* A page served in the moment of a release points at a build that has just
+         gone, so not even the first file arrives and the screen stays empty.
+         src/utils/staleBuildReload.ts cures this for every later screen, but it is
+         inside that first file; this is the same rule for the file itself: load the
+         page again, once. The key and the window are its own, kept in step by its
+         test. The second's wait lets the new build reach the server that answered. */
+      (function () {
+        document.addEventListener(
+          "error",
+          function (event) {
+            var file = event.target && (event.target.src || (event.target.rel === "stylesheet" && event.target.href));
+            if (!file || file.indexOf("/assets/") < 0 || !/^(SCRIPT|LINK)$/.test(event.target.tagName)) return;
+            try {
+              var last = Number(sessionStorage.getItem("fp.build.reloadedAt")) || 0;
+              if (Date.now() - last < 60000) return;
+              sessionStorage.setItem("fp.build.reloadedAt", String(Date.now()));
+            } catch (e) {
+              return; /* without storage there is no way to know it already happened */
+            }
+            setTimeout(function () { location.reload(); }, 1000);
+          },
+          true
+        );
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
