@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 
 import {
   MODEL_SELECTION_COLUMNS,
-  MODEL_SELECTION_PAYLOAD_BLOCKS,
+  MODEL_SELECTION_PAYLOAD_PATHS,
+  loadModelSelectionRows,
   modelSelectionSelect,
   rehydrateModelSelectionRows
 } from "../server-utils/modelLab/modelSelectionRows.js";
@@ -93,11 +94,11 @@ function row(doc, over = {}) {
   };
 }
 
-/** The PostgREST wire shape: one aliased column per projected block. */
-function projectedRow(r, blocks = MODEL_SELECTION_PAYLOAD_BLOCKS) {
+/** The PostgREST wire shape: one aliased column per projected path, null where it is missing. */
+function projectedRow(r) {
   const { raw_payload: doc, ...scalars } = r;
   const out = { ...scalars };
-  for (const b of blocks) if (doc && doc[b] !== undefined) out[b] = doc[b];
+  for (const [alias, path] of Object.entries(MODEL_SELECTION_PAYLOAD_PATHS)) out[alias] = path.reduce((value, key) => value?.[key], doc) ?? null;
   return out;
 }
 
@@ -112,7 +113,8 @@ function throughProjection(r) {
 
 const EXPECTED_SELECT =
   "fixture_id, league_id, kickoff_at, score_home, score_away, odds_home, odds_draw, odds_away, luck_hxg, luck_axg, " +
-  "evaluation:payload_core->evaluation, modelMeta:payload_core->modelMeta, luckStats:payload_core->luckStats";
+  "evaluation:payload_core->evaluation, elo:payload_core->modelMeta->elo, leagueParams:payload_core->modelMeta->leagueParams, " +
+  "injuries:payload_core->modelMeta->modularScores->injuries, luckStats:payload_core->luckStats";
 
 function supabaseStub(selects) {
   return {
@@ -238,8 +240,7 @@ test("[D][E] no ModelLab consumer selects the bare document or a wildcard", asyn
   }
 });
 
-test("[F] the shared select carries every scalar column and exactly three blocks", () => {
-  assert.deepEqual([...MODEL_SELECTION_PAYLOAD_BLOCKS], ["evaluation", "modelMeta", "luckStats"]);
+test("[F] the shared select carries every scalar column and only the paths it reads", () => {
   for (const col of [
     "fixture_id",
     "league_id",
@@ -255,8 +256,8 @@ test("[F] the shared select carries every scalar column and exactly three blocks
     assert.ok(MODEL_SELECTION_COLUMNS.includes(col), `missing scalar column ${col}`);
   }
   assert.equal(modelSelectionSelect(), EXPECTED_SELECT);
-  // exactly three block projections, each scoped
-  assert.equal((modelSelectionSelect().match(/payload_core->/g) || []).length, 3);
+  // modelMeta is 10 KB a match: never the whole block
+  assert.ok(!/payload_core->modelMeta(?!->)/.test(modelSelectionSelect()));
 });
 
 /* ------------------------------------------------------------------ */
@@ -487,13 +488,56 @@ test("[O] the projected select names no full document, which is what removed the
   const s = modelSelectionSelect();
   assert.ok(!/(^|,\s*)raw_payload(\s*,|$)/.test(s));
   // production replay 2026-08-26: full document -> 57014 @ 19.85s; this select -> 200 in ~2.1-3.9s / 6.23 MB
-  assert.equal((s.match(/payload_core->/g) || []).length, MODEL_SELECTION_PAYLOAD_BLOCKS.length);
+  assert.equal((s.match(/payload_core->/g) || []).length, Object.keys(MODEL_SELECTION_PAYLOAD_PATHS).length);
 });
 
 test("[P] D10b block lists are untouched by D10c", () => {
   assert.deepEqual([...CALIBRATION_PAYLOAD_BLOCKS], ["evaluation", "probs"]);
   assert.deepEqual([...STACKER_PAYLOAD_BLOCKS], ["evaluation", "probs", "odds", "modelMeta"]);
   assert.deepEqual([...LEAGUE_PROFILE_PAYLOAD_BLOCKS], []);
-  // D10c must not have widened or narrowed the mode=all projections
-  assert.notDeepEqual([...MODEL_SELECTION_PAYLOAD_BLOCKS], [...STACKER_PAYLOAD_BLOCKS]);
+});
+
+/* ------------------------------------------------------------------ */
+/* [Q] the whole window, in pages                                      */
+/* ------------------------------------------------------------------ */
+
+/** PostgREST in miniature: filters, orders, and never answers more than 1000 rows. */
+function fakeHistory(table, pages) {
+  return {
+    from: () => {
+      let rows = table.slice();
+      const chain = {
+        select: () => chain,
+        gte: (column, value) => ((rows = rows.filter((r) => r[column] >= value)), chain),
+        lt: (column, value) => ((rows = rows.filter((r) => r[column] < value)), chain),
+        in: () => chain,
+        order: (column, { ascending }) => (rows.sort((a, b) => (ascending ? 1 : -1) * (a[column] - b[column])), chain),
+        limit: async (n) => {
+          const data = rows.slice(0, Math.min(n, 1000));
+          pages.push(data.length);
+          return { data, error: null };
+        }
+      };
+      return chain;
+    }
+  };
+}
+
+test("[Q] more than 1000 matches are all read, in small pages, oldest first", async () => {
+  const now = Date.now();
+  // Fixture ids do not follow the calendar: a later match can have a lower id.
+  const table = Array.from({ length: 1260 }, (_, i) => projectedRow(row(fullDocument(), { fixture_id: 5000 + ((i * 11) % 1260), kickoff_at: new Date(now - (i + 1) * 36e5).toISOString() })));
+  table.push(projectedRow(row(fullDocument(), { fixture_id: 1, kickoff_at: new Date(now - 400 * 864e5).toISOString() })));
+  const pages = [];
+  const { rows } = await loadModelSelectionRows(fakeHistory(table, pages), { days: 365, maxRows: 12000 });
+  assert.equal(rows.length, 1260, "the one outside the window stays out");
+  assert.equal(new Set(rows.map((r) => r.fixture_id)).size, 1260);
+  assert.ok(pages.every((n) => n <= 250), pages.join());
+  assert.ok(rows.every((r, i) => i === 0 || r.kickoff_at >= rows[i - 1].kickoff_at));
+  assert.equal(rows[0].raw_payload.modelMeta.elo.home, 1562.4);
+});
+
+test("[Q] a failed page fails the comparison instead of shortening it", async () => {
+  const chain = { select: () => chain, gte: () => chain, in: () => chain, order: () => chain, limit: async () => ({ data: null, error: { message: "timeout" } }) };
+  await assert.rejects(loadModelSelectionRows({ from: () => chain }, { days: 90, maxRows: 6000 }), /timeout/);
 });

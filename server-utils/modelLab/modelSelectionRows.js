@@ -28,15 +28,18 @@
  * document, so `raw_payload` stays in the SELECT and the wire saving is ~zero.
  * Hence no migration 061, and none here either.
  *
- * THE RULE FOR ADDING A BLOCK: if `reconstructSources` starts reading a new
- * `payload.<key>`, add that key to MODEL_SELECTION_PAYLOAD_BLOCKS or it will
+ * PATHS, NOT BLOCKS, AND PAGES (2027-01-01): `modelMeta` is 10 KB a match and this path
+ * reads three small parts of it. A year of matches became one ~30 MB answer, which failed
+ * after 12 s and slowed every other request meanwhile. The API also cuts an answer at 1000
+ * rows without saying so, so a year of more matches than that was compared on its oldest.
+ *
+ * THE RULE FOR ADDING A PATH: if `reconstructSources` starts reading a new
+ * `payload.<a>.<b>`, add that path to MODEL_SELECTION_PAYLOAD_PATHS or it will
  * silently read `undefined`. Both lists are exported so tests can pin them.
  */
 
-import {
-  rehydratePayloadBlocks,
-  selectWithPayloadBlocks
-} from "../history/payloadProjection.js";
+import { rehydratePayloadPathRows, selectWithPayloadPaths } from "../history/payloadProjection.js";
+import { readAllRows } from "../readAllRows.js";
 
 /**
  * Scalar columns the path reads directly off the row (never from the document):
@@ -49,7 +52,7 @@ export const MODEL_SELECTION_COLUMNS =
   "fixture_id, league_id, kickoff_at, score_home, score_away, odds_home, odds_draw, odds_away, luck_hxg, luck_axg";
 
 /**
- * Top-level `raw_payload` keys `reconstructSources` reads — derived from source:
+ * The document paths `reconstructSources` reads — derived from source:
  *
  *   evaluation -> rawPoissonProbs1x2Pct (poisson), modelProbs1x2Pct +
  *                 calibratedProbs1x2Pct (everything, and its fallback),
@@ -58,37 +61,54 @@ export const MODEL_SELECTION_COLUMNS =
  *                 leagueParams.rho (xG), modularScores.injuries.detail/.details
  *   luckStats  -> hXG / aXG, the fallback behind the luck_hxg / luck_axg columns
  *
- * The WHOLE `evaluation` block is projected, including the entries no registry
- * model currently selects (`stacker` is 0/840 in production and unreferenced;
- * `calibrated` is unreferenced as a source but is still live as the `everything`
- * fallback). This is a projection change only — removing dead sources is a
- * separate logic review.
+ * `evaluation` and `luckStats` are whole blocks: under 1 KB each, and Postgres unpacks the
+ * document once per path, so splitting them further would cost more than it saves.
  */
-export const MODEL_SELECTION_PAYLOAD_BLOCKS = Object.freeze([
-  "evaluation",
-  "modelMeta",
-  "luckStats"
-]);
+export const MODEL_SELECTION_PAYLOAD_PATHS = Object.freeze({
+  evaluation: Object.freeze(["evaluation"]),
+  elo: Object.freeze(["modelMeta", "elo"]),
+  leagueParams: Object.freeze(["modelMeta", "leagueParams"]),
+  injuries: Object.freeze(["modelMeta", "modularScores", "injuries"]),
+  luckStats: Object.freeze(["luckStats"])
+});
+
+/** Matches per read: each one stays well under a second, so other requests get their turn. */
+const PAGE_SIZE = 250;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The `select` string all three handlers use. */
 export function modelSelectionSelect() {
-  return selectWithPayloadBlocks(MODEL_SELECTION_COLUMNS, MODEL_SELECTION_PAYLOAD_BLOCKS);
+  return selectWithPayloadPaths(MODEL_SELECTION_COLUMNS, MODEL_SELECTION_PAYLOAD_PATHS);
 }
 
 /**
- * Fold the projected blocks back under `raw_payload` so `reconstructSources`,
+ * Fold the projected paths back under `raw_payload` so `reconstructSources`,
  * `homeAdvElo` and every ModelLab consumer keep reading `row.raw_payload.*`
  * unchanged. Returns NEW rows; the input is not mutated.
  *
  * @param {Array<object>|null} data rows as returned by PostgREST
  */
 export function rehydrateModelSelectionRows(data) {
-  return (data || []).map((row) => rehydratePayloadBlocks(row, MODEL_SELECTION_PAYLOAD_BLOCKS));
+  return rehydratePayloadPathRows(data, MODEL_SELECTION_PAYLOAD_PATHS);
 }
 
-export default {
-  MODEL_SELECTION_COLUMNS,
-  MODEL_SELECTION_PAYLOAD_BLOCKS,
-  modelSelectionSelect,
-  rehydrateModelSelectionRows
-};
+/**
+ * Every settled match of the last `days`, oldest first, ready for ModelLab.
+ *
+ * @param {object} supabase
+ * @param {{ days: number, maxRows: number }} options beyond `maxRows` the lowest fixture ids are left out
+ */
+export async function loadModelSelectionRows(supabase, { days, maxRows }) {
+  const cutoffIso = new Date(Date.now() - days * DAY_MS).toISOString();
+  const rows = await readAllRows(
+    () =>
+      supabase
+        .from("predictions_history")
+        .select(modelSelectionSelect())
+        .gte("kickoff_at", cutoffIso)
+        .in("validation", ["win", "loss"]),
+    { key: "fixture_id", pageSize: PAGE_SIZE, maxRows }
+  );
+  rows.sort((a, b) => Date.parse(a.kickoff_at) - Date.parse(b.kickoff_at) || a.fixture_id - b.fixture_id);
+  return { rows: rehydrateModelSelectionRows(rows), cutoffIso };
+}

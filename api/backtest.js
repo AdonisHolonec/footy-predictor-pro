@@ -41,8 +41,7 @@ import {
   getActiveModel
 } from "../server-utils/modelLab/BlendRecipeSelection.js";
 import {
-  modelSelectionSelect,
-  rehydrateModelSelectionRows
+  loadModelSelectionRows
 } from "../server-utils/modelLab/modelSelectionRows.js";
 import {
   selectWithPayloadPaths,
@@ -92,23 +91,14 @@ async function handleModelSelect(req, res) {
     return res.status(401).json({ ok: false, error: "Neautorizat pentru promovare model" });
   }
 
-  const cutoffIso = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
   try {
-    const { data, error } = await supabase
-      .from("predictions_history")
-      .select(modelSelectionSelect())
-      .gte("kickoff_at", cutoffIso)
-      .in("validation", ["win", "loss"])
-      .order("kickoff_at", { ascending: true })
-      .limit(12000);
-    if (error) throw error;
+    const { rows } = await loadModelSelectionRows(supabase, { days: 365, maxRows: 12000 });
 
     if (doRun) {
-      const rows = rehydrateModelSelectionRows(data);
       const result = await runAndPromote(rows);
       return res.status(200).json({ ok: true, ran: true, ...result });
     }
-    const selection = runAutoSelection(rehydrateModelSelectionRows(data));
+    const selection = runAutoSelection(rows);
     const active = await getActiveModel();
     return res.status(200).json({ ok: true, ran: false, active, ...selection });
   } catch (err) {
@@ -130,19 +120,10 @@ async function handleModelLab(req, res) {
   if (!supabase) return res.status(500).json({ ok: false, error: "Clientul Supabase nu este disponibil" });
 
   const days = Math.max(7, Math.min(Number(req.query.days || 90), 365));
-  const cutoffIso = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 
   try {
-    const { data, error } = await supabase
-      .from("predictions_history")
-      .select(modelSelectionSelect())
-      .gte("kickoff_at", cutoffIso)
-      .in("validation", ["win", "loss"])
-      .order("kickoff_at", { ascending: true })
-      .limit(6000);
-    if (error) throw error;
-
-    const lab = runModelLab(rehydrateModelSelectionRows(data));
+    const { rows, cutoffIso } = await loadModelSelectionRows(supabase, { days, maxRows: 6000 });
+    const lab = runModelLab(rows);
     return res.status(200).json({ ok: true, days, cutoff: cutoffIso, ...lab });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err?.message || "Model lab a eșuat" });
