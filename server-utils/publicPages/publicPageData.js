@@ -29,7 +29,7 @@ const MATCH_SELECT =
   "fixture_id, league_id, home_team, away_team, kickoff_at, saved_at, updated_at, match_status, " +
   "score_home, score_away, prob_1, prob_x, prob_2, odds_home, odds_draw, odds_away";
 const FORM_SELECT =
-  "formHome:raw_payload->explanation->>formHome, formAway:raw_payload->explanation->>formAway";
+  "formHome:payload_core->explanation->>formHome, formAway:payload_core->explanation->>formAway";
 
 /** A row saved at or after kickoff is not a prediction, so it is never published as one. */
 const isRealPrediction = (row) =>

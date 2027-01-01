@@ -37,7 +37,7 @@ import { SCAN2_SELECT, resolveResettleUpdate } from "../api/history.js";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 /**
- * What PostgREST returns for `alias:raw_payload->a->b`: jsonb `->` semantics
+ * What PostgREST returns for `alias:payload_core->a->b`: jsonb `->` semantics
  * (missing key, non-object parent, or stored null -> null) and a JSON
  * round-trip of the whole row, exactly like the wire.
  */
@@ -136,19 +136,19 @@ test("SCAN2_SELECT transports every required path and never the full column", ()
   assert.equal(SCAN2_SELECT, selectWithPayloadPaths(SCAN2_SCALAR_COLUMNS, SCAN2_PAYLOAD_PATHS));
   assert.ok(SCAN2_SELECT.startsWith(SCAN2_SCALAR_COLUMNS + ", "));
   for (const fragment of [
-    "vbType:raw_payload->valueBet->type",
-    "veBestMarketType:raw_payload->valueEngine->bestMarket->type",
-    "veType:raw_payload->valueEngine->type",
-    "recFamily:raw_payload->recommended->family",
-    "mrCornersTotal:raw_payload->marketResults->cornersTotal",
-    "mrShotsOnTargetTotal:raw_payload->marketResults->shotsOnTargetTotal",
-    "mrShotsTotal:raw_payload->marketResults->shotsTotal"
+    "vbType:payload_core->valueBet->type",
+    "veBestMarketType:payload_core->valueEngine->bestMarket->type",
+    "veType:payload_core->valueEngine->type",
+    "recFamily:payload_core->recommended->family",
+    "mrCornersTotal:payload_core->marketResults->cornersTotal",
+    "mrShotsOnTargetTotal:payload_core->marketResults->shotsOnTargetTotal",
+    "mrShotsTotal:payload_core->marketResults->shotsTotal"
   ]) {
     assert.ok(SCAN2_SELECT.includes(fragment), `missing ${fragment} in ${SCAN2_SELECT}`);
   }
   assert.equal(SCAN2_SELECT.match(/raw_payload(?!->)/g), null, "no bare raw_payload");
-  assert.ok(!/raw_payload->valueEngine(?!->)/.test(SCAN2_SELECT), "valueEngine is 267.7 KB; never whole");
-  assert.equal(SCAN2_SELECT.split("raw_payload->").length - 1, 7, "exactly seven projected paths");
+  assert.ok(!/payload_core->valueEngine(?!->)/.test(SCAN2_SELECT), "valueEngine is 267.7 KB; never whole");
+  assert.equal(SCAN2_SELECT.split("payload_core->").length - 1, 7, "exactly seven projected paths");
   assert.equal(payloadPathSelect(SCAN2_PAYLOAD_PATHS).split(", ").length, 7);
 });
 

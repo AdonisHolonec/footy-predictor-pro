@@ -102,7 +102,7 @@ async function loadDue(supabase, now) {
     .select(
       "fixture_id, kickoff_at, saved_at, model_version, prob_1, prob_x, prob_2, " +
         "recommended_pick, recommended_family, recommended_odd, " +
-        "blend_weight:raw_payload->evaluation->marketBlendWeight"
+        "blend_weight:payload_core->evaluation->marketBlendWeight"
     )
     .gte("kickoff_at", iso(TOO_LATE_MIN))
     .lte("kickoff_at", iso(WINDOW_MIN))

@@ -152,7 +152,7 @@ test("[A][L] calibration asks for exactly evaluation + probs — one query, no d
   assert.equal(
     selects[0],
     "league_id, score_home, score_away, match_status, kickoff_at, " +
-      "evaluation:raw_payload->evaluation, probs:raw_payload->probs"
+      "evaluation:payload_core->evaluation, probs:payload_core->probs"
   );
 });
 
@@ -163,8 +163,8 @@ test("[A][L] stacker asks for evaluation + probs + odds + modelMeta", async () =
   assert.equal(
     selects[0],
     "league_id, score_home, score_away, match_status, kickoff_at, " +
-      "evaluation:raw_payload->evaluation, probs:raw_payload->probs, " +
-      "odds:raw_payload->odds, modelMeta:raw_payload->modelMeta"
+      "evaluation:payload_core->evaluation, probs:payload_core->probs, " +
+      "odds:payload_core->odds, modelMeta:payload_core->modelMeta"
   );
 });
 
@@ -187,8 +187,8 @@ test("[B] no query on this path selects the bare document or a wildcard", async 
       assert.ok(!/(^|,\s*)raw_payload(\s*,|$)/.test(s), `${mode} still selects the whole document: ${s}`);
       assert.ok(!s.includes("*"), `${mode} uses a wildcard: ${s}`);
       // every mention of the document must be a scoped block projection
-      for (const m of s.match(/raw_payload[^,]*/g) || []) {
-        assert.ok(m.startsWith("raw_payload->"), `unscoped document read: ${m}`);
+      for (const m of s.match(/(raw_payload|payload_core)[^,]*/g) || []) {
+        assert.ok(m.startsWith("payload_core->"), `unscoped document read: ${m}`);
       }
     }
   }
@@ -223,8 +223,8 @@ test("[A][L] auto-calibration asks for its own four blocks — NOT calibration's
     selects[0],
     "fixture_id, league_id, score_home, score_away, match_status, validation, " +
       "recommended_pick, recommended_confidence, kickoff_at, " +
-      "evaluation:raw_payload->evaluation, probs:raw_payload->probs, " +
-      "recommended:raw_payload->recommended, featureImportance:raw_payload->featureImportance"
+      "evaluation:payload_core->evaluation, probs:payload_core->probs, " +
+      "recommended:payload_core->recommended, featureImportance:payload_core->featureImportance"
   );
   assert.deepEqual(
     [...AUTO_CALIBRATION_PAYLOAD_BLOCKS],
@@ -235,7 +235,7 @@ test("[A][L] auto-calibration asks for its own four blocks — NOT calibration's
 test("[B] payloadBlockSelect scopes every block and returns nothing for an empty list", () => {
   assert.equal(payloadBlockSelect([]), "");
   assert.equal(selectWithPayloadBlocks("a, b", []), "a, b");
-  assert.equal(payloadBlockSelect(["odds"]), "odds:raw_payload->odds");
+  assert.equal(payloadBlockSelect(["odds"]), "odds:payload_core->odds");
   // `->>` would stringify the block and break every consumer that expects an object
   assert.ok(!payloadBlockSelect(["odds"]).includes("->>"));
 });

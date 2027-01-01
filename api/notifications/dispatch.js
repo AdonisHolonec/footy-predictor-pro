@@ -51,7 +51,7 @@ async function withBookmakers(supabase, rows) {
   const ids = rows.filter((row) => rowPrice(row)?.status === "edge").map((row) => row.fixture_id);
   const counts = await readInChunks(
     ids,
-    (chunk) => supabase.from("predictions_history").select("fixture_id, books:raw_payload->recommended->bookmakersUsed").in("fixture_id", chunk),
+    (chunk) => supabase.from("predictions_history").select("fixture_id, books:payload_core->recommended->bookmakersUsed").in("fixture_id", chunk),
     "predictions_history"
   );
   const byId = new Map(counts.map((row) => [Number(row.fixture_id), row.books]));

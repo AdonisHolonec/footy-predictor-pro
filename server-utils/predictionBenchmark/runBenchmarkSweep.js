@@ -80,7 +80,7 @@ export async function runBenchmarkSweep({ getWithCache }) {
   const { data: candidates, error: candidatesError } = await supabase
     .from(HISTORY_TABLE)
     .select(
-      "fixture_id, league_id, kickoff_at, recommended_pick, recommended_confidence, match_status, score_home, score_away, validation, our_odd:raw_payload->recommended->odd, our_family:raw_payload->recommended->family"
+      "fixture_id, league_id, kickoff_at, recommended_pick, recommended_confidence, match_status, score_home, score_away, validation, our_odd:payload_core->recommended->odd, our_family:payload_core->recommended->family"
     )
     .gte("kickoff_at", cutoffIso)
     .not("recommended_pick", "is", null)

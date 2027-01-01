@@ -133,8 +133,8 @@ export async function computeRefereeStatsFromHistory(refereeName, opts = {}) {
       // to compute two averages.
       .select(
         "fixture_id, score_home, score_away, " +
-          "cardsTotal:raw_payload->marketResults->>cardsTotal, " +
-          "cardsPoints:raw_payload->marketResults->>cardsPoints"
+          "cardsTotal:payload_core->marketResults->>cardsTotal, " +
+          "cardsPoints:payload_core->marketResults->>cardsPoints"
       )
       .eq("referee_name", name)
       .in("match_status", FINAL_STATUSES)

@@ -92,7 +92,7 @@ test("the select names the promoted columns and only the marketResults path of t
   for (const col of ["fixture_id", "match_status", "score_home", "score_away", "corners_total", "shots_total", "shots_on_target_total"]) {
     assert.ok(FIXTURE_STATE_SELECT.includes(col), col);
   }
-  assert.ok(FIXTURE_STATE_SELECT.includes("raw_payload->marketResults"), "legacy path for pre-057 rows");
+  assert.ok(FIXTURE_STATE_SELECT.includes("payload_core->marketResults"), "legacy path for pre-057 rows");
   assert.equal(/(^|[ ,])raw_payload([ ,]|$)/.test(FIXTURE_STATE_SELECT), false, "never the whole document");
 });
 
