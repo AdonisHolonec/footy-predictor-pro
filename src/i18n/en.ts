@@ -1015,7 +1015,7 @@ export const en: Dict = {
     marketsTitle: "Markets",
     marketsSub: "Goals · Corners · Shots · Cards",
     oddsValue: "Match result odds",
-    ticketTitle: "Build a 2–3 leg ticket",
+    ticketTitle: "Bet builder, 2 or 3 picks",
     ticketPreview: "{n} legs · total odds {odd}",
     ticketSize: "How many picks",
     ticketNone: "Not enough strong signals for a ticket on this match.",

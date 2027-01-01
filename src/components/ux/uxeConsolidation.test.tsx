@@ -231,7 +231,7 @@ describe("UX-E · Tickets", () => {
     const modal = src("components/MatchModal.tsx");
     expect(modal).toMatch(/data-layer="specialBet"/);
     expect(modal).toMatch(/title=\{tr\(started \? "detail\.ticketTitleStarted" : "detail\.ticketTitle"\)\}/);
-    expect(E.detail.ticketTitle).toMatch(/ticket/i);
+    expect(E.detail.ticketTitle).toMatch(/bet builder/i);
     expect(src("components/ux/HistorySection.tsx")).toMatch(/onGoTickets/);
   });
 
