@@ -358,6 +358,7 @@ test("the sender passes a request timeout and drops endpoints that keep failing"
     }
   });
   assert.ok(seenOptions.timeout > 0 && seenOptions.timeout <= 15000);
+  assert.equal(seenOptions.urgency, "high", "a phone may hold anything less back to save power");
   assert.deepEqual(result, { sent: 0, removed: 1, failed: 1 });
   assert.equal(db.table.length, 0, "the fifth consecutive failure deletes the row");
 });
