@@ -60,3 +60,28 @@ export function isAdminInApp(): boolean {
     return false;
   }
 }
+
+/**
+ * The account last confirmed as an administrator in this browser.
+ *
+ * A hint for waiting, never a permission: it only lets /workspace hold for the role
+ * instead of starting the whole app for an admin who is about to leave it.
+ */
+const KNOWN_ADMIN_KEY = "fp.admin.account";
+
+export function rememberRole(userId: string, role: string): void {
+  try {
+    if (role === "admin") localStorage.setItem(KNOWN_ADMIN_KEY, userId);
+    else if (localStorage.getItem(KNOWN_ADMIN_KEY) === userId) localStorage.removeItem(KNOWN_ADMIN_KEY);
+  } catch {
+    // Storage blocked: the app starts first, as it does for everyone.
+  }
+}
+
+export function wasAdmin(userId: string): boolean {
+  try {
+    return localStorage.getItem(KNOWN_ADMIN_KEY) === userId;
+  } catch {
+    return false;
+  }
+}

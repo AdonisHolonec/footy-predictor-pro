@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
-import { ADMIN_ROOT, isAdminInApp } from "./components/admin/app/adminNav";
+import { ADMIN_ROOT, isAdminInApp, rememberRole, wasAdmin } from "./components/admin/app/adminNav";
 import ThemeBoot from "./design-system/ThemeBoot";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
+import { usePageSeen } from "./hooks/usePageSeen";
 
 // Route-level code splitting: every page is its own chunk, so a visitor on the
 // marketing landing no longer downloads the authenticated workspace (the main
@@ -54,7 +55,9 @@ function useResolvedRole(user: { id: string; role: string } | null, authStatus: 
       lastResolved.current = null;
       return;
     }
-    if (isResolved) lastResolved.current = { id: user.id, role: user.role };
+    if (!isResolved) return;
+    lastResolved.current = { id: user.id, role: user.role };
+    rememberRole(user.id, user.role);
   }, [user, isResolved]);
   if (!user) return null;
   if (isResolved) return user.role;
@@ -75,6 +78,7 @@ export function AuthGate({ area = "app" }: { area?: "app" | "admin" }) {
   const { user, loading, session, authStatus } = useAuth();
   const { view } = useParams<{ view?: string }>();
   const role = useResolvedRole(user, authStatus);
+  const seen = usePageSeen();
 
   /*
     `!user` used to mean five different things at once, and this gate read all of
@@ -114,12 +118,16 @@ export function AuthGate({ area = "app" }: { area?: "app" | "admin" }) {
     );
   }
   if (area === "admin") {
-    if (role === "admin") return <AdminDashboard />;
+    if (role === "admin") return seen ? <AdminDashboard /> : <RouteFallback />;
     // The first profile read has not answered yet: wait, a reload of /admin must not leave it.
     if (authStatus === "profile-pending") return <RouteFallback />;
     return <Navigate to="/workspace" replace />;
   }
-  if (role === "admin" && !view && !isAdminInApp()) return <Navigate to={ADMIN_ROOT} replace />;
+  if (!view && !isAdminInApp()) {
+    if (role === "admin") return <Navigate to={ADMIN_ROOT} replace />;
+    // Opening the app for the moment it takes to read the role loads a month of matches for nothing.
+    if (authStatus === "profile-pending" && wasAdmin(user.id)) return <RouteFallback />;
+  }
   return <UserDashboard />;
 }
 
