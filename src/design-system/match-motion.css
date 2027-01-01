@@ -19,6 +19,45 @@
   animation: fp-swing var(--fp-dur-scene) var(--fp-ease-out) calc(var(--fp-dur-scene) * 0.35) backwards;
 }
 
+/*
+ * The pitch takes longer than the other scenes: each number climbs from 0 to its chance
+ * while its zone opens to the same share, as one movement.
+ */
+.fp-tally {
+  --fp-dur-scene: var(--fp-dur-tally);
+}
+
+.fp-tally .fp-zone-number {
+  animation-name: none;
+}
+
+/* Registered, so the browser can count through it; where it cannot, the number just appears. */
+@property --fp-count {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+/* The real number holds the width and is what is read or copied; the count is drawn over it. */
+.fp-count {
+  position: relative;
+  display: inline-block;
+  visibility: hidden;
+}
+
+/* Held against the percent sign, so it grows leftwards and never runs into it. */
+.fp-count::after {
+  --fp-count: var(--share);
+  content: counter(fp-count);
+  counter-reset: fp-count var(--fp-count);
+  position: absolute;
+  top: 0;
+  right: 0;
+  white-space: nowrap;
+  visibility: visible;
+  animation: fp-count var(--fp-dur-tally) var(--fp-ease-out) backwards;
+}
+
 .fp-pop {
   animation: fp-pop var(--fp-dur-slow) var(--fp-ease-emphasized) calc(var(--fp-dur-scene) * 0.08 * var(--i)) backwards;
 }
@@ -101,12 +140,22 @@
 }
 
 /* A scene further down or to the side waits until it is on screen (useSeen). */
-.fp-scene[data-seen="false"] * {
+.fp-scene[data-seen="false"] *,
+.fp-scene[data-seen="false"] *::after {
   animation-play-state: paused;
+}
+
+/* A card peeking in from the side would otherwise say "0%" until it is reached. */
+.fp-scene[data-seen="false"] .fp-zone-number {
+  opacity: 0;
 }
 
 @keyframes fp-zone-open {
   from { flex-grow: 33.3; }
+}
+
+@keyframes fp-count {
+  from { --fp-count: 0; }
 }
 
 @keyframes fp-time-left {
