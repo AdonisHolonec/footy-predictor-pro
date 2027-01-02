@@ -7,6 +7,8 @@ import webpush from "web-push";
  *  - Any other failure: count it on the row; the subscription stays.
  *  - Success: reset the failure count and stamp last_success_at.
  *
+ * Without `supabase` (the alert that the database is down) nothing is recorded.
+ *
  * Never throws: bookkeeping failures are logged without row data, and the
  * caller gets counts it can report.
  */
@@ -50,17 +52,17 @@ export async function sendToSubscriptions({
     vapidDetails: { subject: vapid.subject, publicKey: vapid.publicKey, privateKey: vapid.privateKey }
   };
   const result = { sent: 0, removed: 0, failed: 0 };
+  const record = async (change) => {
+    if (supabase) await bookkeep(change(supabase.from("push_subscriptions")));
+  };
 
   const deliver = async (row) => {
     const subscription = { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } };
     try {
       await sendNotification(subscription, body, options);
       result.sent += 1;
-      await bookkeep(
-        supabase
-          .from("push_subscriptions")
-          .update({ failure_count: 0, last_success_at: new Date().toISOString() })
-          .eq("endpoint", row.endpoint)
+      await record((table) =>
+        table.update({ failure_count: 0, last_success_at: new Date().toISOString() }).eq("endpoint", row.endpoint)
       );
     } catch (error) {
       const failures = (Number(row.failure_count) || 0) + 1;
@@ -70,14 +72,9 @@ export async function sendToSubscriptions({
       }
       if (GONE_STATUSES.has(Number(error?.statusCode)) || failures >= MAX_CONSECUTIVE_FAILURES) {
         result.removed += 1;
-        await bookkeep(supabase.from("push_subscriptions").delete().eq("endpoint", row.endpoint));
+        await record((table) => table.delete().eq("endpoint", row.endpoint));
       } else {
-        await bookkeep(
-          supabase
-            .from("push_subscriptions")
-            .update({ failure_count: failures })
-            .eq("endpoint", row.endpoint)
-        );
+        await record((table) => table.update({ failure_count: failures }).eq("endpoint", row.endpoint));
       }
     }
   };

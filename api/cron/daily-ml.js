@@ -38,6 +38,7 @@ import { selectBestCalibration } from "../../server-utils/calibration/Calibratio
 import { refreshAutoCalibrationOverlays, clearRuntimeOverlays } from "../../server-utils/calibration/overlayRuntime.js";
 import { generateDailyReport } from "../../server-utils/observability/healthBundle.js";
 import { recordSyncRun, SYNC_KINDS } from "../../server-utils/observability/syncTelemetry.js";
+import { runDatabaseWatchSafely } from "../../server-utils/observability/databaseWatch.js";
 import { captureOpsSnapshot } from "../../server-utils/observability/opsSnapshot.js";
 import { logError, logInfo } from "../../server-utils/observability/logger.js";
 import { runAndPromote } from "../../server-utils/modelLab/BlendRecipeSelection.js";
@@ -508,7 +509,11 @@ async function handlerImpl(req, res) {
   // CH-015 lineup-time shadow refresh — off unless LINEUP_SHADOW_ENABLED=1. Writes only
   // lineup_shadow_predictions, within its own call ceiling. Folded here rather than given
   // its own endpoint for the Hobby serverless function limit.
+  // The same quarter-hourly slot first looks whether the database answers, and tells the owner when not.
   if (mode === "lineup-shadow") {
+    const databaseWatch = await runDatabaseWatchSafely({ kv, supabase: getSupabaseAdmin(), getVapidConfig });
+    if (databaseWatch.down || databaseWatch.back || databaseWatch.ok === false) logInfo("cron.database_watch", databaseWatch);
+    if (databaseWatch.down) return res.status(200).json({ ok: false, mode, skipped: "database_down", databaseWatch });
     try {
       const result = await runLineupShadow({
         supabase: getSupabaseAdmin(),
