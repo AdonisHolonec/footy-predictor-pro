@@ -540,6 +540,7 @@ async function handlerImpl(req, res) {
     // Push digest only after a successful predict, so it announces this run's
     // fresh rows. runPushDigestSafely never throws; its summary rides the response.
     if (morning) await logMorningRun({ source: byCron ? MORNING_SOURCE.cron : MORNING_SOURCE.admin, ok: pipelineOk, usageBefore: usageCount, predictBody });
+    // The morning run ends before seven: its matches are announced from 10:00 (runMorningDigestSafely).
     const noPush = morning ? "morning_run" : pipelineOk ? null : "predict_failed";
     const push = noPush
       ? { skipped: true, reason: noPush }

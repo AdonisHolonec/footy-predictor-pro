@@ -2,6 +2,7 @@ import { isAuthorizedCronOrInternalRequest } from "../../server-utils/cronReques
 import { getSupabaseAdmin, assertSupabaseConfigured } from "../../server-utils/supabaseAdmin.js";
 import { getApiUsage, getWithCache, kv } from "../../server-utils/fetcher.js";
 import { runDayRecordSafely } from "../../server-utils/push/pushDayRecord.js";
+import { runMorningDigestSafely } from "../../server-utils/push/pushDigest.js";
 import { runMatchSuccessSafely } from "../../server-utils/push/pushMatchSuccess.js";
 import { runPlanEndedSafely } from "../../server-utils/push/pushPlanEvents.js";
 import { getVapidConfig } from "../../server-utils/push/vapidConfig.js";
@@ -491,7 +492,7 @@ async function handlerImpl(req, res) {
   }
 
   // The hourly daytime messages: users whose plan or free days just ran out, a match we
-  // got right and, at 10:00, a very good yesterday. Folded here for the Hobby serverless function limit.
+  // got right and, from 10:00, a very good yesterday and today's strong matches. Folded here for the Hobby serverless function limit.
   if (mode === "plan-ended") {
     const result = await runPlanEndedSafely({ kv, getVapidConfig, getSupabaseAdmin });
     if (result.due || result.ok === false) logInfo("cron.plan_ended", result);
@@ -499,7 +500,9 @@ async function handlerImpl(req, res) {
     if (matchSuccess.fixtureId || matchSuccess.ok === false) logInfo("cron.match_success", matchSuccess);
     const dayRecord = await runDayRecordSafely({ kv, getVapidConfig, getSupabaseAdmin });
     if (!dayRecord.skipped) logInfo("cron.day_record", dayRecord);
-    return res.status(200).json({ mode, ...result, matchSuccess, dayRecord });
+    const morningDigest = await runMorningDigestSafely({ kv, getVapidConfig, getSupabaseAdmin });
+    if (!morningDigest.skipped) logInfo("cron.morning_digest", morningDigest);
+    return res.status(200).json({ mode, ...result, matchSuccess, dayRecord, morningDigest });
   }
 
   // CH-015 lineup-time shadow refresh — off unless LINEUP_SHADOW_ENABLED=1. Writes only

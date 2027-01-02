@@ -28,6 +28,11 @@ export function todayCalendarEuropeBucharest(now = new Date()) {
   }).format(now);
 }
 
+/** The hour of the day (0-23) in Europe/Bucharest. */
+export function hourEuropeBucharest(now = Date.now()) {
+  return Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Bucharest" }).format(new Date(now)));
+}
+
 /** The calendar date `days` after `date` (both YYYY-MM-DD). */
 export function shiftCalendarDate(date, days) {
   const d = new Date(`${date}T12:00:00Z`);

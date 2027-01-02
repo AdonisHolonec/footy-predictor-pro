@@ -11,7 +11,7 @@
 
 import { PUSH_LEVEL } from "./pushLevel.js";
 import { aggregateCardMarketStats } from "../cardMarketSettlement.js";
-import { calendarDateKeyEuropeBucharest } from "../fixtureCalendarDateKey.js";
+import { calendarDateKeyEuropeBucharest, hourEuropeBucharest } from "../fixtureCalendarDateKey.js";
 import { passesMinDisplayOdds } from "../predictionDisplayGate.js";
 import { AGGREGATE_STATS_SELECT, rehydrateAggregateRow } from "../predictionsHistory.js";
 import { roCount } from "../publicPages/publicPageText.js";
@@ -33,9 +33,6 @@ const MAX_ROWS = 1000;
 const SEND_BUDGET_MS = 60_000;
 
 const CLOSED = new Set(["FT", "AET", "PEN", ...TERMINAL_NON_FINAL_STATUSES]);
-const TIME_ZONE = "Europe/Bucharest";
-const hourInBucharest = (now) =>
-  Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: TIME_ZONE }).format(new Date(now)));
 
 /** The day's record, or null while too many of its matches are still open. */
 export function dayRecord(rows, day) {
@@ -66,7 +63,7 @@ export function buildDayRecordPayload({ day, wins, winRate }) {
 /** Cron entry point. Never throws. */
 export async function runDayRecordSafely({ kv, getVapidConfig, getSupabaseAdmin, sendNotification, now = Date.now() }) {
   try {
-    const hour = hourInBucharest(now);
+    const hour = hourEuropeBucharest(now);
     if (hour < FIRST_HOUR || hour > LAST_HOUR) return { skipped: true, reason: "not_the_hour" };
     const vapid = getVapidConfig();
     if (!vapid) return { skipped: true, reason: "push_not_configured" };

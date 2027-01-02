@@ -1,5 +1,6 @@
 /**
- * Daily push digest — run at the end of every warm-predict cron (3x/day).
+ * Push digest — run at the end of every daytime warm-predict cron (3x/day), and once in the
+ * morning for the day's own matches: their predictions are made before anyone is awake.
  *
  * Each subscribed user gets AT MOST one notification per run, sent to all of
  * their devices, listing the strong upcoming picks (the same ≥70 "safe" bar and
@@ -12,7 +13,7 @@
  */
 
 import { PUSH_LEVEL } from "./pushLevel.js";
-import { calendarDateKeyEuropeBucharest, shiftCalendarDate } from "../fixtureCalendarDateKey.js";
+import { calendarDateKeyEuropeBucharest, hourEuropeBucharest, shiftCalendarDate, todayCalendarEuropeBucharest } from "../fixtureCalendarDateKey.js";
 import { SAFE_CONFIDENCE, passesMinDisplayOdds } from "../predictionDisplayGate.js";
 import { defaultSendNotification, sendToSubscriptions } from "./pushSender.js";
 import { SUBSCRIPTION_PAGE_SIZE, groupBy, read, readAllSubscriptions, readInChunks } from "./pushRecipients.js";
@@ -22,6 +23,10 @@ const LOOKBACK_HOURS = 6;
 const LOG_LOOKBACK_HOURS = 72;
 const MAX_PREDICTIONS = 500;
 const BODY_MATCHES = 3;
+const MORNING_FIRST_HOUR = 10;
+const MORNING_LAST_HOUR = 12;
+const MORNING_CLAIM_TTL_SEC = 86_400;
+const MORNING_BUDGET_MS = 60_000;
 
 export function selectDigestPicks({ favoriteLeagues, rows, alreadySent, now }) {
   const leagues = new Set((favoriteLeagues || []).map(Number));
@@ -69,6 +74,7 @@ export async function dispatchPushDigests({
   now = Date.now(),
   sendNotification = defaultSendNotification,
   deadlineAt = Infinity,
+  onlyDay = null,
   subscriptionPageSize = SUBSCRIPTION_PAGE_SIZE
 }) {
   const result = { users: 0, notified: 0, devices: 0, removed: 0, failed: 0 };
@@ -86,7 +92,7 @@ export async function dispatchPushDigests({
   const eligible = profiles.filter((p) => p.is_blocked !== true && p.notify_safe !== false);
   if (!eligible.length) return result;
 
-  const predictions = await read(
+  const upcoming = await read(
     supabase
       .from("predictions_history")
       .select("fixture_id, league_id, home_team, away_team, kickoff_at, recommended_confidence, recommended_odd")
@@ -97,6 +103,7 @@ export async function dispatchPushDigests({
       .limit(MAX_PREDICTIONS),
     "predictions_history"
   );
+  const predictions = onlyDay ? upcoming.filter((row) => calendarDateKeyEuropeBucharest(row.kickoff_at) === onlyDay) : upcoming;
   if (!predictions.length) return result;
 
   const logs = await readInChunks(
@@ -158,16 +165,38 @@ export async function dispatchPushDigests({
  * warm-predict run into a failed one. Returns a summary for the cron response.
  */
 export async function runPushDigestSafely(deps = {}) {
-  const { getVapidConfig, getSupabaseAdmin, sendNotification, now, deadlineAt } = deps;
+  const { getVapidConfig, getSupabaseAdmin, sendNotification, now, deadlineAt, onlyDay } = deps;
   try {
     const vapid = getVapidConfig();
     if (!vapid) return { skipped: true, reason: "push_not_configured" };
     const supabase = getSupabaseAdmin();
     if (!supabase) return { skipped: true, reason: "supabase_not_configured" };
-    const result = await dispatchPushDigests({ supabase, vapid, now, sendNotification, deadlineAt });
+    const result = await dispatchPushDigests({ supabase, vapid, now, sendNotification, deadlineAt, onlyDay });
     return { ok: true, ...result };
   } catch (error) {
     console.warn("[push.digest_failed]", error?.message || "unknown_error");
     return { ok: false, error: error?.message || "push_digest_failed" };
+  }
+}
+
+/**
+ * The morning digest, from the hourly daytime slot: today's strong matches, once, from 10:00
+ * Bucharest time. The morning run itself stays silent, because it ends before seven.
+ * Matches told here are in the dispatch log, so the later digests carry only new ones.
+ */
+export async function runMorningDigestSafely({ kv, now = Date.now(), ...deps }) {
+  const hour = hourEuropeBucharest(now);
+  if (hour < MORNING_FIRST_HOUR || hour > MORNING_LAST_HOUR) return { skipped: true, reason: "not_the_hour" };
+  try {
+    const today = todayCalendarEuropeBucharest(new Date(now));
+    const claim = `footy_push_morning_digest:${today}`;
+    if (!(await kv.set(claim, 1, { nx: true, ex: MORNING_CLAIM_TTL_SEC }))) return { skipped: true, reason: "already_sent" };
+    const result = await runPushDigestSafely({ ...deps, now, onlyDay: today, deadlineAt: Date.now() + MORNING_BUDGET_MS });
+    // Nothing left: the predictions may be late, so the next hour looks again.
+    if (!result.notified) await kv.del(claim);
+    return result;
+  } catch (error) {
+    console.warn("[push.morning_digest_failed]", error?.message || "unknown_error");
+    return { ok: false, error: error?.message || "push_morning_digest_failed" };
   }
 }
