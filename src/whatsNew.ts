@@ -9,6 +9,13 @@ export type WhatsNewEntry = { date: string; lines: Record<Locale, string[]> };
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2027-01-02",
+    lines: {
+      ro: ["Dimineața primești notificări cu cea mai bună reușită de ieri și cu meciurile de azi cu încredere ridicată."],
+      en: ["In the morning you are told yesterday's best success and today's high-confidence matches."]
+    }
+  },
+  {
     date: "2026-12-31",
     lines: {
       ro: ["Vezi în timpul meciului cei mai buni jucători ai fiecărei echipe, cu nota fiecăruia."],

@@ -182,7 +182,7 @@ export const ro: Dict = {
     bonusBody: "Ai toate tipurile de pick, meciurile de azi și din următoarele 2 zile și biletele.",
     bonusClose: "Ascunde mesajul",
     successTitle: "Am ales inspirat: {match}\u00a0{score}",
-    successBody: "A ieșit „{pick}”, la cota {odd}, și toate cele {legs} selecții din biletul meciului.",
+    successBody: "A ieșit „{pick}”, la cota {odd}, și toate cele {legs} selecții din betbuilderul meciului.",
     successSeePicks: "Vezi toate selecțiile",
     successSeeMatch: "Vezi meciul",
     successCount: "Pronosticuri corecte: {won}",
@@ -982,7 +982,7 @@ export const ro: Dict = {
     missingMore: "{team}: {names} și încă {n}."
   },
   detail: {
-    ticketTitleStarted: "Biletul acestui meci",
+    ticketTitleStarted: "Betbuilderul acestui meci",
     headLevel: "Meci echilibrat",
     headDraw: "Egalul e cel mai probabil",
     headClear: "{team}, favorită clară",

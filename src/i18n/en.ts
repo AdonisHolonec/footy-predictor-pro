@@ -182,7 +182,7 @@ export const en: Dict = {
     bonusBody: "You have every type of pick, the matches of today and the next 2 days, and tickets.",
     bonusClose: "Hide the message",
     successTitle: "An inspired pick: {match}\u00a0{score}",
-    successBody: "“{pick}” came in at odds of {odd}, and so did all {legs} picks on the match ticket.",
+    successBody: "“{pick}” came in at odds of {odd}, and so did all {legs} picks in the match’s bet builder.",
     successSeePicks: "See all the picks",
     successSeeMatch: "See the match",
     successCount: "Correct picks: {won}",
@@ -986,7 +986,7 @@ export const en: Dict = {
     missingMore: "{team}: {names} and {n} more."
   },
   detail: {
-    ticketTitleStarted: "Ticket for this match",
+    ticketTitleStarted: "Bet builder for this match",
     headLevel: "An even match",
     headDraw: "A draw is the likeliest",
     headClear: "{team}, clear favourites",

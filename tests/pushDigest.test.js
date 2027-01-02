@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { DIGEST_MAX_ITEMS, buildDigestPayload, dispatchPushDigests, selectDigestPicks } from "../server-utils/push/pushDigest.js";
+import { DIGEST_MAX_ITEMS, buildDigestPayload, dispatchPushDigests, runMorningDigestSafely, selectDigestPicks } from "../server-utils/push/pushDigest.js";
 
 /**
  * The push digest (`users` = eligible subscribers considered): once per warm-predict run, each subscribed user gets AT MOST
@@ -282,4 +282,45 @@ test("the digest stops starting new users once its deadline passes", async () =>
   });
   assert.equal(sends, 0);
   assert.equal(result.truncated, true);
+});
+
+// ---- the morning ----
+
+test("the morning digest carries today's matches only, once, from 10:00", async () => {
+  const TEN = Date.parse("2026-12-28T08:10:00Z"); // 10:10 in Bucharest
+  const at = (fixture_id, kickoff_at) => row({ fixture_id, kickoff_at });
+  const predictions = [at(1, "2026-12-28T11:30:00Z"), at(2, "2026-12-28T20:00:00Z"), at(3, "2026-12-29T14:00:00Z")];
+  const store = new Map();
+  const sent = [];
+  const supabase = fakeSupabase({
+    subs: [sub("u1")],
+    profiles: [{ user_id: "u1", favorite_leagues: [], notify_safe: true, is_blocked: false }],
+    predictions
+  });
+  const run = (now) =>
+    runMorningDigestSafely({
+      now,
+      kv: { set: async (k, v, o) => (o.nx && store.has(k) ? null : (store.set(k, v), "OK")), del: async (k) => store.delete(k) },
+      getVapidConfig: () => VAPID,
+      getSupabaseAdmin: () => supabase,
+      sendNotification: async (_to, body) => void sent.push(JSON.parse(body))
+    });
+  const hour = 3_600_000;
+  assert.equal((await run(TEN - hour)).skipped, true, "09:10");
+  assert.equal((await run(TEN + 3 * hour)).skipped, true, "13:10");
+  assert.equal((await run(TEN)).notified, 1);
+  assert.equal(sent[0].title, "⚽ 2 meciuri cu încredere ridicată");
+  assert.doesNotMatch(sent[0].body, /Mâine/);
+  assert.deepEqual(supabase.written[0].rows.map((r) => r.fixture_id).sort(), [1, 2], "logged, so the later digests leave them out");
+  assert.equal((await run(TEN + hour)).skipped, true, "once a day");
+  assert.equal(sent.length, 1);
+});
+
+test("a morning with nothing to say yet is looked at again the next hour", async () => {
+  const store = new Map();
+  const kv = { set: async (k, v, o) => (o.nx && store.has(k) ? null : (store.set(k, v), "OK")), del: async (k) => store.delete(k) };
+  const supabase = fakeSupabase({ subs: [sub("u1")], profiles: [{ user_id: "u1", favorite_leagues: [] }], predictions: [] });
+  await runMorningDigestSafely({ now: Date.parse("2026-12-28T08:10:00Z"), kv, getVapidConfig: () => VAPID, getSupabaseAdmin: () => supabase });
+  assert.equal(store.size, 0);
+  assert.equal((await runMorningDigestSafely({ now: Date.parse("2026-12-28T08:10:00Z"), kv: { set: async () => { throw new Error("kv"); } } })).ok, false);
 });

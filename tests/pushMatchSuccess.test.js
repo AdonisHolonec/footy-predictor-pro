@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { handleHistoryRead } from "../api/history.js";
 import {
   buildMatchSuccessPayload,
-  matchSuccess,
+  matchHit,
   readShownMatchSuccess,
   runMatchSuccessSafely
 } from "../server-utils/push/pushMatchSuccess.js";
@@ -82,7 +82,7 @@ test("the message says what came out, at the odds of the recommendation alone", 
     {
       to: "https://push/1",
       title: "✅ Peste 2.5 goluri, cota 1.67",
-      body: "Am ales inspirat: Coventry – Chelsea 1–3\n🎯 5 predicții reușite la acest meci\n🎟️ Bilet din 3 selecții, câștigător",
+      body: "Am ales inspirat: Coventry – Chelsea 1–3\n🎯 5 predicții reușite la acest meci\n🎟️ Betbuilder din 3 selecții, câștigător",
       url: "/workspace/today?match=1557528",
       tag: "match-success",
       level: "win"
@@ -165,7 +165,55 @@ test("only the list Today loads carries it", async () => {
 });
 
 test("a match without a recommendation or a ticket is not a success", () => {
-  assert.equal(matchSuccess(null), null);
-  assert.equal(matchSuccess({ validation: "win", recommended: { pick: "1", odd: 2 }, teams: {}, score: {} }), null);
+  assert.equal(matchHit(null), null);
+  assert.equal(matchHit({ validation: "win", recommended: { pick: "1", odd: 2 }, teams: {}, score: {} }), null);
   assert.ok(buildMatchSuccessPayload({ fixtureId: 1, teams: { home: "A", away: "B" }, score: { home: 2, away: 0 }, recommended: { pick: "1", family: "1X2" }, odd: 2, legs: 3, won: 4 }).title.includes("Câștigă A, cota 2.00"));
+});
+
+// ---- the morning after ----
+
+const MORNING = Date.parse("2026-12-28T07:10:00Z"); // 09:10 in Bucharest
+const withOdd = (fixture_id, odd, over = {}) => {
+  const row = dbRow({ fixture_id, ...over });
+  return { ...row, hydration_payload: { ...row.hydration_payload, recommended: { ...row.hydration_payload.recommended, odd } } };
+};
+/** Right, but at odds the daytime message leaves alone. */
+const quietDay = () => [withOdd(1, 1.25), withOdd(2, 1.42), withOdd(3, 1.37)];
+
+test("every morning the best of yesterday is told, at any odds, with how many more there were", async () => {
+  const h = harness(quietDay());
+  assert.equal((await runMatchSuccessSafely(h.deps)).fixtureId, null, "not worth a message during the day");
+  const result = await runMatchSuccessSafely({ ...h.deps, now: MORNING });
+  assert.deepEqual([result.morning, result.fixtureId, h.sent.length], [true, 2, 1]);
+  assert.equal(h.sent[0].title, "✅ Peste 2.5 goluri, cota 1.42");
+  assert.equal(
+    h.sent[0].body,
+    "Am ales inspirat ieri: Coventry – Chelsea 1–3\n🎟️ Betbuilder din 3 selecții, câștigător\n🔥 Încă 2 meciuri cu aceeași reușită"
+  );
+  assert.equal((await readShownMatchSuccess(h.deps.kv)).fixtureId, 2, "Today shows the same match");
+  for (const hour of [1, 2, 3]) await runMatchSuccessSafely({ ...h.deps, now: MORNING + hour * 3_600_000 });
+  assert.equal(h.sent.length, 1, "once a morning");
+});
+
+test("a lone success does not count others, and a missed bet builder leg is not one of them", async () => {
+  const h = harness([withOdd(1, 1.3), withOdd(2, 1.9, { corners_total: 14 })]);
+  await runMatchSuccessSafely({ ...h.deps, now: MORNING });
+  assert.doesNotMatch(h.sent[0].body, /🔥/);
+  assert.match(h.sent[0].title, /1\.30/);
+});
+
+test("a match already told last night gives its place to the next best, and is still counted", async () => {
+  const h = harness([withOdd(9, 1.9), ...quietDay()]);
+  assert.equal((await runMatchSuccessSafely(h.deps)).fixtureId, 9);
+  assert.equal((await runMatchSuccessSafely({ ...h.deps, now: MORNING })).fixtureId, 2);
+  assert.match(h.sent[1].body, /Încă 3 meciuri/);
+});
+
+test("it speaks only in the morning, and only about yesterday in local time", async () => {
+  const run = async (rows, iso) => (await runMatchSuccessSafely({ ...harness(rows).deps, now: Date.parse(iso) })).fixtureId;
+  assert.equal(await run(quietDay(), "2026-12-28T06:10:00Z"), null, "08:10");
+  assert.equal(await run(quietDay(), "2026-12-28T10:10:00Z"), 2, "12:10, when the results were late");
+  assert.equal(await run(quietDay(), "2026-12-28T11:10:00Z"), null, "13:10");
+  assert.equal(await run([withOdd(1, 1.3, { kickoff_at: "2026-12-27T22:30:00Z" })], "2026-12-28T07:10:00Z"), null, "00:30 is already today");
+  assert.equal(await run([withOdd(1, 1.3, { kickoff_at: "2026-12-26T22:30:00Z" })], "2026-12-28T10:10:00Z"), 1, "00:30 yesterday");
 });
