@@ -11,8 +11,8 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2027-01-02",
     lines: {
-      ro: ["Dimineața primești o notificare cu cea mai bună reușită de ieri și una cu meciurile de azi cu încredere ridicată."],
-      en: ["In the morning you get one notification with yesterday's best success and one with today's high-confidence matches."]
+      ro: ["Dimineața primești notificări cu cea mai bună reușită de ieri și cu meciurile de azi cu încredere ridicată."],
+      en: ["In the morning you are told yesterday's best success and today's high-confidence matches."]
     }
   },
   {
